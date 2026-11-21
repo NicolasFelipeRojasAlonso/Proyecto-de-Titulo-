@@ -9,6 +9,7 @@ export const menuSocioGrupos: NavGroup[] = [
     items: [
       { label: 'Mi perfil', to: '/socio/perfil', icon: 'perfil' },
       { label: 'Cargas familiares', to: '/socio/cargas', icon: 'cargas' },
+      { label: 'Incorporación', to: '/socio/incorporacion', icon: 'incorporaciones' },
     ],
   },
   {

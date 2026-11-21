@@ -19,6 +19,9 @@ import SociosView from '../views/directorio/SociosView.vue'
 import BeneficiosView from '../views/directorio/BeneficiosView.vue'
 import AportesView from '../views/directorio/AportesView.vue'
 import FinanzasView from '../views/directorio/FinanzasView.vue'
+import IncorporacionView from '../views/socio/IncorporacionView.vue'
+import IncorporacionesView from '../views/directorio/IncorporacionesView.vue'
+import RevisionIncorporacionView from '../views/directorio/RevisionIncorporacionView.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -33,6 +36,12 @@ const socio: RouteRecordRaw[] = [
   { path: 'socio', name: 'socio-inicio', component: InicioView, meta: { titulo: 'Mi Bienestar', rol: 'socio' } },
   { path: 'socio/perfil', name: 'socio-perfil', component: PerfilView, meta: { titulo: 'Mi perfil', rol: 'socio' } },
   { path: 'socio/cargas', name: 'socio-cargas', component: CargasView, meta: { titulo: 'Cargas familiares', rol: 'socio' } },
+  {
+    path: 'socio/incorporacion',
+    name: 'socio-incorporacion',
+    component: IncorporacionView,
+    meta: { titulo: 'Incorporación', rol: 'socio' },
+  },
   { path: 'socio/reembolsos', name: 'socio-reembolso', component: ReembolsoView, meta: { titulo: 'Reembolso de salud', rol: 'socio' } },
   { path: 'socio/beneficios', name: 'socio-beneficios', component: BeneficiosSocioView, meta: { titulo: 'Beneficios', rol: 'socio' } },
   { path: 'socio/solicitudes', name: 'socio-solicitudes', component: SolicitudesSocioView, meta: { titulo: 'Mis solicitudes', rol: 'socio' } },
@@ -51,12 +60,14 @@ const directorio: RouteRecordRaw[] = [
   {
     path: 'directorio/incorporaciones',
     name: 'dir-incorporaciones',
-    component: PlaceholderView,
-    meta: {
-      titulo: 'Incorporaciones',
-      rol: 'directorio',
-      detalle: 'Revisión de postulaciones de funcionarios. Esta pantalla se detallará en una siguiente iteración.',
-    },
+    component: IncorporacionesView,
+    meta: { titulo: 'Incorporaciones', rol: 'directorio' },
+  },
+  {
+    path: 'directorio/incorporaciones/:id',
+    name: 'dir-incorporacion-revision',
+    component: RevisionIncorporacionView,
+    meta: { titulo: 'Revisión de incorporación', rol: 'directorio' },
   },
   {
     path: 'directorio/bonos',
