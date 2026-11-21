@@ -1,0 +1,184 @@
+import { apiFetch } from './client'
+import type { EstadoSolicitud, Solicitud } from '../types'
+import { md5Hex } from '../utils/md5'
+
+export interface CupoSalud {
+  anual: number
+  utilizado: number
+  disponible: number
+  carencia_cumplida: boolean
+  fecha_ingreso: string
+}
+
+export interface CartolaResponse {
+  anio: number
+  anual: number
+  utilizado: number
+  disponible: number
+  movimientos: {
+    fecha: string
+    tipo: string
+    medio: string
+    referencia?: string
+    monto: number
+    saldo: number
+  }[]
+}
+
+interface ApiSolicitud {
+  id: string
+  socio?: string
+  tipo: string
+  fecha: string
+  monto: number
+  monto_aprobado?: number | null
+  estado: string
+  prevision?: string
+  beneficiario?: string
+  saldo_disponible?: number
+  documentos?: { nombre: string; tipo: string; tipo_requisito?: string }[]
+  timeline?: { titulo: string; fecha: string; detalle?: string }[]
+}
+
+interface ResourceCollection<T> {
+  data: T[]
+}
+
+function unwrapList<T>(payload: ResourceCollection<T> | T[]): T[] {
+  if (Array.isArray(payload)) return payload
+  return payload.data ?? []
+}
+
+function unwrapOne<T>(payload: { data: T } | T): T {
+  if (payload && typeof payload === 'object' && 'data' in payload) {
+    return (payload as { data: T }).data
+  }
+  return payload as T
+}
+
+function diasDesde(iso: string): number {
+  const base = new Date(`${iso}T12:00:00`)
+  const hoy = new Date()
+  hoy.setHours(12, 0, 0, 0)
+  return Math.max(0, Math.floor((hoy.getTime() - base.getTime()) / 86400000))
+}
+
+export function mapSolicitud(item: ApiSolicitud): Solicitud {
+  const timeline = item.timeline ?? []
+  const referenciaFecha = timeline[0]?.fecha ?? item.fecha
+  const monto =
+    item.estado === 'pago_pendiente' || item.estado === 'pagada'
+      ? (item.monto_aprobado ?? item.monto)
+      : item.monto
+
+  return {
+    id: item.id,
+    socio: item.socio ?? '—',
+    tipo: item.tipo,
+    fecha: item.fecha,
+    diasPendientes: diasDesde(referenciaFecha),
+    monto,
+    estado: item.estado as EstadoSolicitud,
+    propia: true,
+    saldoDisponible: item.saldo_disponible ?? 0,
+    prevision: item.prevision ?? '—',
+    beneficiario: item.beneficiario ?? 'Socio',
+    documentos: (item.documentos ?? []).map((d) => ({
+      nombre: d.nombre,
+      tipo: d.tipo === 'imagen' ? 'imagen' : 'pdf',
+    })),
+    validaciones: [],
+    timeline,
+  }
+}
+
+export async function fetchCupoSalud(): Promise<CupoSalud> {
+  return apiFetch<CupoSalud>('/socio/cupo-salud')
+}
+
+export async function fetchMisSolicitudes(): Promise<Solicitud[]> {
+  const res = await apiFetch<ResourceCollection<ApiSolicitud> | ApiSolicitud[]>('/socio/solicitudes')
+  return unwrapList(res).map(mapSolicitud)
+}
+
+export async function crearSolicitudReembolso(
+  datos: {
+    tipo_prestacion: string
+    fecha_prestacion: string
+    monto_solicitado: number
+    prevision: string
+  },
+  archivos: Record<string, File>,
+): Promise<Solicitud> {
+  const body = new FormData()
+  body.append('tipo_prestacion', datos.tipo_prestacion)
+  body.append('fecha_prestacion', datos.fecha_prestacion)
+  body.append('monto_solicitado', String(datos.monto_solicitado))
+  body.append('prevision', datos.prevision)
+  Object.entries(archivos).forEach(([requisito, file]) => {
+    body.append(`documento_${md5Hex(requisito)}`, file)
+  })
+  const res = await apiFetch<{ data: ApiSolicitud } | ApiSolicitud>('/socio/solicitudes/reembolso', {
+    method: 'POST',
+    body,
+  })
+  return mapSolicitud(unwrapOne(res))
+}
+
+export async function fetchCartola(anio?: number): Promise<CartolaResponse> {
+  const q = anio ? `?anio=${anio}` : ''
+  return apiFetch<CartolaResponse>(`/socio/cartola${q}`)
+}
+
+export async function fetchSolicitudesDirectorio(): Promise<Solicitud[]> {
+  const res = await apiFetch<ResourceCollection<ApiSolicitud> | ApiSolicitud[]>('/directorio/solicitudes')
+  return unwrapList(res).map(mapSolicitud)
+}
+
+export async function fetchSolicitudDirectorio(folio: string): Promise<Solicitud> {
+  const res = await apiFetch<{ data: ApiSolicitud } | ApiSolicitud>(`/directorio/solicitudes/${folio}`)
+  return mapSolicitud(unwrapOne(res))
+}
+
+export async function observarSolicitud(folio: string, observacion: string): Promise<Solicitud> {
+  const res = await apiFetch<{ data: ApiSolicitud } | ApiSolicitud>(`/directorio/solicitudes/${folio}/observar`, {
+    method: 'POST',
+    body: JSON.stringify({ observacion }),
+  })
+  return mapSolicitud(unwrapOne(res))
+}
+
+export async function rechazarSolicitud(folio: string, motivo: string): Promise<Solicitud> {
+  const res = await apiFetch<{ data: ApiSolicitud } | ApiSolicitud>(`/directorio/solicitudes/${folio}/rechazar`, {
+    method: 'POST',
+    body: JSON.stringify({ motivo }),
+  })
+  return mapSolicitud(unwrapOne(res))
+}
+
+export async function aprobarSolicitud(folio: string): Promise<Solicitud> {
+  const res = await apiFetch<{ data: ApiSolicitud } | ApiSolicitud>(`/directorio/solicitudes/${folio}/aprobar`, {
+    method: 'POST',
+  })
+  return mapSolicitud(unwrapOne(res))
+}
+
+export async function registrarPagoSolicitud(
+  folio: string,
+  payload: { medio: 'cheque' | 'transferencia'; referencia: string; fecha_pago: string; monto: number },
+): Promise<Solicitud> {
+  const res = await apiFetch<{ data: ApiSolicitud } | ApiSolicitud>(`/directorio/solicitudes/${folio}/pago`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+  return mapSolicitud(unwrapOne(res))
+}
+
+/** Requisitos documentales alineados con el backend (ReglasReembolso). */
+export const documentosPorTipo: Record<string, string[]> = {
+  medicamentos: ['Receta médica', 'Boleta'],
+  consulta: ['Boleta de atención', 'Comprobante de pago'],
+  examenes: ['Orden médica', 'Boleta'],
+  programa: ['Programa o presupuesto', 'Boleta'],
+  otros: ['Boleta', 'Documento de respaldo'],
+}
