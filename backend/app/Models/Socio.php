@@ -11,7 +11,10 @@ class Socio extends Model
     protected $fillable = [
         'user_id',
         'run',
+        'grado',
+        'calidad_contractual',
         'fecha_ingreso',
+        'fecha_habilitacion_beneficios',
         'unidad',
         'prevision',
     ];
@@ -20,6 +23,7 @@ class Socio extends Model
     {
         return [
             'fecha_ingreso' => 'date',
+            'fecha_habilitacion_beneficios' => 'date',
         ];
     }
 
@@ -36,5 +40,10 @@ class Socio extends Model
     public function movimientosCupo(): HasMany
     {
         return $this->hasMany(CupoMovimiento::class);
+    }
+
+    public function cargasFamiliares(): HasMany
+    {
+        return $this->hasMany(CargaFamiliar::class);
     }
 }

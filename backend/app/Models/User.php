@@ -57,6 +57,11 @@ class User extends Authenticatable
         return $this->hasOne(Socio::class);
     }
 
+    public function solicitudesIncorporacion(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(SolicitudIncorporacion::class);
+    }
+
     public function esDirectorio(): bool
     {
         return $this->rol === RolUsuario::Directorio;
