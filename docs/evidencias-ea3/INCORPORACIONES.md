@@ -18,6 +18,8 @@
 | GET | `/api/directorio/incorporaciones/{folio}` | Directorio |
 | POST | `/api/directorio/incorporaciones/{folio}/aprobar` | Directorio |
 | POST | `/api/directorio/incorporaciones/{folio}/rechazar` | Directorio |
+| GET | `/api/directorio/socios` | Directorio |
+| GET | `/api/directorio/socios/{id}` | Directorio |
 
 `GET /api/auth/me` incluye `tiene_socio`, `fecha_ingreso`, `fecha_habilitacion_beneficios`.
 
@@ -40,33 +42,67 @@ No existe entidad `Persona` separada: identidad en solicitud + vínculo `users` 
 - `app/Support/RunChileno.php`
 - `app/Models/SolicitudIncorporacion.php`, `IncorporacionCarga.php`, `IncorporacionHistorial.php`, `CargaFamiliar.php`
 - `app/Services/Incorporacion/*`
-- `app/Http/Controllers/Api/SocioIncorporacionController.php`, `DirectorioIncorporacionController.php`, `SocioCargaFamiliarController.php`
-- `app/Http/Resources/IncorporacionResource.php`
-- `app/Policies/IncorporacionPolicy.php`
+- `app/Http/Controllers/Api/SocioIncorporacionController.php`, `DirectorioIncorporacionController.php`, `DirectorioSocioController.php`, `SocioCargaFamiliarController.php`
+- `app/Http/Resources/IncorporacionResource.php`, `SocioDirectorioResource.php`
+- `app/Policies/IncorporacionPolicy.php`, `SocioPolicy.php`
 - `database/migrations/2026_11_21_190000_create_incorporacion_tables.php`
 - `database/seeders/DemoBienestarSeeder.php` (postulantes demo)
-- `tests/Feature/IncorporacionFlujoTest.php`
-- `routes/api.php`
+- `tests/Feature/IncorporacionFlujoTest.php`, `SociosDirectorioTest.php`
+- `tests/Unit/ReglasIncorporacionTest.php`
+- `routes/api.php`, `phpunit.xml` (cobertura Incorporación + Reembolso)
 
 ### Frontend
 
-- `src/api/incorporacion.ts`
+- `src/api/incorporacion.ts`, `src/api/socios.ts`
 - `src/views/socio/IncorporacionView.vue`
-- `src/views/socio/CargasView.vue`
+- `src/views/socio/CargasView.vue` (API real)
 - `src/views/directorio/IncorporacionesView.vue`
 - `src/views/directorio/RevisionIncorporacionView.vue`
+- `src/views/directorio/SociosView.vue`, `SocioFichaView.vue`
 - `src/router/index.ts`, `src/mocks/navegacion.ts`
 
-## Tests
+## Tests y cobertura (PCOV)
+
+Comando: `php artisan test --coverage` (directorios `app/Services/Incorporacion` y `app/Services/Reembolso`).
 
 | Métrica | Valor |
 |---------|-------|
-| Total suite | 39 |
-| Nuevos (incorporación) | 11 |
-| Aprobados | 39 |
-| Fallidos | 0 |
+| Total suite | **47** |
+| Aprobados | **47** |
+| Fallidos | **0** |
+
+### Cobertura servicios Incorporación
+
+| Clase | Líneas |
+|-------|--------|
+| `ReglasIncorporacion` | **100.0%** |
+| `AprobarIncorporacionService` | **97.4%** |
+| `RechazarIncorporacionService` | **94.7%** |
+| `CrearSolicitudIncorporacionService` | **89.8%** |
+
+Todas ≥ 60%. Promedio ponderado del módulo Incorporación: **~95%**.
+
+### Cobertura servicios Reembolso (sin degradación)
+
+| Clase | Líneas |
+|-------|--------|
+| `CupoSaludService` | 100.0% |
+| `DocumentoRequisitoService` | 100.0% |
+| `CrearSolicitudReembolsoService` | 93.2% |
+| `SolicitudWorkflowService` | 90.8% |
+| `ReglasReembolso` | 88.2% |
+
+Total combinado reportado por PHPUnit: **93.3%**.
+
+## Cierre Socios (Directorio)
+
+- Bandeja **Socios** consume `GET /api/directorio/socios` (búsqueda nombre/RUN, filtro Activos/Todos).
+- Ficha en `/directorio/socios/{id}` con cargas, carencia, vínculo a incorporación aprobada.
+- Flujo QA: incorporación con 2 cargas → aprobación → socio visible → ficha con 2 cargas y carencia vigente; rechazo no crea socio.
 
 Suite EA2 (reembolsos) permanece en verde.
+
+Build frontend: `npm run build` OK.
 
 ## Pendientes de cliente
 

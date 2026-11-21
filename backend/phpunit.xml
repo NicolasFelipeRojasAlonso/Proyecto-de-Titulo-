@@ -15,6 +15,7 @@
     <source>
         <include>
             <directory suffix=".php">app/Services/Reembolso</directory>
+            <directory suffix=".php">app/Services/Incorporacion</directory>
         </include>
     </source>
     <php>
