@@ -16,6 +16,7 @@ import DashboardView from '../views/directorio/DashboardView.vue'
 import SolicitudesView from '../views/directorio/SolicitudesView.vue'
 import RevisionView from '../views/directorio/RevisionView.vue'
 import SociosView from '../views/directorio/SociosView.vue'
+import SocioFichaView from '../views/directorio/SocioFichaView.vue'
 import BeneficiosView from '../views/directorio/BeneficiosView.vue'
 import AportesView from '../views/directorio/AportesView.vue'
 import FinanzasView from '../views/directorio/FinanzasView.vue'
@@ -54,6 +55,12 @@ const directorio: RouteRecordRaw[] = [
   { path: 'directorio/solicitudes', name: 'dir-solicitudes', component: SolicitudesView, meta: { titulo: 'Solicitudes', rol: 'directorio' } },
   { path: 'directorio/solicitudes/:id', name: 'dir-revision', component: RevisionView, meta: { titulo: 'Revisión de solicitud', rol: 'directorio' } },
   { path: 'directorio/socios', name: 'dir-socios', component: SociosView, meta: { titulo: 'Socios', rol: 'directorio' } },
+  {
+    path: 'directorio/socios/:id',
+    name: 'dir-socio-ficha',
+    component: SocioFichaView,
+    meta: { titulo: 'Ficha del socio', rol: 'directorio' },
+  },
   { path: 'directorio/beneficios', name: 'dir-beneficios', component: BeneficiosView, meta: { titulo: 'Beneficios', rol: 'directorio' } },
   { path: 'directorio/aportes', name: 'dir-aportes', component: AportesView, meta: { titulo: 'Aportes', rol: 'directorio' } },
   { path: 'directorio/finanzas', name: 'dir-finanzas', component: FinanzasView, meta: { titulo: 'Finanzas', rol: 'directorio' } },

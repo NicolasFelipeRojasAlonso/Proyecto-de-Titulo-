@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DirectorioIncorporacionController;
+use App\Http\Controllers\Api\DirectorioSocioController;
 use App\Http\Controllers\Api\DirectorioSolicitudController;
 use App\Http\Controllers\Api\SocioCargaFamiliarController;
 use App\Http\Controllers\Api\SocioIncorporacionController;
@@ -28,6 +29,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/incorporaciones/{folio}', [DirectorioIncorporacionController::class, 'show']);
         Route::post('/incorporaciones/{folio}/aprobar', [DirectorioIncorporacionController::class, 'aprobar']);
         Route::post('/incorporaciones/{folio}/rechazar', [DirectorioIncorporacionController::class, 'rechazar']);
+
+        Route::get('/socios', [DirectorioSocioController::class, 'index'])->name('directorio.socios.index');
+        Route::get('/socios/{id}', [DirectorioSocioController::class, 'show'])->name('directorio.socios.show');
     });
 
     Route::prefix('socio')->group(function () {

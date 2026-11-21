@@ -1,69 +1,92 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import EmptyState from '../../components/EmptyState.vue'
 import PageHeader from '../../components/PageHeader.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
-import { socios } from '../../mocks/socios'
-import type { EstadoSocio, Socio } from '../../types'
-import { etiquetaAporte, etiquetaSocio, fechaCorta, tonoAporte, tonoSocio } from '../../utils/formato'
+import { fetchSociosDirectorio, type SocioDirectorio } from '../../api/socios'
+import { etiquetaSocio, fechaCorta, tonoSocio } from '../../utils/formato'
 
-const filtros: { id: 'todos' | EstadoSocio; label: string }[] = [
-  { id: 'todos', label: 'Todos' },
-  { id: 'activo', label: 'Activos' },
-  { id: 'pendiente', label: 'Pendientes' },
-  { id: 'inactivo', label: 'Inactivos' },
+const filtros = [
+  { id: 'todos' as const, label: 'Todos' },
+  { id: 'activo' as const, label: 'Activos' },
 ]
 
-const filtro = ref<(typeof filtros)[number]['id']>('todos')
+const filtro = ref<(typeof filtros)[number]['id']>('activo')
 const busqueda = ref('')
-const ficha = ref<Socio | null>(null)
+const socios = ref<SocioDirectorio[]>([])
+const cargando = ref(true)
+const error = ref('')
+
+onMounted(async () => {
+  try {
+    socios.value = await fetchSociosDirectorio()
+  } catch {
+    error.value = 'No fue posible cargar la nómina de socios.'
+  } finally {
+    cargando.value = false
+  }
+})
 
 const visibles = computed(() =>
-  socios.filter((socio) => {
+  socios.value.filter((socio) => {
     const coincideEstado = filtro.value === 'todos' || socio.estado === filtro.value
     const texto = `${socio.nombre} ${socio.run}`.toLowerCase()
     return coincideEstado && texto.includes(busqueda.value.trim().toLowerCase())
   }),
 )
+
+function etiquetaCalidad(valor?: string | null) {
+  if (valor === 'planta') return 'Planta'
+  if (valor === 'contrata') return 'Contrata'
+  return valor ?? '—'
+}
 </script>
 
 <template>
   <PageHeader descripcion="Nómina de socios afiliados al comité de bienestar." />
 
-  <div class="stack" style="margin-bottom: 0.9rem">
-    <label class="field">
-      <span>Buscar socio</span>
-      <input v-model="busqueda" type="search" placeholder="Nombre o RUN enmascarado" />
-    </label>
-    <div class="filters" role="group" aria-label="Filtrar socios">
-      <button
-        v-for="item in filtros"
-        :key="item.id"
-        type="button"
-        :aria-pressed="filtro === item.id"
-        @click="filtro = item.id"
-      >
-        {{ item.label }}
-      </button>
-    </div>
-  </div>
-
-  <EmptyState
-    v-if="visibles.length === 0"
-    titulo="Sin socios"
-    descripcion="No hay coincidencias con la búsqueda o el filtro."
-  />
+  <p v-if="cargando" class="muted">Cargando socios…</p>
+  <p v-else-if="error" class="form-error">{{ error }}</p>
 
   <template v-else>
-    <div class="table-wrap table-wrap--hero solo-tabla">
+    <div class="stack" style="margin-bottom: 0.9rem">
+      <label class="field">
+        <span>Buscar socio</span>
+        <input v-model="busqueda" type="search" placeholder="Nombre o RUN" />
+      </label>
+      <div class="filters" role="group" aria-label="Filtrar socios">
+        <button
+          v-for="item in filtros"
+          :key="item.id"
+          type="button"
+          :aria-pressed="filtro === item.id"
+          @click="filtro = item.id"
+        >
+          {{ item.label }}
+        </button>
+      </div>
+    </div>
+
+    <EmptyState
+      v-if="visibles.length === 0"
+      titulo="Sin socios"
+      descripcion="No hay coincidencias con la búsqueda o el filtro."
+    />
+
+    <div v-else class="table-wrap table-wrap--hero solo-tabla">
       <table class="data">
         <thead>
           <tr>
             <th>Nombre</th>
             <th>RUN</th>
             <th>Estado</th>
-            <th>Antigüedad</th>
-            <th>Aportes</th>
+            <th>Ingreso</th>
+            <th>Habilitación</th>
+            <th>Calidad</th>
+            <th>Grado</th>
+            <th>Cargas</th>
+            <th>Carencia</th>
             <th>Acción</th>
           </tr>
         </thead>
@@ -74,68 +97,23 @@ const visibles = computed(() =>
             <td>
               <StatusBadge :texto="etiquetaSocio(socio.estado)" :tono="tonoSocio(socio.estado)" />
             </td>
-            <td>{{ socio.antiguedad }}</td>
+            <td>{{ fechaCorta(socio.fecha_ingreso) }}</td>
+            <td>{{ socio.fecha_habilitacion_beneficios ? fechaCorta(socio.fecha_habilitacion_beneficios) : '—' }}</td>
+            <td>{{ etiquetaCalidad(socio.calidad_contractual) }}</td>
+            <td>{{ socio.grado ?? '—' }}</td>
+            <td>{{ socio.cargas_count }}</td>
             <td>
-              <StatusBadge :texto="etiquetaAporte(socio.aportes)" :tono="tonoAporte(socio.aportes)" />
+              <StatusBadge
+                :texto="socio.carencia_estado === 'cumplida' ? 'Cumplida' : 'Vigente'"
+                :tono="socio.carencia_cumplida ? 'agro' : 'energia'"
+              />
             </td>
             <td>
-              <button class="btn btn-secondary btn-sm" type="button" @click="ficha = socio">Ver ficha</button>
+              <RouterLink class="btn btn-secondary btn-sm" :to="`/directorio/socios/${socio.id}`">Ver ficha</RouterLink>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
-
-    <div class="solo-tarjetas">
-      <article v-for="socio in visibles" :key="socio.id" class="record">
-        <header>
-          <strong>{{ socio.nombre }}</strong>
-          <StatusBadge :texto="etiquetaSocio(socio.estado)" :tono="tonoSocio(socio.estado)" />
-        </header>
-        <dl>
-          <div>
-            <dt>RUN</dt>
-            <dd>{{ socio.run }}</dd>
-          </div>
-          <div>
-            <dt>Antigüedad</dt>
-            <dd>{{ socio.antiguedad }}</dd>
-          </div>
-          <div>
-            <dt>Aportes</dt>
-            <dd>{{ etiquetaAporte(socio.aportes) }}</dd>
-          </div>
-        </dl>
-        <button class="btn btn-secondary" type="button" @click="ficha = socio">Ver ficha</button>
-      </article>
-    </div>
   </template>
-
-  <div v-if="ficha" class="modal-root" @click.self="ficha = null" @keydown.esc="ficha = null">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="titulo-ficha">
-      <h2 id="titulo-ficha">{{ ficha.nombre }}</h2>
-      <dl class="ficha">
-        <dt>RUN</dt>
-        <dd>{{ ficha.run }}</dd>
-        <dt>Estado</dt>
-        <dd>{{ etiquetaSocio(ficha.estado) }}</dd>
-        <dt>Antigüedad</dt>
-        <dd>{{ ficha.antiguedad }}</dd>
-        <dt>Aportes</dt>
-        <dd>{{ etiquetaAporte(ficha.aportes) }}</dd>
-        <dt>Unidad</dt>
-        <dd>{{ ficha.unidad }}</dd>
-        <dt>Calidad</dt>
-        <dd>{{ ficha.calidad }}</dd>
-        <dt>Ingreso</dt>
-        <dd>{{ fechaCorta(ficha.ingreso) }}</dd>
-        <dt>Previsión</dt>
-        <dd>{{ ficha.prevision }}</dd>
-        <dt>Correo</dt>
-        <dd>{{ ficha.correo }}</dd>
-      </dl>
-      <p class="muted">Resumen de antecedentes del socio seleccionado.</p>
-      <button class="btn btn-secondary" type="button" @click="ficha = null">Cerrar</button>
-    </div>
-  </div>
 </template>

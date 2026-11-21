@@ -2,6 +2,7 @@
 
 namespace App\Services\Incorporacion;
 
+use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 
 final class ReglasIncorporacion
@@ -12,7 +13,7 @@ final class ReglasIncorporacion
         return ['planta', 'contrata'];
     }
 
-    public static function fueraPeriodoOrdinario(?Carbon $fecha = null): bool
+    public static function fueraPeriodoOrdinario(?CarbonInterface $fecha = null): bool
     {
         $fecha ??= Carbon::today();
 
