@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Models\Solicitud;
+use App\Models\SolicitudIncorporacion;
+use App\Policies\IncorporacionPolicy;
 use App\Policies\SolicitudPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -17,5 +19,6 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Solicitud::class, SolicitudPolicy::class);
+        Gate::policy(SolicitudIncorporacion::class, IncorporacionPolicy::class);
     }
 }

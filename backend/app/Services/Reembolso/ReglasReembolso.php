@@ -25,6 +25,11 @@ final class ReglasReembolso
         };
     }
 
+    public static function fechaHabilitacionBeneficios(CarbonInterface $fechaIngreso): CarbonInterface
+    {
+        return $fechaIngreso->copy()->startOfDay()->addMonths(self::MESES_CARENCIA);
+    }
+
     public static function cumpleCarencia(CarbonInterface $fechaIngreso, ?CarbonInterface $hoy = null): bool
     {
         $hoy ??= Carbon::today();

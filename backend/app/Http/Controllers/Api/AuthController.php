@@ -46,7 +46,8 @@ class AuthController extends Controller
 
     public function me(Request $request)
     {
-        $user = $request->user();
+        $user = $request->user()->loadMissing('socio');
+        $socio = $user->socio;
 
         return response()->json([
             'id' => $user->id,
@@ -54,6 +55,9 @@ class AuthController extends Controller
             'email' => $user->email,
             'rol' => $user->rol->value,
             'cargo' => $user->esDirectorio() ? 'Secretaría del Directorio' : 'Socio',
+            'tiene_socio' => (bool) $socio,
+            'fecha_ingreso' => $socio?->fecha_ingreso?->format('Y-m-d'),
+            'fecha_habilitacion_beneficios' => $socio?->fecha_habilitacion_beneficios?->format('Y-m-d'),
         ]);
     }
 }
