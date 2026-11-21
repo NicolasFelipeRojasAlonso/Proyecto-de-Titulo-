@@ -1,0 +1,32 @@
+# Secretos y entorno local
+**/.env
+**/.env.*
+!**/.env.example
+
+# PHP / Laravel
+backend/vendor/
+backend/storage/app/*
+backend/storage/framework/cache/data/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/storage/logs/*
+!backend/storage/**/.gitignore
+backend/bootstrap/cache/*.php
+backend/database/database.sqlite
+backend/database/*.sqlite
+backend/public/hot
+backend/public/storage
+
+# Node / Vue
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Herramientas y SO
+.phpunit.cache/
+**/.phpunit.result.cache
+.idea/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db
