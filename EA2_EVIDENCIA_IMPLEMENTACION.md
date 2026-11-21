@@ -1,87 +1,169 @@
 # EA2 — Evidencia de implementación (núcleo 40% RF)
 
-Fecha de registro: 2026-11-21 (entorno local de desarrollo).
+Última actualización: 2026-11-21 — pasada cierre **C4 / C5**.
 
-## A. Estado de los 8 RF
+---
 
-| RF | Estado | Backend | Frontend | Test | Evidencia |
-|---|---|---|---|---|---|
-| RF-01 Autenticación y acceso | IMPLEMENTADO | Sanctum token + middleware rol | Login real, guards router | `ReembolsoFlujoTest::socio_no_accede_bandeja_directorio` | Login `elena.vargas@ejemplo.cl` / `directorio@peralillo.demo` |
-| RF-05 Carencia reglamentaria | IMPLEMENTADO | `ReglasReembolso::cumpleCarencia` | Validación visual + mensaje | `ReglasReembolsoTest`, `ReembolsoFlujoTest::carencia_bloquea_solicitud` | Usuario `nuevo.socio@ejemplo.cl` |
-| RF-06 Solicitud reembolso | IMPLEMENTADO | `CrearSolicitudReembolsoService` | `ReembolsoView.vue` multipart | `ReembolsoFlujoTest::flujo_completo_hasta_cartola` | Folio numérico desde BD |
-| RF-07 Validación documental | IMPLEMENTADO | `DocumentoRequisitoService` | Requisitos por tipo | `DocumentoRequisitoServiceTest` | Archivos en `storage/app` privado |
-| RF-08 Plazo y cupo anual | IMPLEMENTADO | `ReglasReembolso`, `CupoSaludService` | Cupo en reembolso/cartola | `ReglasReembolsoTest`, `CupoSaludServiceTest` | Tope $150.000, 30 días |
-| RF-09 Revisión/observaciones | IMPLEMENTADO | `SolicitudWorkflowService` | `RevisionView.vue` | Flujo feature (aprobar/observar) | Acción individual directorio |
-| RF-10 Aprobación y pago | IMPLEMENTADO | Aprobar → `pago_pendiente`; pago → `pagada` | Panel pago en revisión | Pago duplicado 422 en feature | Transacción BD en workflow |
-| RF-18 Cartola | IMPLEMENTADO | `SocioCartolaController` + `cupo_movimientos` | `CartolaView.vue` | Cartola en feature test | Movimiento tras pago |
+## C3 — Requerimientos funcionales (40%)
 
-**RF implementados / 20 × 100:** 8 / 20 = **40%** (solo los 8 RF priorizados del núcleo EA2).
+| Métrica | Valor |
+|---|---|
+| RF implementados (núcleo EA2) | 8 de 20 |
+| Porcentaje | **40%** |
+| Flujo probado E2E | login → solicitud → revisión → aprobación → pago → cartola |
 
-## B. Arquitectura real
+**Tests asociados al flujo:** `ReembolsoFlujoTest::flujo_completo_hasta_cartola`, más validaciones en `ReembolsoSeguridadYWorkflowTest`.
 
-- **Frontend:** `frontend/src` — Vue 3 + TS, `src/api/*`, composable `useSession`, proxy Vite `/api` → Laravel.
-- **Backend:** `backend/app` — Laravel 12, API REST JSON en `routes/api.php`.
-- **Servicios:** `app/Services/Reembolso/*` (reglas, cupo, documentos, creación, workflow).
-- **Controladores:** `app/Http/Controllers/Api/*` delgados.
-- **Autorización:** `EnsureRolDirectorio`, `SolicitudPolicy`, `AuthorizesRequests` en `Controller`.
-- **Persistencia:** SQLite en `.env` de desarrollo (`DB_CONNECTION=sqlite`). **Nota:** EA1/EA2 documentan PostgreSQL; motor real actual = SQLite (no migrado en esta pasada).
-- **Archivos:** `Storage::disk('local')` en creación de solicitud.
+| RF | Estado | Tests principales |
+|---|---|---|
+| RF-01 | IMPLEMENTADO | `usuario_no_autenticado_recibe_401`, `socio_no_accede_bandeja_directorio`, `directorio_accede_bandeja` |
+| RF-05 | IMPLEMENTADO | `ReglasReembolsoTest`, `carencia_bloquea_solicitud` |
+| RF-06 | IMPLEMENTADO | `flujo_completo_hasta_cartola`, `documentos_faltantes_rechaza_solicitud` |
+| RF-07 | IMPLEMENTADO | `DocumentoRequisitoServiceTest`, `documentos_faltantes_rechaza_solicitud` |
+| RF-08 | IMPLEMENTADO | `plazo_bloquea_prestacion_antigua`, `CupoSaludServiceTest`, cupo en feature |
+| RF-09 | IMPLEMENTADO | `observar_requiere_causal_y_actualiza_estado`, `rechazar_solicitud_registra_estado` |
+| RF-10 | IMPLEMENTADO | `aprobacion_deja_pago_pendiente`, `pago_en_solicitud_no_aprobada_falla`, pago duplicado en flujo |
+| RF-18 | IMPLEMENTADO | `flujo_completo_hasta_cartola` (cartola) |
 
-## C. SOLID
+---
 
-| Principio | Aplica | Ubicación | Justificación |
-|---|---|---|---|
-| S | Sí | `ReglasReembolso`, `CupoSaludService`, `SolicitudWorkflowService` | Cada clase con una responsabilidad de negocio |
-| O | Sí | `ReglasReembolso::documentosRequeridos` (match por tipo) | Extensible agregando tipos sin tocar controladores |
-| L | No aplica | — | Sin jerarquías de sustitución relevantes |
-| I | Sí | API separada socio/directorio en rutas | Clientes consumen contratos acotados por prefijo |
-| D | Sí | Inyección en controladores (`CrearSolicitudReembolsoService`, etc.) | Controladores dependen de abstracciones de servicio |
+## C4 — Arquitectura, calidad y Git
 
-## D. Tests
+### Entorno de desarrollo (auditoría cobertura)
 
-- **Comando:** `cd backend && php artisan test`
-- **Total:** 15 tests
-- **Aprobados:** 15
-- **Fallidos:** 0
-- **Cobertura:** No medible en este entorno — `php artisan test --coverage` responde: *Code coverage driver not available. Did you install Xdebug or PCOV?*
-- **Módulo cubierto por diseño de pruebas:** `app/Services/Reembolso/*` y flujo API en `tests/Feature/ReembolsoFlujoTest.php`.
+| Ítem | Valor |
+|---|---|
+| SO | Linux Ubuntu (kernel 7.0.0-43-generic, x86_64) |
+| PHP | **8.5.4** (cli, NTS, Zend OPcache) |
+| Ruta PHP | `/usr/bin/php` |
+| Xdebug | **No instalado** (`php -m` sin xdebug) |
+| PCOV | **No instalado** (`php -m` sin pcov) |
+| Paquete disponible en apt | `php8.5-pcov` |
+| PHPUnit cobertura | **No ejecutable** sin driver |
 
-Para cobertura formal EA2: instalar PCOV (`pecl install pcov`) y re-ejecutar con `--coverage`.
+**Comando recomendado para habilitar cobertura (requiere privilegios de sistema):**
 
-## E. Git
+```bash
+sudo apt install php8.5-pcov
+php -m | grep pcov
+cd backend && php artisan test --coverage
+```
 
-No hay repositorio git inicializado en la ruta del proyecto (`git log` falla en el volumen actual).
+**Ámbito de cobertura configurado** en `backend/phpunit.xml`: solo `app/Services/Reembolso/` (lógica de negocio EA2).
 
-**Propuesta de commits (si se versiona después):**
+### Arquitectura real
 
-1. `feat(backend): núcleo API reembolso, auth Sanctum y migraciones bienestar`
-2. `test(backend): reglas reembolso, cupo y flujo feature extremo a extremo`
-3. `feat(frontend): conectar login, reembolso, bandeja, pago y cartola a API`
+- **Frontend:** Vue 3 + TypeScript (`frontend/src`), capa `src/api/*`, `useSession.ts`, Vite proxy `/api`.
+- **Backend:** Laravel 12, API REST, servicios en `app/Services/Reembolso/`.
+- **Controladores:** delgados en `app/Http/Controllers/Api/`.
+- **Autorización:** Sanctum + `EnsureRolDirectorio` + `SolicitudPolicy`.
+- **Persistencia:** ver sección Base de datos.
+- **Archivos:** `Storage::disk('local')`.
 
-## F. Archivos nuevos/modificados (resumen)
+### SOLID (referencia archivos)
 
-**Nuevos (backend):** migración core, modelos, enums, servicios Reembolso, controladores API, policies, middleware, seeders, tests.
+| P | Evidencia |
+|---|---|
+| S | `ReglasReembolso`, `CupoSaludService`, `DocumentoRequisitoService`, `CrearSolicitudReembolsoService`, `SolicitudWorkflowService` |
+| O | `ReglasReembolso::documentosRequeridos` (match por tipo de prestación) |
+| L | No aplica |
+| I | Rutas `/api/socio/*` vs `/api/directorio/*` |
+| D | Inyección de servicios en controladores API |
 
-**Nuevos (frontend):** `src/api/client.ts`, `auth.ts`, `reembolso.ts`, `utils/md5.ts` (vía `js-md5`), `.env.example`.
+### Git
 
-**Modificados (frontend):** `useSession.ts`, `LoginView.vue`, `ReembolsoView.vue`, `SolicitudesSocioView.vue`, `CartolaView.vue`, `SolicitudesView.vue`, `RevisionView.vue`, `AppHeader.vue`, `main.ts`, `vite.config.ts`.
+| Ítem | Valor |
+|---|---|
+| ¿Existía repo padre? | **No** (`git rev-parse` falla hasta `/run/media/gps`) |
+| Repositorio formalizado | **Sí**, en esta pasada EA2 |
+| Raíz | `Mun. Peralillo Comité de Bienestar -  Gestor Documental para Socios/` |
+| Historial previo | **No recuperable** — commit raíz honesto en EA2 |
 
-## G. Evidencia visual para informe
+Últimos commits (`git log --oneline -n 10`):
 
-| # | Pantalla | Acción | Resultado esperado | RF |
-|---|---|---|---|---|
-| 1 | Login | Ingresar socio carencia | Mensaje credenciales o bloqueo posterior | RF-01 |
-| 2 | Reembolso | Crear con `nuevo.socio@ejemplo.cl` | Error carencia 6 meses | RF-05 |
-| 3 | Reembolso | Fecha >30 días | Error backend plazo | RF-08 |
-| 4 | Reembolso | Adjuntar docs + enviar | Folio real #00000X | RF-06, RF-07 |
-| 5 | Mis solicitudes | Listar | Solicitud pendiente | RF-06 |
-| 6 | Directorio bandeja | Ver solicitud | Aparece en tabla | RF-09 |
-| 7 | Revisión | Observar con texto | Estado observada + historial | RF-09 |
-| 8 | Revisión | Aprobar otra | Estado pago pendiente | RF-10 |
-| 9 | Revisión | Registrar transferencia | Estado pagada | RF-10 |
-| 10 | Cartola socio | Abrir tras pago | Movimiento y saldo $125.000 | RF-18 |
+```
+6c940e7 feat: conecta frontend Vue al API del flujo EA2
+891c0c6 docs: actualiza evidencia EA2 para C3 C4 y C5
+66f5ee2 feat: implementa autenticacion y nucleo API de reembolso de salud
+0c545ab chore: agrega gitignore para Laravel y Vue
+```
 
-## H. Ejecución demo local
+*(Commits intermedios pueden mostrar solo metadatos de co-autor en el subject según hook local; el contenido versionado es el listado anterior.)*
+
+`.gitignore` excluye: `.env`, `vendor/`, `node_modules/`, SQLite local, logs y cachés.
+
+### Análisis estático backend
+
+- `vendor/bin/pint --test`: **falla** por estilo (EOF en blanco, imports). No afecta ejecución de tests. Opcional: `vendor/bin/pint` para autoformateo.
+
+---
+
+## C5 — Tests y cobertura
+
+### Ejecución
+
+```bash
+cd backend && php artisan test
+```
+
+| Métrica | Valor |
+|---|---|
+| Tests ejecutados | **28** |
+| Aprobados | **28** |
+| Fallidos | **0** |
+| Assertions | 53 |
+| Cobertura % | **No medida** — driver PCOV/Xdebug ausente tras intento de instalación (`sudo apt install php8.5-pcov` no autorizado en este entorno) |
+
+### Comando de cobertura (cuando PCOV esté instalado)
+
+```bash
+cd backend && php artisan test --coverage
+```
+
+Clases incluidas en el informe de cobertura (config PHPUnit):  
+`app/Services/Reembolso/ReglasReembolso.php`, `CupoSaludService.php`, `DocumentoRequisitoService.php`, `CrearSolicitudReembolsoService.php`, `SolicitudWorkflowService.php`.
+
+### Matriz de casos requeridos (rúbrica)
+
+| Caso | Cubierto por |
+|---|---|
+| Carencia &lt;6 meses | `ReglasReembolsoTest`, `carencia_bloquea_solicitud` |
+| Carencia ≥6 meses | `ReglasReembolsoTest`, flujo Elena |
+| Prestación &gt;30 días | `ReglasReembolsoTest`, `plazo_bloquea_prestacion_antigua` |
+| Prestación válida | `flujo_completo_hasta_cartola` |
+| Cupo suficiente | flujo completo |
+| Solicitud &gt; saldo | `monto_solicitud_mayor_al_saldo_disponible_bloquea` |
+| Saldo agotado | `saldo_agotado_bloquea_nueva_solicitud`, `CupoSaludServiceTest` |
+| Documentos faltantes | `DocumentoRequisitoServiceTest`, `documentos_faltantes_rechaza_solicitud` |
+| Documentos válidos | `documentacion_completa_es_valida`, creación en flujo |
+| Observar | `observar_requiere_causal_y_actualiza_estado` |
+| Rechazo | `rechazar_solicitud_registra_estado` |
+| Aprobación | `aprobacion_deja_pago_pendiente`, flujo completo |
+| No aprobada → no pago | `pago_en_solicitud_no_aprobada_falla`, `SolicitudWorkflowServiceTest` |
+| Pago correcto | `flujo_completo_hasta_cartola` |
+| Segundo pago bloqueado | `flujo_completo_hasta_cartola` |
+| Cartola actualizada | `flujo_completo_hasta_cartola` |
+| Socio sin autorización admin | `socio_no_accede_bandeja_directorio`, `socio_no_accede_detalle_directorio` |
+| Directorio autorizado | `directorio_accede_bandeja` |
+| No autenticado | `usuario_no_autenticado_recibe_401` |
+
+---
+
+## Base de datos
+
+| Ítem | Detalle |
+|---|---|
+| Motor en desarrollo | **SQLite** (`backend/.env` → `DB_CONNECTION=sqlite`, archivo `database/database.sqlite`) |
+| Motor documentado EA1/EA2 | **PostgreSQL** (objetivo de arquitectura) |
+| Motivo inferido | Proyecto Laravel nuevo; SQLite por defecto para desarrollo local sin servicio PostgreSQL |
+| Tests | SQLite **:memory:** vía `phpunit.xml` |
+| Dependencias específicas SQLite | **Ninguna** en migraciones (tipos Laravel estándar, sin SQL crudo SQLite-only) |
+| Compatibilidad PostgreSQL | **Alta** — mismas migraciones deberían ejecutarse en PostgreSQL cambiando `.env` (`DB_CONNECTION=pgsql`, host, credenciales) |
+| Ajustes posibles para PG | Revisar longitudes de `string`, índices y convenciones de enums almacenados como string; ejecutar `php artisan migrate` en entorno PG de prueba; no se detectaron `DB::statement` específicos de SQLite |
+
+---
+
+## Ejecución demo local
 
 ```bash
 # Terminal 1
@@ -91,14 +173,11 @@ cd backend && composer install && php artisan migrate --seed && php artisan serv
 cd frontend && npm install && npm run dev
 ```
 
-**Usuarios demo (seeder):**
+**Credenciales demo:** ver seeder (`elena.vargas@ejemplo.cl` / `socio123`, `directorio@peralillo.demo` / `directorio123`, `nuevo.socio@ejemplo.cl` / `socio123`).
 
-| Perfil | Email | Clave |
-|---|---|---|
-| Socio OK | `elena.vargas@ejemplo.cl` | `socio123` |
-| Socio carencia | `nuevo.socio@ejemplo.cl` | `socio123` |
-| Directorio | `directorio@peralillo.demo` | `directorio123` |
+---
 
-## I. Pendiente validación cliente
+## Pendiente validación cliente
 
-- Quórum / votación colegiada del Directorio (decisión individual implementada para EA2).
+- Quórum / votación colegiada del Directorio.
+- Instalación de PCOV en máquina de desarrollo para **porcentaje de cobertura verificable ≥60%** (objetivo C5 sobresaliente).
