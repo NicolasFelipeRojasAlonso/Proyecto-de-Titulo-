@@ -59,6 +59,24 @@ class DemoBienestarSeeder extends Seeder
             ],
         );
 
+        User::query()->updateOrCreate(
+            ['email' => 'pedro.postulante@ejemplo.cl'],
+            [
+                'name' => 'Pedro Lagos',
+                'password' => Hash::make('socio123'),
+                'rol' => RolUsuario::Socio,
+            ],
+        );
+
+        User::query()->updateOrCreate(
+            ['email' => 'maria.rechazo@ejemplo.cl'],
+            [
+                'name' => 'María Contreras',
+                'password' => Hash::make('socio123'),
+                'rol' => RolUsuario::Socio,
+            ],
+        );
+
         unset($directorio);
     }
 }
