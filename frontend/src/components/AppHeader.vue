@@ -49,8 +49,8 @@ async function cerrarSesion() {
     </div>
 
     <div class="header__right">
-      <div class="role-switch" role="group" aria-label="Vista demo">
-        <span class="role-switch__hint">Demo</span>
+      <div class="role-switch" role="group" aria-label="Cambiar perfil de sesión">
+        <span class="role-switch__hint">Perfil</span>
         <button type="button" :aria-pressed="rol === 'socio'" @click="elegir('socio')">Socio</button>
         <button type="button" :aria-pressed="rol === 'directorio'" @click="elegir('directorio')">
           Directorio

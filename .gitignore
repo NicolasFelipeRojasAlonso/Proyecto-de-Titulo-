@@ -30,3 +30,23 @@ frontend/.vite/
 *.log
 .DS_Store
 Thumbs.db
+
+# Material del cliente / prototipos / accidentes (permanecen en disco, no en Git)
+*.zip
+*.rar
+*.docx
+/Cooperación_Proyectos_IPSS-Municipalidad_de_Peralillo.zip
+/FIcha AI.docx
+/Ficha A.I requerimientos.docx
+/LOGO.png
+/Logo Muni nuevo PNG.png
+/Logo Portada.png
+/PERALILLO GENTE DE CAMPO/
+/PERALILLO GENTE DE CAMPO.zip
+/PERALILLO GENTE DE CAMPO.rar
+/prototipo-peralillo/
+/tatus --short
+
+# Evidencias: dependencias locales del script de capturas
+docs/evidencias-ea2/node_modules/
+docs/evidencias-ea2/package-lock.json
