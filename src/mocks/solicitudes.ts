@@ -1,0 +1,236 @@
+import type { Solicitud, Validacion } from '../types'
+
+const validacionesOk: Validacion[] = [
+  { texto: 'Antigüedad superior a 6 meses', ok: true },
+  { texto: 'Documento dentro de 30 días', ok: true },
+  { texto: 'Saldo suficiente', ok: true },
+  { texto: 'Documentos requeridos', ok: true },
+]
+
+export const solicitudes: Solicitud[] = [
+  {
+    id: '000134',
+    socio: 'María Soto',
+    tipo: 'Reembolso médico',
+    fecha: '2026-10-27',
+    diasPendientes: 8,
+    monto: 45000,
+    estado: 'en_revision',
+    propia: false,
+    saldoDisponible: 93000,
+    prevision: 'Fonasa',
+    beneficiario: 'Socio',
+    documentos: [
+      { nombre: 'Boleta.pdf', tipo: 'pdf' },
+      { nombre: 'Receta.jpg', tipo: 'imagen' },
+      { nombre: 'Comprobante.pdf', tipo: 'pdf' },
+    ],
+    validaciones: validacionesOk,
+    timeline: [
+      { titulo: 'Solicitud ingresada', fecha: '2026-10-27', detalle: 'Ingreso por el portal del socio.' },
+      { titulo: 'Revisión iniciada', fecha: '2026-10-30', detalle: 'El directorio tomó la solicitud.' },
+      { titulo: 'Estado actual', fecha: '2026-11-04', detalle: 'En revisión.' },
+    ],
+  },
+  {
+    id: '000128',
+    socio: 'Jorge Palma',
+    tipo: 'Reembolso de salud',
+    fecha: '2026-10-14',
+    diasPendientes: 21,
+    monto: 62000,
+    estado: 'pendiente',
+    propia: false,
+    saldoDisponible: 70000,
+    prevision: 'Isapre',
+    beneficiario: 'Carga familiar',
+    documentos: [
+      { nombre: 'Boleta.pdf', tipo: 'pdf' },
+      { nombre: 'Orden.jpg', tipo: 'imagen' },
+    ],
+    validaciones: validacionesOk,
+    timeline: [
+      { titulo: 'Solicitud ingresada', fecha: '2026-10-14', detalle: 'Aún no inicia la revisión.' },
+      { titulo: 'Estado actual', fecha: '2026-11-04', detalle: 'Pendiente.' },
+    ],
+  },
+  {
+    id: '000119',
+    socio: 'Carmen Vidal',
+    tipo: 'Escolaridad',
+    fecha: '2026-10-01',
+    diasPendientes: 34,
+    monto: 64750,
+    estado: 'observada',
+    propia: false,
+    saldoDisponible: 150000,
+    prevision: 'Fonasa',
+    beneficiario: 'Carga familiar',
+    documentos: [{ nombre: 'Certificado.pdf', tipo: 'pdf' }],
+    validaciones: [
+      { texto: 'Antigüedad superior a 6 meses', ok: false },
+      { texto: 'Documento dentro de 30 días', ok: true },
+      { texto: 'Saldo suficiente', ok: true },
+      { texto: 'Documentos requeridos', ok: false },
+    ],
+    timeline: [
+      { titulo: 'Solicitud ingresada', fecha: '2026-10-01', detalle: 'Postulación a escolaridad.' },
+      { titulo: 'Revisión iniciada', fecha: '2026-10-08', detalle: 'Se detectaron antecedentes incompletos.' },
+      { titulo: 'Estado actual', fecha: '2026-10-20', detalle: 'Observada. Falta certificado de alumno regular.' },
+    ],
+  },
+  {
+    id: '000141',
+    socio: 'Elena Vargas',
+    tipo: 'Reembolso Salud',
+    fecha: '2026-10-31',
+    diasPendientes: 4,
+    monto: 35000,
+    estado: 'en_revision',
+    propia: true,
+    saldoDisponible: 120000,
+    prevision: 'Fonasa',
+    beneficiario: 'Socio',
+    documentos: [
+      { nombre: 'Boleta.pdf', tipo: 'pdf' },
+      { nombre: 'Receta.jpg', tipo: 'imagen' },
+    ],
+    validaciones: validacionesOk,
+    timeline: [
+      { titulo: 'Solicitud ingresada', fecha: '2026-10-31', detalle: 'Reembolso de medicamentos.' },
+      { titulo: 'Revisión iniciada', fecha: '2026-11-03', detalle: 'En revisión por el directorio.' },
+      { titulo: 'Estado actual', fecha: '2026-11-04', detalle: 'En revisión.' },
+    ],
+  },
+  {
+    id: '000098',
+    socio: 'Elena Vargas',
+    tipo: 'Escolaridad',
+    fecha: '2026-03-12',
+    diasPendientes: 0,
+    monto: 64750,
+    estado: 'pagada',
+    propia: true,
+    saldoDisponible: 120000,
+    prevision: 'Fonasa',
+    beneficiario: 'Carga familiar',
+    documentos: [{ nombre: 'Certificado_alumno.pdf', tipo: 'pdf' }],
+    validaciones: validacionesOk,
+    timeline: [
+      { titulo: 'Solicitud ingresada', fecha: '2026-03-12' },
+      { titulo: 'Aprobada', fecha: '2026-03-20' },
+      { titulo: 'Pagada', fecha: '2026-03-28', detalle: 'Transferencia 2201.' },
+    ],
+  },
+  {
+    id: '000102',
+    socio: 'Elena Vargas',
+    tipo: 'Reembolso Salud',
+    fecha: '2026-06-18',
+    diasPendientes: 0,
+    monto: 28000,
+    estado: 'pagada',
+    propia: true,
+    saldoDisponible: 120000,
+    prevision: 'Fonasa',
+    beneficiario: 'Socio',
+    documentos: [
+      { nombre: 'Boleta.pdf', tipo: 'pdf' },
+      { nombre: 'Receta.jpg', tipo: 'imagen' },
+    ],
+    validaciones: validacionesOk,
+    timeline: [
+      { titulo: 'Solicitud ingresada', fecha: '2026-06-18' },
+      { titulo: 'Aprobada', fecha: '2026-06-24' },
+      { titulo: 'Pagada', fecha: '2026-06-30', detalle: 'Cheque 778.' },
+    ],
+  },
+  {
+    id: '000111',
+    socio: 'Patricia Núñez',
+    tipo: 'Vacaciones',
+    fecha: '2026-10-29',
+    diasPendientes: 6,
+    monto: 80000,
+    estado: 'aprobada',
+    propia: false,
+    saldoDisponible: 110000,
+    prevision: 'Isapre',
+    beneficiario: 'Socio',
+    documentos: [{ nombre: 'Solicitud.pdf', tipo: 'pdf' }],
+    validaciones: validacionesOk,
+    timeline: [
+      { titulo: 'Solicitud ingresada', fecha: '2026-10-29' },
+      { titulo: 'Aprobada', fecha: '2026-11-03', detalle: 'Pendiente de registro de pago.' },
+    ],
+  },
+  {
+    id: '000090',
+    socio: 'Andrés Paredes',
+    tipo: 'Reembolso de salud',
+    fecha: '2026-11-02',
+    diasPendientes: 2,
+    monto: 15000,
+    estado: 'pago_pendiente',
+    propia: false,
+    saldoDisponible: 88000,
+    prevision: 'Fonasa',
+    beneficiario: 'Socio',
+    documentos: [
+      { nombre: 'Boleta.pdf', tipo: 'pdf' },
+      { nombre: 'Comprobante.pdf', tipo: 'pdf' },
+    ],
+    validaciones: validacionesOk,
+    timeline: [
+      { titulo: 'Solicitud ingresada', fecha: '2026-11-02' },
+      { titulo: 'Aprobada', fecha: '2026-11-03' },
+      { titulo: 'Estado actual', fecha: '2026-11-04', detalle: 'Pago pendiente.' },
+    ],
+  },
+  {
+    id: '000077',
+    socio: 'Rosa Méndez',
+    tipo: 'Nacimiento',
+    fecha: '2026-09-20',
+    diasPendientes: 45,
+    monto: 50000,
+    estado: 'rechazada',
+    propia: false,
+    saldoDisponible: 40000,
+    prevision: 'Fonasa',
+    beneficiario: 'Socio',
+    documentos: [{ nombre: 'Certificado.pdf', tipo: 'pdf' }],
+    validaciones: [
+      { texto: 'Antigüedad superior a 6 meses', ok: true },
+      { texto: 'Documento dentro de 30 días', ok: false },
+      { texto: 'Saldo suficiente', ok: true },
+      { texto: 'Documentos requeridos', ok: true },
+    ],
+    timeline: [
+      { titulo: 'Solicitud ingresada', fecha: '2026-09-20' },
+      { titulo: 'Revisión iniciada', fecha: '2026-09-25' },
+      { titulo: 'Rechazada', fecha: '2026-10-02', detalle: 'El certificado estaba fuera de plazo.' },
+    ],
+  },
+]
+
+export function solicitudesPropias(): Solicitud[] {
+  const orden: Solicitud['estado'][] = [
+    'en_revision',
+    'pendiente',
+    'observada',
+    'aprobada',
+    'pago_pendiente',
+    'pagada',
+    'rechazada',
+  ]
+  return solicitudes
+    .filter((item) => item.propia)
+    .sort((a, b) => orden.indexOf(a.estado) - orden.indexOf(b.estado))
+}
+
+export function solicitudesAtencion(): Solicitud[] {
+  return solicitudes
+    .filter((item) => item.estado === 'pendiente' || item.estado === 'en_revision' || item.estado === 'observada')
+    .sort((a, b) => b.diasPendientes - a.diasPendientes)
+}

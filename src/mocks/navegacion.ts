@@ -1,0 +1,51 @@
+import type { NavGroup } from '../types'
+
+export const menuSocioGrupos: NavGroup[] = [
+  {
+    items: [{ label: 'Inicio', to: '/socio', icon: 'inicio', exact: true }],
+  },
+  {
+    titulo: 'Mi cuenta',
+    items: [
+      { label: 'Mi perfil', to: '/socio/perfil', icon: 'perfil' },
+      { label: 'Cargas familiares', to: '/socio/cargas', icon: 'cargas' },
+    ],
+  },
+  {
+    titulo: 'Trámites',
+    items: [
+      { label: 'Reembolsos de salud', to: '/socio/reembolsos', icon: 'reembolso' },
+      { label: 'Beneficios', to: '/socio/beneficios', icon: 'beneficios' },
+      { label: 'Mis solicitudes', to: '/socio/solicitudes', icon: 'solicitudes' },
+      { label: 'Mi cartola', to: '/socio/cartola', icon: 'cartola' },
+      { label: 'Notificaciones', to: '/socio/notificaciones', icon: 'notificaciones' },
+    ],
+  },
+]
+
+export const menuDirectorioGrupos: NavGroup[] = [
+  {
+    items: [{ label: 'Dashboard', to: '/directorio', icon: 'dashboard', exact: true }],
+  },
+  {
+    titulo: 'Gestión',
+    items: [
+      { label: 'Solicitudes', to: '/directorio/solicitudes', icon: 'solicitudes' },
+      { label: 'Socios', to: '/directorio/socios', icon: 'socios' },
+      { label: 'Incorporaciones', to: '/directorio/incorporaciones', icon: 'incorporaciones' },
+      { label: 'Beneficios', to: '/directorio/beneficios', icon: 'beneficios' },
+      { label: 'Bonos masivos', to: '/directorio/bonos', icon: 'bonos' },
+      { label: 'Aportes', to: '/directorio/aportes', icon: 'aportes' },
+      { label: 'Finanzas', to: '/directorio/finanzas', icon: 'finanzas' },
+    ],
+  },
+  {
+    titulo: 'Administración',
+    items: [
+      { label: 'Reportes', to: '/directorio/reportes', icon: 'reportes' },
+      { label: 'Usuarios', to: '/directorio/usuarios', icon: 'usuarios' },
+      { label: 'Auditoría', to: '/directorio/auditoria', icon: 'auditoria' },
+      { label: 'Configuración', to: '/directorio/configuracion', icon: 'configuracion' },
+    ],
+  },
+]

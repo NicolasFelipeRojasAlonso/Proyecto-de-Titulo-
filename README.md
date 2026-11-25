@@ -10,9 +10,18 @@ Sistema web de gestión integral (Laravel 12 + Vue 3 + TypeScript).
 | `frontend/` | SPA Vue 3 (Vite), consumo de API |
 | `docs/` | Evidencias y documentación de entregas (EA2, EA3) |
 
-El commit inicial en GitHub (`050c7ea`) correspondía a un **prototipo frontend único** en la raíz (`src/`, `package.json`). La implementación actual vive en `frontend/` y `backend/`.
+El commit inicial en GitHub (`050c7ea`, integrado en esta rama) correspondía a un **prototipo frontend único** en la raíz del repositorio (`src/`, `package.json`, scripts Apache). Ese árbol se conserva como referencia histórica; la implementación operativa vive en `frontend/` y `backend/`.
 
-## Desarrollo rápido
+### Prototipo en raíz (solo referencia)
+
+```bash
+npm install
+npm run dev
+```
+
+Ese prototipo usaba datos ficticios y permitía alternar Socio/Directorio sin backend. No sustituye al sistema actual.
+
+## Desarrollo rápido (sistema actual)
 
 ```bash
 # Backend
