@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -15,6 +14,16 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            if ($this->command) {
+                $this->command->warn(
+                    'Seeders de demostración omitidos en entorno '.app()->environment().'.',
+                );
+            }
+
+            return;
+        }
+
         $this->call(DemoBienestarSeeder::class);
     }
 }

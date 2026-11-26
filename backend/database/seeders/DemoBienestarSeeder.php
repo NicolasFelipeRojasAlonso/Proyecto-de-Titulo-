@@ -12,6 +12,12 @@ class DemoBienestarSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            throw new \RuntimeException(
+                'DemoBienestarSeeder solo puede ejecutarse en entornos local o testing.',
+            );
+        }
+
         $directorio = User::query()->updateOrCreate(
             ['email' => 'directorio@peralillo.demo'],
             [
