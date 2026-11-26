@@ -1,0 +1,12 @@
+docs/
+apache/
+*.zip
+*.rar
+.env
+.env.*
+coverage/
+*.log
+deploy-apache80.sh
+install-en-apache80.sh
+publicar-demo.sh
+node_modules/

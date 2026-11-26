@@ -1,0 +1,34 @@
+:root {
+  /* Jerarquía principal (web institucional) */
+  --brand-primary: #276693;
+  --brand-primary-strong: #1f557b;
+  --brand-primary-soft: #eef3f8;
+  --brand-primary-border: #c5d6e4;
+  --brand-primary-heading: #264a65;
+
+  --brand-accent: #dd9f48;
+  --brand-accent-soft: #faf3e8;
+
+  /* Paleta secundaria / semántica */
+  --brand-naturaleza: #136b86;
+  --brand-naturaleza-strong: #0f5a70;
+  --brand-agro: #94ab68;
+  --brand-vino: #78567b;
+  --brand-tradicion: #c73629;
+  --brand-energia: #fbba00;
+  --brand-aire: #a4bde3;
+
+  --bg: #f7f8fa;
+  --surface: #ffffff;
+  --text: #25282b;
+  --muted: #606770;
+  --line: #dde1e6;
+  --line-soft: #e4e7eb;
+  --table-head: #edf3f7;
+  --nav-active-bg: #dceaf2;
+
+  --font: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --shadow-modal: 0 4px 16px rgba(37, 40, 43, 0.12);
+}

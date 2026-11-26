@@ -1,31 +1,64 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
+# Secretos y entorno local
+**/.env
+**/.env.*
+!**/.env.example
 
-node_modules
-dist
-dist-ssr
-*.local
+# PHP / Laravel
+backend/vendor/
+backend/storage/app/*
+backend/storage/framework/cache/data/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/storage/logs/*
+!backend/storage/**/.gitignore
+backend/bootstrap/cache/*.php
+backend/database/database.sqlite
+backend/database/*.sqlite
+backend/public/hot
+backend/public/storage
 
-.env
-.env.*
-!.env.example
+# Node / Vue (implementación actual)
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Prototipo histórico en raíz (commit remoto 050c7ea)
+/node_modules
+/dist
+/dist-ssr
 .vercel
 
-# Editor directories and files
-.vscode/*
+# Herramientas y SO
+.phpunit.cache/
+**/.phpunit.result.cache
+.idea/
+.vscode/
 !.vscode/extensions.json
-.idea
+*.log
+logs
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-.env*
-docs/
+Thumbs.db
+*.local
+
+# Material del cliente / prototipos / accidentes (permanecen en disco, no en Git)
+*.zip
+*.rar
+*.docx
+/Cooperación_Proyectos_IPSS-Municipalidad_de_Peralillo.zip
+/FIcha AI.docx
+/Ficha A.I requerimientos.docx
+/LOGO.png
+/Logo Muni nuevo PNG.png
+/Logo Portada.png
+/PERALILLO GENTE DE CAMPO/
+/PERALILLO GENTE DE CAMPO.zip
+/PERALILLO GENTE DE CAMPO.rar
+/prototipo-peralillo/
+/tatus --short
+
+# Evidencias: dependencias locales del script de capturas
+docs/evidencias-ea2/node_modules/
+docs/evidencias-ea2/package-lock.json

@@ -1,0 +1,46 @@
+<?php
+
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DirectorioIncorporacionController;
+use App\Http\Controllers\Api\DirectorioSocioController;
+use App\Http\Controllers\Api\DirectorioSolicitudController;
+use App\Http\Controllers\Api\SocioCargaFamiliarController;
+use App\Http\Controllers\Api\SocioIncorporacionController;
+use App\Http\Controllers\Api\SocioCartolaController;
+use App\Http\Controllers\Api\SocioReembolsoController;
+use App\Http\Middleware\EnsureRolDirectorio;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/auth/login', [AuthController::class, 'login']);
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::get('/auth/me', [AuthController::class, 'me']);
+
+    Route::middleware(EnsureRolDirectorio::class)->prefix('directorio')->group(function () {
+        Route::get('/solicitudes', [DirectorioSolicitudController::class, 'index']);
+        Route::get('/solicitudes/{folio}', [DirectorioSolicitudController::class, 'show']);
+        Route::post('/solicitudes/{folio}/observar', [DirectorioSolicitudController::class, 'observar']);
+        Route::post('/solicitudes/{folio}/rechazar', [DirectorioSolicitudController::class, 'rechazar']);
+        Route::post('/solicitudes/{folio}/aprobar', [DirectorioSolicitudController::class, 'aprobar']);
+        Route::post('/solicitudes/{folio}/pago', [DirectorioSolicitudController::class, 'registrarPago']);
+
+        Route::get('/incorporaciones', [DirectorioIncorporacionController::class, 'index']);
+        Route::get('/incorporaciones/{folio}', [DirectorioIncorporacionController::class, 'show']);
+        Route::post('/incorporaciones/{folio}/aprobar', [DirectorioIncorporacionController::class, 'aprobar']);
+        Route::post('/incorporaciones/{folio}/rechazar', [DirectorioIncorporacionController::class, 'rechazar']);
+
+        Route::get('/socios', [DirectorioSocioController::class, 'index'])->name('directorio.socios.index');
+        Route::get('/socios/{id}', [DirectorioSocioController::class, 'show'])->name('directorio.socios.show');
+    });
+
+    Route::prefix('socio')->group(function () {
+        Route::get('/incorporacion', [SocioIncorporacionController::class, 'show']);
+        Route::post('/incorporacion', [SocioIncorporacionController::class, 'store']);
+        Route::get('/cargas-familiares', [SocioCargaFamiliarController::class, 'index']);
+        Route::get('/cupo-salud', [SocioReembolsoController::class, 'cupo']);
+        Route::get('/solicitudes', [SocioReembolsoController::class, 'index']);
+        Route::post('/solicitudes/reembolso', [SocioReembolsoController::class, 'store']);
+        Route::get('/cartola', [SocioCartolaController::class, 'index']);
+    });
+});

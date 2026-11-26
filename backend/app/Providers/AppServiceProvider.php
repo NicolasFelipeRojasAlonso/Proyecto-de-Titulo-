@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Providers;
+
+use App\Models\Socio;
+use App\Models\Solicitud;
+use App\Models\SolicitudIncorporacion;
+use App\Policies\IncorporacionPolicy;
+use App\Policies\SocioPolicy;
+use App\Policies\SolicitudPolicy;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        //
+    }
+
+    public function boot(): void
+    {
+        Gate::policy(Solicitud::class, SolicitudPolicy::class);
+        Gate::policy(SolicitudIncorporacion::class, IncorporacionPolicy::class);
+        Gate::policy(Socio::class, SocioPolicy::class);
+    }
+}
