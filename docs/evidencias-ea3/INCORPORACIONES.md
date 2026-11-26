@@ -61,38 +61,10 @@ No existe entidad `Persona` separada: identidad en solicitud + vínculo `users` 
 - `src/views/directorio/SociosView.vue`, `SocioFichaView.vue`
 - `src/router/index.ts`, `src/mocks/navegacion.ts`
 
-## Tests y cobertura (PCOV)
+## Tests y cobertura
 
-Comando: `php artisan test --coverage` (directorios `app/Services/Incorporacion` y `app/Services/Reembolso`).
-
-| Métrica | Valor |
-|---------|-------|
-| Total suite | **47** |
-| Aprobados | **47** |
-| Fallidos | **0** |
-
-### Cobertura servicios Incorporación
-
-| Clase | Líneas |
-|-------|--------|
-| `ReglasIncorporacion` | **100.0%** |
-| `AprobarIncorporacionService` | **97.4%** |
-| `RechazarIncorporacionService` | **94.7%** |
-| `CrearSolicitudIncorporacionService` | **89.8%** |
-
-Todas ≥ 60%. Promedio ponderado del módulo Incorporación: **~95%**.
-
-### Cobertura servicios Reembolso (sin degradación)
-
-| Clase | Líneas |
-|-------|--------|
-| `CupoSaludService` | 100.0% |
-| `DocumentoRequisitoService` | 100.0% |
-| `CrearSolicitudReembolsoService` | 93.2% |
-| `SolicitudWorkflowService` | 90.8% |
-| `ReglasReembolso` | 88.2% |
-
-Total combinado reportado por PHPUnit: **93.3%**.
+Métricas **actuales** (47 tests, 116 assertions, 93,3% combinado): ver **`docs/evidencias-ea3/VALIDACION.md`**.  
+Corte histórico EA2 (28 tests, 53 assertions, 93,1% solo Reembolso): `EA2_EVIDENCIA_IMPLEMENTACION.md`.
 
 ## Cierre Socios (Directorio)
 

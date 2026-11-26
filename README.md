@@ -21,24 +21,34 @@ npm run dev
 
 Ese prototipo usaba datos ficticios y permitía alternar Socio/Directorio sin backend. No sustituye al sistema actual.
 
-## Desarrollo rápido (sistema actual)
+## Instalación desde clonación limpia
 
 ```bash
-# Backend
+# 1) Backend
 cd backend
-cp .env.example .env   # configurar APP_KEY con php artisan key:generate
 composer install
-php artisan migrate --seed
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite   # si DB_CONNECTION=sqlite (por defecto en .env.example)
+php artisan migrate --seed       # seeders demo solo en entorno local/testing
 php artisan serve --port=8001
 
-# Frontend (otra terminal)
+# 2) Frontend (otra terminal)
 cd frontend
-cp .env.example .env.development   # opcional: VITE_DEV_API_TARGET
 npm install
+cp .env.example .env.development
 npm run dev
 ```
 
-Credenciales demo: ver `backend/database/seeders/DemoBienestarSeeder.php` y `docs/evidencias-ea3/INCORPORACIONES.md`.
+| Variable | Uso |
+|----------|-----|
+| `backend/.env` | No versionado; copiar desde `.env.example` |
+| `VITE_DEV_API_TARGET` | Debe coincidir con el puerto de `artisan serve` (por defecto **8001** en `.env.example`) |
+| Proxy Vite | Peticiones a `/api` → backend |
+
+**Producción:** `APP_ENV=production` — `php artisan db:seed` **no** crea usuarios demo (`DatabaseSeeder` / `DemoBienestarSeeder`).
+
+Credenciales **solo demostración** (desarrollo): ver `backend/database/seeders/DemoBienestarSeeder.php` (correos `@ejemplo.cl` / `@peralillo.demo`).
 
 ## Pruebas
 

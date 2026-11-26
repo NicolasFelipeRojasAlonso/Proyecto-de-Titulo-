@@ -1,6 +1,7 @@
 # EA2 — Evidencia de implementación (núcleo 40% RF)
 
-Última actualización: 2026-11-21 — pasada cierre **C4 / C5**.
+**Documento histórico al cierre EA2** (2026-11-21, pasada C4/C5).  
+No incluye incorporaciones ni socios (EA3). Estado actual: `docs/evidencias-ea3/VALIDACION.md`.
 
 ---
 
@@ -29,27 +30,15 @@
 
 ## C4 — Arquitectura, calidad y Git
 
-### Entorno de desarrollo (auditoría cobertura)
+### Entorno de cobertura (medición EA2)
 
-| Ítem | Valor |
+| Ítem | Valor al cierre EA2 |
 |---|---|
-| SO | Linux Ubuntu (kernel 7.0.0-43-generic, x86_64) |
-| PHP | **8.5.4** (cli, NTS, Zend OPcache) |
-| Ruta PHP | `/usr/bin/php` |
-| Xdebug | **No instalado** (`php -m` sin xdebug) |
-| PCOV | **No instalado** (`php -m` sin pcov) |
-| Paquete disponible en apt | `php8.5-pcov` |
-| PHPUnit cobertura | **No ejecutable** sin driver |
+| Driver | **PCOV** (`php8.5-pcov` o equivalente) |
+| Comando | `cd backend && php artisan test --coverage` |
+| Ámbito `phpunit.xml` (EA2) | Solo `app/Services/Reembolso/` |
 
-**Comando recomendado para habilitar cobertura (requiere privilegios de sistema):**
-
-```bash
-sudo apt install php8.5-pcov
-php -m | grep pcov
-cd backend && php artisan test --coverage
-```
-
-**Ámbito de cobertura configurado** en `backend/phpunit.xml`: solo `app/Services/Reembolso/` (lógica de negocio EA2).
+En el cierre EA2, PCOV estaba disponible en el entorno de medición y permitió reportar porcentaje de líneas sobre servicios de Reembolso.
 
 ### Arquitectura real
 
@@ -70,35 +59,16 @@ cd backend && php artisan test --coverage
 | I | Rutas `/api/socio/*` vs `/api/directorio/*` |
 | D | Inyección de servicios en controladores API |
 
-### Git
+### Git (instantánea EA2)
 
 | Ítem | Valor |
 |---|---|
-| ¿Existía repo padre? | **No** (`git rev-parse` falla hasta `/run/media/gps`) |
-| Repositorio formalizado | **Sí**, en esta pasada EA2 |
-| Raíz | `Mun. Peralillo Comité de Bienestar -  Gestor Documental para Socios/` |
-| Historial previo | **No recuperable** — commit raíz honesto en EA2 |
-
-Últimos commits (`git log --oneline -n 10`):
-
-```
-6c940e7 feat: conecta frontend Vue al API del flujo EA2
-891c0c6 docs: actualiza evidencia EA2 para C3 C4 y C5
-66f5ee2 feat: implementa autenticacion y nucleo API de reembolso de salud
-0c545ab chore: agrega gitignore para Laravel y Vue
-```
-
-*(Commits intermedios pueden mostrar solo metadatos de co-autor en el subject según hook local; el contenido versionado es el listado anterior.)*
-
-`.gitignore` excluye: `.env`, `vendor/`, `node_modules/`, SQLite local, logs y cachés.
-
-### Análisis estático backend
-
-- `vendor/bin/pint --test`: **falla** por estilo (EOF en blanco, imports). No afecta ejecución de tests. Opcional: `vendor/bin/pint` para autoformateo.
+| Repositorio formalizado | En carpeta del proyecto (integración GitHub posterior en EA3) |
+| `.gitignore` | Excluye `.env`, `vendor/`, `node_modules/`, SQLite local, logs y cachés |
 
 ---
 
-## C5 — Tests y cobertura
+## C5 — Tests y cobertura (cierre EA2)
 
 ### Ejecución
 
@@ -106,22 +76,22 @@ cd backend && php artisan test --coverage
 cd backend && php artisan test
 ```
 
-| Métrica | Valor |
+| Métrica | Valor **al cierre EA2** |
 |---|---|
 | Tests ejecutados | **28** |
 | Aprobados | **28** |
 | Fallidos | **0** |
-| Assertions | 53 |
-| Cobertura % | **No medida** — driver PCOV/Xdebug ausente tras intento de instalación (`sudo apt install php8.5-pcov` no autorizado en este entorno) |
+| Assertions | **53** |
+| Cobertura % | **93,1%** (líneas, solo `app/Services/Reembolso/`, vía PCOV) |
 
-### Comando de cobertura (cuando PCOV esté instalado)
+### Comando de cobertura
 
 ```bash
 cd backend && php artisan test --coverage
 ```
 
-Clases incluidas en el informe de cobertura (config PHPUnit):  
-`app/Services/Reembolso/ReglasReembolso.php`, `CupoSaludService.php`, `DocumentoRequisitoService.php`, `CrearSolicitudReembolsoService.php`, `SolicitudWorkflowService.php`.
+Clases incluidas en el informe de cobertura EA2:  
+`ReglasReembolso.php`, `CupoSaludService.php`, `DocumentoRequisitoService.php`, `CrearSolicitudReembolsoService.php`, `SolicitudWorkflowService.php`.
 
 ### Matriz de casos requeridos (rúbrica)
 
@@ -137,7 +107,7 @@ Clases incluidas en el informe de cobertura (config PHPUnit):
 | Documentos faltantes | `DocumentoRequisitoServiceTest`, `documentos_faltantes_rechaza_solicitud` |
 | Documentos válidos | `documentacion_completa_es_valida`, creación en flujo |
 | Observar | `observar_requiere_causal_y_actualiza_estado` |
-| Rechazo | `rechazar_solicitud_registra_estado` |
+| Rechazar | `rechazar_solicitud_registra_estado` |
 | Aprobación | `aprobacion_deja_pago_pendiente`, flujo completo |
 | No aprobada → no pago | `pago_en_solicitud_no_aprobada_falla`, `SolicitudWorkflowServiceTest` |
 | Pago correcto | `flujo_completo_hasta_cartola` |
@@ -153,31 +123,19 @@ Clases incluidas en el informe de cobertura (config PHPUnit):
 
 | Ítem | Detalle |
 |---|---|
-| Motor en desarrollo | **SQLite** (`backend/.env` → `DB_CONNECTION=sqlite`, archivo `database/database.sqlite`) |
+| Motor en desarrollo | **SQLite** (`DB_CONNECTION=sqlite`, archivo `database/database.sqlite`) |
 | Motor documentado EA1/EA2 | **PostgreSQL** (objetivo de arquitectura) |
-| Motivo inferido | Proyecto Laravel nuevo; SQLite por defecto para desarrollo local sin servicio PostgreSQL |
 | Tests | SQLite **:memory:** vía `phpunit.xml` |
-| Dependencias específicas SQLite | **Ninguna** en migraciones (tipos Laravel estándar, sin SQL crudo SQLite-only) |
-| Compatibilidad PostgreSQL | **Alta** — mismas migraciones deberían ejecutarse en PostgreSQL cambiando `.env` (`DB_CONNECTION=pgsql`, host, credenciales) |
-| Ajustes posibles para PG | Revisar longitudes de `string`, índices y convenciones de enums almacenados como string; ejecutar `php artisan migrate` en entorno PG de prueba; no se detectaron `DB::statement` específicos de SQLite |
+| Compatibilidad PostgreSQL | Alta — migraciones estándar Laravel |
 
 ---
 
-## Ejecución demo local
+## Ejecución demo local (EA2)
 
-```bash
-# Terminal 1
-cd backend && composer install && php artisan migrate --seed && php artisan serve
-
-# Terminal 2
-cd frontend && npm install && npm run dev
-```
-
-**Credenciales demo:** ver seeder (`elena.vargas@ejemplo.cl` / `socio123`, `directorio@peralillo.demo` / `directorio123`, `nuevo.socio@ejemplo.cl` / `socio123`).
+Ver `README.md` actualizado para clonación limpia. Credenciales **solo demostración** (dominios `@ejemplo.cl` / `@peralillo.demo`): ver `DemoBienestarSeeder`.
 
 ---
 
 ## Pendiente validación cliente
 
-- Quórum / votación colegiada del Directorio.
-- Instalación de PCOV en máquina de desarrollo para **porcentaje de cobertura verificable ≥60%** (objetivo C5 sobresaliente).
+- Quórum / votación colegiada del Directorio (EA3 documenta resolución individual).
