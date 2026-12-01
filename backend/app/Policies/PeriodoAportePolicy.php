@@ -1,0 +1,29 @@
+<?php
+
+namespace App\Policies;
+
+use App\Models\PeriodoAporte;
+use App\Models\User;
+use App\Support\AportesOperativo;
+
+class PeriodoAportePolicy
+{
+    public function view(User $user, PeriodoAporte $periodo): bool
+    {
+        return $this->puedeConsultar($user);
+    }
+
+    public function registrarBase(User $user, PeriodoAporte $periodo): bool
+    {
+        return $this->puedeConsultar($user);
+    }
+
+    private function puedeConsultar(User $user): bool
+    {
+        if (! AportesOperativo::disponible()) {
+            return false;
+        }
+
+        return $user->esDirectorio();
+    }
+}

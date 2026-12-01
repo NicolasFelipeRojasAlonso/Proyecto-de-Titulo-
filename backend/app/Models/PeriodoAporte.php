@@ -25,4 +25,14 @@ class PeriodoAporte extends Model
     {
         return $this->hasMany(ImportacionDescuento::class, 'periodo_aporte_id');
     }
+
+    public function bases(): HasMany
+    {
+        return $this->hasMany(BaseAportePeriodo::class, 'periodo_aporte_id');
+    }
+
+    public function conciliaciones(): HasMany
+    {
+        return $this->hasMany(ConciliacionAporte::class, 'periodo_aporte_id');
+    }
 }

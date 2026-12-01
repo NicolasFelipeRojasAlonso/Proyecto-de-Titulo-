@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DirectorioAportesImportacionController;
+use App\Http\Controllers\Api\DirectorioAportesPeriodoController;
 use App\Http\Controllers\Api\DirectorioIncorporacionController;
 use App\Http\Controllers\Api\DirectorioSocioController;
 use App\Http\Controllers\Api\DirectorioSolicitudController;
@@ -35,6 +36,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/socios/{id}', [DirectorioSocioController::class, 'show'])->name('directorio.socios.show');
 
         Route::prefix('aportes')->group(function () {
+            Route::get('/periodos/{mes}', [DirectorioAportesPeriodoController::class, 'show']);
+            Route::post('/periodos/{mes}/bases', [DirectorioAportesPeriodoController::class, 'registrarBase']);
             Route::post('/importaciones', [DirectorioAportesImportacionController::class, 'store']);
             Route::post('/importaciones/{id}/validar', [DirectorioAportesImportacionController::class, 'validar']);
             Route::post('/importaciones/{id}/confirmar', [DirectorioAportesImportacionController::class, 'confirmar']);

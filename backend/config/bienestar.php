@@ -17,6 +17,14 @@ return [
         'perfiles_solo_desarrollo' => [
             'PERALILLO_RRHH_SYNTH',
         ],
+        'fuentes_base_solo_desarrollo' => [
+            'PERALILLO_RRHH_BASE_SYNTH',
+        ],
+        'fuentes_base' => [
+            'PERALILLO_RRHH_BASE_SYNTH' => [
+                'regla_version' => 'PV-M07-01-SYNTH-1',
+            ],
+        ],
         'perfiles' => [
             'PERALILLO_RRHH_SYNTH' => [
                 'version' => 1,

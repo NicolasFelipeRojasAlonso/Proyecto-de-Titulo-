@@ -22,4 +22,10 @@ final class SocioPorRunResolver
     {
         return $this->mapa[$runNormalizado] ?? null;
     }
+
+    /** @return array<string, int> */
+    public function mapaPorRun(): array
+    {
+        return $this->mapa;
+    }
 }

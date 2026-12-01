@@ -15,6 +15,7 @@ class ConciliacionAporte extends Model
         'version',
         'version_anterior',
         'importacion_descuento_id',
+        'base_periodo_id',
         'estado',
         'total_nomina_clp',
         'total_abono_clp',
@@ -38,5 +39,10 @@ class ConciliacionAporte extends Model
     public function importacion(): BelongsTo
     {
         return $this->belongsTo(ImportacionDescuento::class, 'importacion_descuento_id');
+    }
+
+    public function basePeriodo(): BelongsTo
+    {
+        return $this->belongsTo(BaseAportePeriodo::class, 'base_periodo_id');
     }
 }

@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Exceptions\AporteConflictoException;
+use App\Http\Controllers\Controller;
+use App\Models\PeriodoAporte;
+use App\Services\Aportes\RegistrarBaseAportePeriodoService;
+use App\Support\AportesBaseOperativo;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+
+class DirectorioAportesPeriodoController extends Controller
+{
+    public function show(string $mes, RegistrarBaseAportePeriodoService $registrar)
+    {
+        $periodo = $this->periodoPorMes($mes);
+        $this->authorize('view', $periodo);
+
+        return response()->json([
+            'data' => $registrar->payloadConsultaPeriodo($periodo),
+        ]);
+    }
+
+    public function registrarBase(Request $request, string $mes, RegistrarBaseAportePeriodoService $registrar)
+    {
+        $periodo = $this->periodoPorMes($mes);
+        $this->authorize('registrarBase', $periodo);
+
+        $clave = $request->header('Idempotency-Key');
+        if (! is_string($clave) || trim($clave) === '') {
+            return response()->json(['message' => 'Idempotency-Key es obligatoria.'], 422);
+        }
+
+        $data = $request->validate([
+            'version_esperada' => ['required', 'integer', 'min:0'],
+            'fuente_ref' => ['required', 'string', 'max:150'],
+            'documento_id' => ['required', 'integer', 'min:1'],
+        ]);
+
+        if (! AportesBaseOperativo::fuentePermitida($data['fuente_ref'])) {
+            return response()->json([
+                'message' => 'La fuente de base no está habilitada en este entorno.',
+            ], 403);
+        }
+
+        try {
+            $resultado = $registrar->ejecutar(
+                $periodo,
+                $request->user(),
+                (int) $data['version_esperada'],
+                $data['fuente_ref'],
+                (int) $data['documento_id'],
+                trim($clave),
+            );
+        } catch (AporteConflictoException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'code' => $e->codigo,
+            ], 409);
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['data' => $resultado['data']], $resultado['status']);
+    }
+
+    private function periodoPorMes(string $mes): PeriodoAporte
+    {
+        if (! preg_match('/^\d{4}-\d{2}$/', $mes)) {
+            abort(404);
+        }
+
+        $fecha = Carbon::createFromFormat('Y-m-d', $mes.'-01')->startOfDay();
+
+        return PeriodoAporte::query()->firstOrCreate(
+            ['periodo' => $fecha],
+            ['version_vigente' => 0],
+        );
+    }
+}
