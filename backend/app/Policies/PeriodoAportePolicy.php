@@ -18,6 +18,11 @@ class PeriodoAportePolicy
         return $this->puedeConsultar($user);
     }
 
+    public function registrarAbono(User $user, PeriodoAporte $periodo): bool
+    {
+        return $this->puedeConsultar($user);
+    }
+
     private function puedeConsultar(User $user): bool
     {
         if (! AportesOperativo::disponible()) {

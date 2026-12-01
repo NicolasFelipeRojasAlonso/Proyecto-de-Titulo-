@@ -38,6 +38,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::prefix('aportes')->group(function () {
             Route::get('/periodos/{mes}', [DirectorioAportesPeriodoController::class, 'show']);
             Route::post('/periodos/{mes}/bases', [DirectorioAportesPeriodoController::class, 'registrarBase']);
+            Route::post('/periodos/{mes}/abonos', [DirectorioAportesPeriodoController::class, 'registrarAbono']);
             Route::post('/importaciones', [DirectorioAportesImportacionController::class, 'store']);
             Route::post('/importaciones/{id}/validar', [DirectorioAportesImportacionController::class, 'validar']);
             Route::post('/importaciones/{id}/confirmar', [DirectorioAportesImportacionController::class, 'confirmar']);

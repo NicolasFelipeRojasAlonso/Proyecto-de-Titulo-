@@ -381,43 +381,4 @@ class RegistrarBaseAportePeriodoService
         ];
     }
 
-    /**
-     * @return array<string, mixed>
-     */
-    public function payloadConsultaPeriodo(PeriodoAporte $periodo): array
-    {
-        $conciliacion = ConciliacionAporte::query()
-            ->where('periodo_aporte_id', $periodo->id)
-            ->where('version', $periodo->version_vigente)
-            ->first();
-
-        $baseResumen = null;
-        if ($conciliacion?->base_periodo_id) {
-            $base = BaseAportePeriodo::query()
-                ->with(['socios.socio'])
-                ->find($conciliacion->base_periodo_id);
-            if ($base) {
-                $baseResumen = [
-                    'base_version' => $base->version,
-                    'estado' => $base->estado->value,
-                    'fuente_ref' => $base->fuente_ref,
-                    'documento_id' => $base->documento_id,
-                    'registrado_at' => $base->created_at?->toIso8601String(),
-                    'socios' => $base->socios->map(fn (BaseAporteSocio $fila) => [
-                        'socio_id' => $fila->socio_id,
-                        'run' => $fila->socio?->run,
-                        'condicion' => $fila->condicion->value,
-                        'esperado_clp' => $fila->esperado_clp,
-                    ])->values()->all(),
-                ];
-            }
-        }
-
-        return [
-            'periodo' => $periodo->periodo->format('Y-m'),
-            'periodo_version_vigente' => $periodo->version_vigente,
-            'conciliacion_estado' => $conciliacion?->estado->value,
-            'base_vigente' => $baseResumen,
-        ];
-    }
 }

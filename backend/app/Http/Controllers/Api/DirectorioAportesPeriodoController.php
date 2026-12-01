@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\AporteConflictoException;
 use App\Http\Controllers\Controller;
 use App\Models\PeriodoAporte;
+use App\Services\Aportes\ConsultaPeriodoAporteService;
+use App\Services\Aportes\RegistrarAbonoAportePeriodoService;
 use App\Services\Aportes\RegistrarBaseAportePeriodoService;
 use App\Support\AportesBaseOperativo;
 use Illuminate\Http\Request;
@@ -12,13 +14,13 @@ use Illuminate\Support\Carbon;
 
 class DirectorioAportesPeriodoController extends Controller
 {
-    public function show(string $mes, RegistrarBaseAportePeriodoService $registrar)
+    public function show(string $mes, ConsultaPeriodoAporteService $consulta)
     {
         $periodo = $this->periodoPorMes($mes);
         $this->authorize('view', $periodo);
 
         return response()->json([
-            'data' => $registrar->payloadConsultaPeriodo($periodo),
+            'data' => $consulta->payload($periodo),
         ]);
     }
 
@@ -51,6 +53,56 @@ class DirectorioAportesPeriodoController extends Controller
                 (int) $data['version_esperada'],
                 $data['fuente_ref'],
                 (int) $data['documento_id'],
+                trim($clave),
+            );
+        } catch (AporteConflictoException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'code' => $e->codigo,
+            ], 409);
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['data' => $resultado['data']], $resultado['status']);
+    }
+
+    public function registrarAbono(
+        Request $request,
+        string $mes,
+        RegistrarAbonoAportePeriodoService $registrar,
+    ) {
+        $periodo = $this->periodoPorMes($mes);
+        $this->authorize('registrarAbono', $periodo);
+
+        $clave = $request->header('Idempotency-Key');
+        if (! is_string($clave) || trim($clave) === '') {
+            return response()->json(['message' => 'Idempotency-Key es obligatoria.'], 422);
+        }
+
+        $vinculo = $request->filled('movimiento_financiero_id');
+        $data = $request->validate(array_merge(
+            [
+                'version_esperada' => ['required', 'integer', 'min:0'],
+                'documento_id' => ['required', 'integer', 'min:1'],
+            ],
+            $vinculo
+                ? ['movimiento_financiero_id' => ['required', 'integer', 'min:1']]
+                : [
+                    'cuenta_id' => ['required', 'integer', 'min:1'],
+                    'medio' => ['required', 'string', 'max:40'],
+                    'fecha_efectiva' => ['required', 'date', 'date_format:Y-m-d'],
+                    'monto_clp' => ['required', 'integer', 'min:1'],
+                    'referencia' => ['required', 'string', 'max:120'],
+                ],
+        ));
+
+        try {
+            $resultado = $registrar->ejecutar(
+                $periodo,
+                $request->user(),
+                (int) $data['version_esperada'],
+                $data,
                 trim($clave),
             );
         } catch (AporteConflictoException $e) {
