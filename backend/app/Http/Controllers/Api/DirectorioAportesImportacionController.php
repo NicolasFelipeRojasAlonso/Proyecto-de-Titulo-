@@ -7,6 +7,7 @@ use App\Models\ImportacionDescuento;
 use App\Exceptions\AporteConflictoException;
 use App\Services\Aportes\CargarImportacionNominaService;
 use App\Services\Aportes\ConfirmarImportacionNominaService;
+use App\Services\Aportes\DescartarImportacionNominaService;
 use App\Services\Aportes\ValidarImportacionNominaService;
 use App\Support\AportesOperativo;
 use Illuminate\Http\Request;
@@ -75,13 +76,57 @@ class DirectorioAportesImportacionController extends Controller
 
         $data = $request->validate([
             'version_esperada' => ['required', 'integer', 'min:0'],
+            'reemplaza_importacion_id' => ['nullable', 'integer', 'min:1'],
+            'motivo' => ['required_with:reemplaza_importacion_id', 'string', 'max:500'],
         ]);
+
+        if (isset($data['reemplaza_importacion_id'])) {
+            $this->authorize('sustituir', $importacion);
+        }
 
         try {
             $resultado = $confirmar->ejecutar(
                 $importacion,
                 $request->user(),
                 (int) $data['version_esperada'],
+                trim($clave),
+                isset($data['reemplaza_importacion_id']) ? (int) $data['reemplaza_importacion_id'] : null,
+                $data['motivo'] ?? null,
+            );
+        } catch (AporteConflictoException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'code' => $e->codigo,
+            ], 409);
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['data' => $resultado['data']], $resultado['status']);
+    }
+
+    public function descartar(
+        Request $request,
+        int $id,
+        DescartarImportacionNominaService $descartar,
+    ) {
+        $importacion = ImportacionDescuento::query()->with('periodoAporte')->findOrFail($id);
+        $this->authorize('descartar', $importacion);
+
+        $clave = $request->header('Idempotency-Key');
+        if (! is_string($clave) || trim($clave) === '') {
+            return response()->json(['message' => 'Idempotency-Key es obligatoria.'], 422);
+        }
+
+        $data = $request->validate([
+            'motivo' => ['required', 'string', 'max:500'],
+        ]);
+
+        try {
+            $resultado = $descartar->ejecutar(
+                $importacion,
+                $request->user(),
+                $data['motivo'],
                 trim($clave),
             );
         } catch (AporteConflictoException $e) {
@@ -163,6 +208,24 @@ class DirectorioAportesImportacionController extends Controller
             'validada_at' => $importacion->validada_at?->toIso8601String(),
             'confirmado_at' => $importacion->confirmado_at?->toIso8601String(),
             'periodo_version_vigente' => $importacion->periodoAporte?->version_vigente ?? 0,
+            'motivo_descarte' => $importacion->motivo_descarte,
+            'descartado_at' => $importacion->descartado_at?->toIso8601String(),
+            'reemplaza_importacion_id' => $importacion->reemplaza_importacion_id,
+            'motivo_reemplazo' => $importacion->motivo_reemplazo,
+            'etiqueta_estado' => $this->etiquetaEstadoImportacion($importacion),
         ];
+    }
+
+    private function etiquetaEstadoImportacion(ImportacionDescuento $importacion): string
+    {
+        if ($importacion->estado === \App\Enums\EstadoImportacionDescuento::Descartada) {
+            return 'DESCARTADA';
+        }
+        if ($importacion->estado === \App\Enums\EstadoImportacionDescuento::Confirmada
+            && ImportacionDescuento::query()->where('reemplaza_importacion_id', $importacion->id)->exists()) {
+            return 'Sustituida';
+        }
+
+        return $importacion->estado->value;
     }
 }

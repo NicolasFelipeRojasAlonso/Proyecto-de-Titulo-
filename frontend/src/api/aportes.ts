@@ -7,7 +7,7 @@ export const PERFIL_NOMINA_SYNTH = {
 
 export const MAX_NOMINA_BYTES = 5 * 1024 * 1024
 
-export type EstadoImportacionNomina = 'CARGADA' | 'VALIDADA' | 'CONFIRMADA'
+export type EstadoImportacionNomina = 'CARGADA' | 'VALIDADA' | 'CONFIRMADA' | 'DESCARTADA'
 
 export interface IncidenciaNomina {
   codigo: string
@@ -62,6 +62,10 @@ export interface ImportacionNominaResumen {
   validada_at: string | null
   confirmado_at?: string | null
   periodo_version_vigente?: number
+  etiqueta_estado?: string
+  motivo_descarte?: string | null
+  reemplaza_importacion_id?: number | null
+  motivo_reemplazo?: string | null
 }
 
 export interface ConfirmacionNominaResumen {
@@ -109,7 +113,13 @@ export async function confirmarImportacionNomina(
   id: number,
   versionEsperada: number,
   idempotencyKey: string,
+  opciones?: { reemplaza_importacion_id?: number; motivo?: string },
 ): Promise<ConfirmacionNominaResumen> {
+  const body: Record<string, unknown> = { version_esperada: versionEsperada }
+  if (opciones?.reemplaza_importacion_id != null) {
+    body.reemplaza_importacion_id = opciones.reemplaza_importacion_id
+    body.motivo = opciones.motivo ?? ''
+  }
   const res = await apiFetch<{ data: ConfirmacionNominaResumen }>(
     `/directorio/aportes/importaciones/${id}/confirmar`,
     {
@@ -118,10 +128,38 @@ export async function confirmarImportacionNomina(
         'Content-Type': 'application/json',
         'Idempotency-Key': idempotencyKey,
       },
-      body: JSON.stringify({ version_esperada: versionEsperada }),
+      body: JSON.stringify(body),
     },
   )
   return res.data
+}
+
+export async function descartarImportacionNomina(
+  id: number,
+  motivo: string,
+  idempotencyKey: string,
+): Promise<ImportacionNominaResumen> {
+  const res = await apiFetch<{ data: ImportacionNominaResumen }>(
+    `/directorio/aportes/importaciones/${id}/descartar`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey,
+      },
+      body: JSON.stringify({ motivo }),
+    },
+  )
+  return res.data
+}
+
+export function claveIdempotenciaDescartar(importacionId: number): string {
+  const storageKey = `aportes-descartar-${importacionId}`
+  const previa = sessionStorage.getItem(storageKey)
+  if (previa) return previa
+  const nueva = crypto.randomUUID()
+  sessionStorage.setItem(storageKey, nueva)
+  return nueva
 }
 
 export function claveIdempotenciaConfirmar(importacionId: number): string {
@@ -136,6 +174,7 @@ export function claveIdempotenciaConfirmar(importacionId: number): string {
 export interface PeriodoAporteEstado {
   periodo: string
   periodo_version_vigente: number
+  importacion_vigente_id?: number
   conciliacion_estado?: string
   total_nomina_clp?: number
   total_abono_clp?: number

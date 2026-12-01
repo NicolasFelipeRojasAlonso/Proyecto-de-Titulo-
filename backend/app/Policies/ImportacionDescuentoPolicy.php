@@ -49,6 +49,20 @@ class ImportacionDescuentoPolicy
         return $this->validar($user, $importacion);
     }
 
+    public function descartar(User $user, ImportacionDescuento $importacion): bool
+    {
+        return $this->validar($user, $importacion);
+    }
+
+    /**
+     * PENDIENTE_M11: en producción requerirá aportes.importacion.sustituir.
+     */
+    public function sustituir(User $user, ImportacionDescuento $importacion): bool
+    {
+        // PENDIENTE_M11: granular aportes.importacion.sustituir fuera de local/testing.
+        return $this->validar($user, $importacion);
+    }
+
     private function puedeOperar(User $user): bool
     {
         if (! AportesOperativo::disponible()) {

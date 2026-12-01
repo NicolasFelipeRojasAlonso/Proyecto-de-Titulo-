@@ -73,6 +73,7 @@ final class ConsultaPeriodoAporteService
         return [
             'periodo' => $periodo->periodo->format('Y-m'),
             'periodo_version_vigente' => $periodo->version_vigente,
+            'importacion_vigente_id' => $conciliacion?->importacion_descuento_id,
             'conciliacion_estado' => $conciliacion?->estado->value,
             'total_nomina_clp' => $conciliacion?->total_nomina_clp,
             'total_abono_clp' => $conciliacion?->total_abono_clp,

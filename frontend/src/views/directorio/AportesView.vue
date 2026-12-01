@@ -10,6 +10,8 @@ import {
   cargarImportacionNomina,
   claveIdempotenciaConfirmar,
   confirmarImportacionNomina,
+  descartarImportacionNomina,
+  claveIdempotenciaDescartar,
   claveIdempotenciaConciliar,
   confirmarConciliacionAporte,
   fetchDetalleConciliacion,
@@ -82,16 +84,24 @@ const mesConsulta = ref<string | null>(null)
 const estadoPeriodoConsulta = ref<PeriodoAporteEstado | null>(null)
 const consultaCargando = ref(false)
 
+const motivoDescarte = ref('')
+const motivoSustitucion = ref('')
+const descartando = ref(false)
+
 const modoSintetico = import.meta.env.DEV
 
-function etiquetaEstado(estado: string): string {
+function etiquetaEstado(estado: string, etiqueta?: string): string {
+  if (etiqueta === 'Sustituida') return 'Sustituida'
+  if (estado === 'DESCARTADA') return 'Descartada'
   if (estado === 'VALIDADA') return 'Nómina validada'
   if (estado === 'CARGADA') return 'Cargada'
   if (estado === 'CONFIRMADA') return 'Nómina confirmada · Pendiente de conciliación'
   return estado
 }
 
-function tonoEstado(estado: string): Tono {
+function tonoEstado(estado: string, etiqueta?: string): Tono {
+  if (estado === 'DESCARTADA') return 'neutral'
+  if (etiqueta === 'Sustituida') return 'neutral'
   if (estado === 'VALIDADA') return 'agro'
   if (estado === 'CARGADA') return 'energia'
   if (estado === 'CONFIRMADA') return 'naturaleza'
@@ -118,6 +128,21 @@ const puedeConfirmar = computed(() => {
   if (resumen.value.estado !== 'VALIDADA') return false
   const c = resumen.value.conteos
   return (c.bloqueantes ?? 0) === 0 && (c.errores ?? 0) === 0 && (c.validas ?? 0) > 0
+})
+
+const puedeDescartar = computed(() => {
+  if (!resumen.value) return false
+  return resumen.value.estado === 'CARGADA' || resumen.value.estado === 'VALIDADA'
+})
+
+const importacionVigenteId = computed(() => estadoPeriodo.value?.importacion_vigente_id ?? null)
+
+const puedeSustituir = computed(() => {
+  if (!resumen.value || resumen.value.estado !== 'VALIDADA') return false
+  if (!puedeConfirmar.value) return false
+  const vigente = importacionVigenteId.value
+  if (!vigente || vigente === importacionId.value) return false
+  return (estadoPeriodo.value?.periodo_version_vigente ?? 0) > 0
 })
 
 const versionPeriodoEsperada = computed(
@@ -262,6 +287,7 @@ async function ejecutarValidacion() {
   }
 
   await refrescarDetalle(importacionId.value)
+  await refrescarPeriodo()
   if (resumen.value?.estado === 'VALIDADA') {
     mensajeExito.value = 'Nómina validada sin errores bloqueantes.'
   } else if (resumen.value?.estado === 'CARGADA' && (resumen.value.conteos.errores ?? 0) > 0) {
@@ -351,8 +377,68 @@ async function ejecutarConfirmacion() {
     await refrescarPeriodo()
   } catch (err) {
     if (err instanceof ApiError && err.status === 409) {
-      mensajeError.value = err.message
+      mensajeError.value = `${err.message} Revise la versión vigente del período.`
       await refrescarDetalle(importacionId.value)
+      await refrescarPeriodo()
+    } else {
+      mensajeError.value = traducirError(err)
+    }
+  } finally {
+    confirmando.value = false
+  }
+}
+
+async function ejecutarDescarte() {
+  if (importacionId.value === null) return
+  if (!motivoDescarte.value.trim()) {
+    mensajeError.value = 'Indique el motivo del descarte.'
+    return
+  }
+  limpiarMensajes()
+  descartando.value = true
+  const clave = claveIdempotenciaDescartar(importacionId.value)
+  try {
+    const descartada = await descartarImportacionNomina(importacionId.value, motivoDescarte.value.trim(), clave)
+    resumen.value = { ...resumen.value!, ...descartada, estado: 'DESCARTADA' }
+    mensajeExito.value = 'Borrador descartado.'
+    await refrescarDetalle(importacionId.value)
+  } catch (err) {
+    mensajeError.value = traducirError(err)
+  } finally {
+    descartando.value = false
+  }
+}
+
+async function ejecutarConfirmacionSustitucion() {
+  if (importacionId.value === null || !resumen.value || importacionVigenteId.value === null) return
+  if (!motivoSustitucion.value.trim()) {
+    mensajeError.value = 'Indique la causal de sustitución.'
+    return
+  }
+  limpiarMensajes()
+  confirmando.value = true
+  await refrescarPeriodo()
+  const clave = claveIdempotenciaConfirmar(importacionId.value)
+  try {
+    const version = estadoPeriodo.value?.periodo_version_vigente ?? versionPeriodoEsperada.value
+    const confirmada = await confirmarImportacionNomina(importacionId.value, version, clave, {
+      reemplaza_importacion_id: importacionVigenteId.value,
+      motivo: motivoSustitucion.value.trim(),
+    })
+    resumen.value = {
+      ...resumen.value,
+      estado: confirmada.estado,
+      confirmado_at: confirmada.confirmado_at,
+      periodo_version_vigente: confirmada.periodo_version_vigente,
+    }
+    mensajeExito.value = 'Nómina sustituta confirmada · snapshot pendiente de conciliación'
+    await refrescarDetalle(importacionId.value)
+    await refrescarPeriodo()
+    await cargarListadoPeriodos(listadoPagina.value)
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 409) {
+      mensajeError.value = `${err.message} Actualice el período y verifique el lote vigente (#${importacionVigenteId.value}).`
+      await refrescarPeriodo()
     } else {
       mensajeError.value = traducirError(err)
     }
@@ -800,7 +886,10 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
     </div>
 
     <p style="margin: 0 0 0.65rem">
-      <StatusBadge :texto="etiquetaEstado(resumen.estado)" :tono="tonoEstado(resumen.estado)" />
+      <StatusBadge
+        :texto="etiquetaEstado(resumen.estado, resumen.etiqueta_estado)"
+        :tono="tonoEstado(resumen.estado, resumen.etiqueta_estado)"
+      />
       <span v-if="resumen.estado === 'CARGADA' && resumen.conteos.errores > 0" class="muted" style="margin-left: 0.5rem">
         Con errores bloqueantes — no es «Confirmada».
       </span>
@@ -817,12 +906,56 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
         </p>
         <p class="muted">Versión del período esperada: {{ versionPeriodoEsperada }}.</p>
         <button
+          v-if="!puedeSustituir"
           class="btn btn-primary"
           type="button"
           :disabled="confirmando || refrescando"
           @click="ejecutarConfirmacion"
         >
           {{ confirmando ? 'Confirmando…' : 'Confirmar nómina' }}
+        </button>
+      </div>
+    </section>
+
+    <section v-if="puedeSustituir" class="panel" style="margin: 0.75rem 0" data-testid="aportes-sustitucion-panel">
+      <div class="panel__body stack">
+        <h3 class="panel__title">Confirmar como sustitución</h3>
+        <p class="muted">
+          Reemplaza el lote vigente <strong>#{{ importacionVigenteId }}</strong> en el período
+          <strong>{{ resumen?.periodo }}</strong> (versión esperada
+          {{ estadoPeriodo?.periodo_version_vigente ?? versionPeriodoEsperada }}).
+        </p>
+        <label class="field">
+          <span>Causal de sustitución</span>
+          <input v-model="motivoSustitucion" type="text" data-testid="aportes-motivo-sustitucion" />
+        </label>
+        <button
+          class="btn btn-primary"
+          type="button"
+          data-testid="aportes-confirmar-sustitucion"
+          :disabled="confirmando || refrescando"
+          @click="ejecutarConfirmacionSustitucion"
+        >
+          {{ confirmando ? 'Confirmando…' : 'Confirmar como sustitución' }}
+        </button>
+      </div>
+    </section>
+
+    <section v-if="puedeDescartar" class="panel" style="margin: 0.75rem 0" data-testid="aportes-descarte-panel">
+      <div class="panel__body stack">
+        <h3 class="panel__title">Descartar borrador</h3>
+        <label class="field">
+          <span>Motivo</span>
+          <input v-model="motivoDescarte" type="text" data-testid="aportes-motivo-descarte" />
+        </label>
+        <button
+          class="btn btn-secondary"
+          type="button"
+          data-testid="aportes-descartar"
+          :disabled="descartando || refrescando"
+          @click="ejecutarDescarte"
+        >
+          {{ descartando ? 'Descartando…' : 'Descartar borrador' }}
         </button>
       </div>
     </section>
@@ -887,7 +1020,7 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
     <template v-if="importacionId !== null">
       <div class="actions" style="margin: 0.75rem 0">
         <button
-          v-if="resumen.estado !== 'CONFIRMADA'"
+          v-if="resumen.estado !== 'CONFIRMADA' && resumen.estado !== 'DESCARTADA'"
           class="btn btn-primary"
           type="button"
           :disabled="validando || refrescando"

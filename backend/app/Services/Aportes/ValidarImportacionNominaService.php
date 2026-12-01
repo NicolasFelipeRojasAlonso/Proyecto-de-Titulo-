@@ -19,6 +19,13 @@ class ValidarImportacionNominaService
 
     public function ejecutar(ImportacionDescuento $importacion): ImportacionDescuento
     {
+        if ($importacion->estado === EstadoImportacionDescuento::Descartada) {
+            throw new \DomainException('El lote fue descartado.');
+        }
+        if ($importacion->estado === EstadoImportacionDescuento::Confirmada) {
+            throw new \DomainException('El lote ya está confirmado.');
+        }
+
         $perfil = PerfilNominaSintetico::resolver(
             $importacion->perfil_codigo,
             $importacion->perfil_version,

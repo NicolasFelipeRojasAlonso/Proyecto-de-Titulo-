@@ -27,6 +27,11 @@ class ImportacionDescuento extends Model
         'validada_at',
         'confirmado_por',
         'confirmado_at',
+        'descartado_por',
+        'descartado_at',
+        'motivo_descarte',
+        'reemplaza_importacion_id',
+        'motivo_reemplazo',
     ];
 
     protected function casts(): array
@@ -36,7 +41,18 @@ class ImportacionDescuento extends Model
             'contadores' => 'array',
             'validada_at' => 'datetime',
             'confirmado_at' => 'datetime',
+            'descartado_at' => 'datetime',
         ];
+    }
+
+    public function reemplazaImportacion(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'reemplaza_importacion_id');
+    }
+
+    public function sustituidaPor(): HasMany
+    {
+        return $this->hasMany(self::class, 'reemplaza_importacion_id');
     }
 
     public function descuentosSocio(): HasMany

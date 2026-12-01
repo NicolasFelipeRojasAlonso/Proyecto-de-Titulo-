@@ -50,6 +50,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/importaciones', [DirectorioAportesImportacionController::class, 'store']);
             Route::post('/importaciones/{id}/validar', [DirectorioAportesImportacionController::class, 'validar']);
             Route::post('/importaciones/{id}/confirmar', [DirectorioAportesImportacionController::class, 'confirmar']);
+            Route::post('/importaciones/{id}/descartar', [DirectorioAportesImportacionController::class, 'descartar']);
             Route::get('/importaciones/{id}', [DirectorioAportesImportacionController::class, 'show']);
             Route::post('/abonos/{id}/revertir', [DirectorioAportesReversoController::class, 'revertirAbono']);
             Route::post('/regularizaciones/{id}/revertir', [
