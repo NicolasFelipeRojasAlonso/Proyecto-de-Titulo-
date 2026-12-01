@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ApiError } from '../../api/client'
+import AportesBasePeriodo from '../../components/AportesBasePeriodo.vue'
 import AportesOperacionesFinancieras from '../../components/AportesOperacionesFinancieras.vue'
 import PageHeader from '../../components/PageHeader.vue'
 import StatStrip from '../../components/StatStrip.vue'
@@ -510,6 +511,10 @@ function onOperacionesActualizado(estado: PeriodoAporteEstado) {
   }
 }
 
+function onBaseVistaInvalidada() {
+  vistaConciliacion.value = null
+}
+
 function onOperacionesError(mensaje: string) {
   operacionesError.value = mensaje
   operacionesExito.value = ''
@@ -744,6 +749,14 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
         </p>
         <p v-if="operacionesError" class="form-error" role="alert">{{ operacionesError }}</p>
         <p v-if="operacionesExito" class="note" role="status">{{ operacionesExito }}</p>
+        <AportesBasePeriodo
+          :mes="mesConsulta"
+          :estado="estadoPeriodoConsulta"
+          @actualizado="onOperacionesActualizado"
+          @error="onOperacionesError"
+          @exito="onOperacionesExito"
+          @vista-invalidada="onBaseVistaInvalidada"
+        />
         <AportesOperacionesFinancieras
           :mes="mesConsulta"
           :estado="estadoPeriodoConsulta"

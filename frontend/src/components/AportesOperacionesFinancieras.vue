@@ -103,6 +103,13 @@ watch(
   },
 )
 
+watch(
+  () => props.estado.periodo_version_vigente,
+  () => {
+    vistaConciliacion.value = null
+  },
+)
+
 function traducirError(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === 409) {
@@ -221,8 +228,6 @@ function abrirRegularizacion(socio: SocioRegularizacionCtx) {
   regSocio.value = socio
   regMonto.value = socio.brecha_clp != null ? String(Math.abs(socio.brecha_clp)) : ''
   regMotivo.value = `Pago directo ${socio.run ?? socio.socio_id}`
-  const etiqueta = socio.run ?? String(socio.socio_id)
-  regReferencia.value = `REG-DIRECTO-${etiqueta.replace(/\./g, '')}`
   if (socio.run?.includes('15.678')) {
     regDocumentoId.value = 5410
     regFecha.value = '2026-10-05'

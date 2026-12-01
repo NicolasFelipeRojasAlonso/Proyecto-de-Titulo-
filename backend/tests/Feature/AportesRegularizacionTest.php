@@ -218,6 +218,28 @@ class AportesRegularizacionTest extends TestCase
     }
 
     #[Test]
+    public function dos_pagos_parciales_mismo_socio_referencias_distintas(): void
+    {
+        $ctx = $this->periodoPdfConDiferencias();
+        Sanctum::actingAs($this->directorio());
+        ComprobantePrivadoFactory::guardar(5331);
+        ComprobantePrivadoFactory::guardar(5332);
+
+        $this->postJson('/api/directorio/aportes/periodos/2026-09/regularizaciones', array_merge(
+            ['version_esperada' => $ctx['version']],
+            $this->payloadReg($ctx['soc_s03'], 10_000, 5331, 'REG-PARCIAL-1'),
+        ), ['Idempotency-Key' => 'reg-parcial-1'])->assertCreated();
+
+        $v = (int) $this->getJson('/api/directorio/aportes/periodos/2026-09')->json('data.periodo_version_vigente');
+        $this->postJson('/api/directorio/aportes/periodos/2026-09/regularizaciones', array_merge(
+            ['version_esperada' => $v],
+            $this->payloadReg($ctx['soc_s03'], 5_000, 5332, 'REG-PARCIAL-2'),
+        ), ['Idempotency-Key' => 'reg-parcial-2'])->assertCreated();
+
+        $this->assertSame(2, RegularizacionAporte::query()->where('socio_id', $ctx['soc_s03'])->count());
+    }
+
+    #[Test]
     public function pago_parcial_reduce_brecha_sin_cerrar_socio(): void
     {
         $ctx = $this->periodoPdfConDiferencias();

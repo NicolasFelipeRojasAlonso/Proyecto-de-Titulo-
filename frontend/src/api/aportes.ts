@@ -215,6 +215,27 @@ export interface SocioEvaluacionPeriodo {
   estado: string
 }
 
+export const FUENTE_BASE_SYNTH = 'PERALILLO_RRHH_BASE_SYNTH'
+
+export interface BaseVigentePeriodo {
+  base_version: number
+  estado: string
+  fuente_ref: string
+  documento_id: number
+  registrado_at?: string
+  conteos?: {
+    obligados: number
+    exentos: number
+    pendientes: number
+  }
+  socios?: Array<{
+    socio_id: number
+    run?: string
+    condicion: string
+    esperado_clp: number | null
+  }>
+}
+
 export interface PeriodoAporteEstado {
   periodo: string
   periodo_version_vigente: number
@@ -222,16 +243,18 @@ export interface PeriodoAporteEstado {
   conciliacion_estado?: string
   total_nomina_clp?: number
   total_abono_clp?: number
-  base_vigente?: unknown
+  base_vigente?: BaseVigentePeriodo | null
   abonos?: AbonoPeriodoFila[]
   regularizaciones?: RegularizacionPeriodoFila[]
   socios_evaluacion?: SocioEvaluacionPeriodo[]
   acciones?: {
+    registrar_base?: boolean
     registrar_abono: boolean
     registrar_regularizacion: boolean
     previsualizar_conciliacion: boolean
     confirmar_conciliacion: boolean
   }
+  respaldos_base?: RespaldoReferenciaAporte[]
   respaldos_referencia?: RespaldoReferenciaAporte[]
 }
 
@@ -257,6 +280,24 @@ export interface ConciliacionPrevisualizacion {
 
 export async function fetchPeriodoAporte(mes: string): Promise<PeriodoAporteEstado> {
   const res = await apiFetch<{ data: PeriodoAporteEstado }>(`/directorio/aportes/periodos/${mes}`)
+  return res.data
+}
+
+export interface BasePeriodoRegistroRespuesta extends BaseVigentePeriodo {
+  periodo: string
+  periodo_version_vigente: number
+}
+
+export async function registrarBasePeriodo(
+  mes: string,
+  payload: { version_esperada: number; fuente_ref: string; documento_id: number },
+  idempotencyKey: string,
+): Promise<BasePeriodoRegistroRespuesta> {
+  const res = await apiFetch<{ data: BasePeriodoRegistroRespuesta }>(`/directorio/aportes/periodos/${mes}/bases`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
+    body: JSON.stringify(payload),
+  })
   return res.data
 }
 
@@ -614,6 +655,14 @@ function claveIdempotenciaOperacion(operacion: string, clave: string): string {
   const nueva = crypto.randomUUID()
   sessionStorage.setItem(storageKey, nueva)
   return nueva
+}
+
+export function claveIdempotenciaBase(mes: string, documentoId: number): string {
+  return claveIdempotenciaOperacion(`base-${documentoId}`, mes)
+}
+
+export function reiniciarClaveIdempotenciaBase(mes: string, documentoId: number): void {
+  sessionStorage.removeItem(`aportes-base-${documentoId}-${mes}`)
 }
 
 export function claveIdempotenciaAbono(mes: string): string {

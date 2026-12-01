@@ -34,18 +34,30 @@ final class ConsultaPeriodoAporteService
                 ->with(['socios.socio'])
                 ->find($conciliacion->base_periodo_id);
             if ($base) {
+                $conteos = ['obligados' => 0, 'exentos' => 0, 'pendientes' => 0];
+                $sociosPublicos = [];
+                foreach ($base->socios as $fila) {
+                    $clave = match ($fila->condicion->value) {
+                        'OBLIGADO' => 'obligados',
+                        'EXENTO' => 'exentos',
+                        default => 'pendientes',
+                    };
+                    $conteos[$clave]++;
+                    $sociosPublicos[] = [
+                        'socio_id' => $fila->socio_id,
+                        'run' => $fila->socio?->run,
+                        'condicion' => $fila->condicion->value,
+                        'esperado_clp' => $fila->esperado_clp,
+                    ];
+                }
                 $baseResumen = [
                     'base_version' => $base->version,
                     'estado' => $base->estado->value,
                     'fuente_ref' => $base->fuente_ref,
                     'documento_id' => $base->documento_id,
                     'registrado_at' => $base->created_at?->toIso8601String(),
-                    'socios' => $base->socios->map(fn (BaseAporteSocio $fila) => [
-                        'socio_id' => $fila->socio_id,
-                        'run' => $fila->socio?->run,
-                        'condicion' => $fila->condicion->value,
-                        'esperado_clp' => $fila->esperado_clp,
-                    ])->values()->all(),
+                    'conteos' => $conteos,
+                    'socios' => $sociosPublicos,
                 ];
             }
         }
@@ -86,11 +98,13 @@ final class ConsultaPeriodoAporteService
             'regularizaciones' => $regularizaciones,
             'socios_evaluacion' => $sociosEvaluacion,
             'acciones' => [
+                'registrar_base' => Gate::forUser($consultante)->allows('registrarBase', $periodo),
                 'registrar_abono' => Gate::forUser($consultante)->allows('registrarAbono', $periodo),
                 'registrar_regularizacion' => Gate::forUser($consultante)->allows('registrarRegularizacion', $periodo),
                 'previsualizar_conciliacion' => Gate::forUser($consultante)->allows('previsualizarConciliacion', $periodo),
                 'confirmar_conciliacion' => Gate::forUser($consultante)->allows('confirmarConciliacion', $periodo),
             ],
+            'respaldos_base' => $this->respaldosBaseDemo(),
             'respaldos_referencia' => $this->respaldosReferenciaDemo(),
         ];
     }
@@ -200,6 +214,31 @@ final class ConsultaPeriodoAporteService
     /**
      * @return list<array{documento_id: int, etiqueta: string, sintetico: bool}>
      */
+    private function respaldosBaseDemo(): array
+    {
+        if (! AportesOperativo::disponible()) {
+            return [];
+        }
+
+        return [
+            [
+                'documento_id' => 9100,
+                'etiqueta' => 'Respaldo sintético demo · base incompleta (CU-04 E2E)',
+                'sintetico' => true,
+            ],
+            [
+                'documento_id' => 9200,
+                'etiqueta' => 'Respaldo sintético demo · base verificable 4 %',
+                'sintetico' => true,
+            ],
+            [
+                'documento_id' => 9300,
+                'etiqueta' => 'Respaldo sintético demo · obligado $375.000',
+                'sintetico' => true,
+            ],
+        ];
+    }
+
     private function respaldosReferenciaDemo(): array
     {
         if (! AportesOperativo::disponible()) {

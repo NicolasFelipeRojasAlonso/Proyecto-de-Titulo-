@@ -83,10 +83,11 @@ async function abrirBrechasParaRegularizar(page, run) {
   }
 }
 
-async function regularizarDesdeEvaluacion(page, run, monto) {
+async function regularizarDesdeEvaluacion(page, run, monto, referencia) {
   await abrirBrechasParaRegularizar(page, run)
   await page.getByTestId('aportes-regularizacion-formulario').waitFor({ state: 'visible', timeout: 15_000 })
   await page.getByTestId('aportes-reg-monto').fill(String(monto))
+  await page.getByTestId('aportes-reg-referencia').fill(referencia)
   const [regResp] = await Promise.all([
     page.waitForResponse((r) => r.url().includes('/regularizaciones') && r.request().method() === 'POST'),
     page.getByTestId('aportes-reg-confirmar').click(),
@@ -113,12 +114,12 @@ try {
   await esperarRecargaPeriodo(page)
   await page.getByTestId('aportes-eval-count').waitFor({ state: 'attached', timeout: 30_000 })
 
-  await regularizarDesdeEvaluacion(page, '15.678.901-1', 1000)
+  await regularizarDesdeEvaluacion(page, '15.678.901-1', 1000, 'REG-E2E-S02-A')
   await esperarRecargaPeriodo(page)
   await previsualizarYConfirmar(page)
   await esperarRecargaPeriodo(page)
 
-  await regularizarDesdeEvaluacion(page, '18.765.432-7', 32000)
+  await regularizarDesdeEvaluacion(page, '18.765.432-7', 32000, 'REG-E2E-S03-B')
   await esperarRecargaPeriodo(page)
   await previsualizarYConfirmar(page)
 
