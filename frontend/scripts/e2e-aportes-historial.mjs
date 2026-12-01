@@ -12,6 +12,7 @@ async function login(page) {
     page.waitForResponse((r) => r.url().includes('/api/auth/login') && r.status() === 200),
     page.getByRole('button', { name: 'Ingresar' }).click(),
   ])
+  await page.waitForURL(/\/directorio/, { timeout: 15_000 })
   await page.goto('http://127.0.0.1:5173/directorio/aportes', { waitUntil: 'networkidle' })
 }
 
@@ -21,11 +22,18 @@ const page = await browser.newPage()
 try {
   await login(page)
   await page.getByTestId('aportes-historial-mes').fill('2026-09')
-  await page.getByTestId('aportes-historial-cargar').click()
-  await page.getByRole('columnheader', { name: 'Versión' }).waitFor({ timeout: 15_000 })
+  await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().includes('/conciliaciones') && r.request().method() === 'GET' && r.status() === 200,
+    ),
+    page.getByTestId('aportes-historial-cargar').click(),
+  ])
   const texto = await page.getByTestId('aportes-historial-panel').innerText()
-  if (!texto.includes('REGULARIZADA') && !texto.includes('regularizada')) {
-    throw new Error('El historial no muestra estados de conciliación; ejecute seed_e2e_historial_con09.php')
+  if (!texto.includes('REGULARIZADA')) {
+    throw new Error('El historial no muestra REGULARIZADA; ejecute seed_e2e_historial_con09.php')
+  }
+  if (!texto.includes('$33.000') || !texto.includes('$32.000')) {
+    throw new Error('Historial sin montos CON-09 (33.000 / 32.000 en directos)')
   }
   await page.getByRole('button', { name: 'Abrir' }).first().click()
   await page.getByTestId('aportes-historial-detalle').waitFor({ timeout: 10_000 })

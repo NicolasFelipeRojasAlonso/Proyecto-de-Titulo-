@@ -352,7 +352,7 @@ async function irPagina(siguiente: number) {
 }
 
 const mesHistorialEfectivo = computed(
-  () => resumen.value?.periodo ?? historialMes.value ?? periodo.value,
+  () => historialMes.value || resumen.value?.periodo || periodo.value,
 )
 
 async function cargarHistorialConciliacion(page = historialPagina.value) {
