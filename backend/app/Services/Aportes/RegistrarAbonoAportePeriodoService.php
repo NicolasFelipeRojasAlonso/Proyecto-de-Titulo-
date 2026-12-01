@@ -20,6 +20,7 @@ use App\Models\PeriodoAporte;
 use App\Models\User;
 use App\Services\Finanzas\ComprobantePrivadoService;
 use App\Services\Finanzas\RegistrarIngresoPlanillaService;
+use App\Support\ConciliacionAporteMutacion;
 use Illuminate\Support\Facades\DB;
 
 class RegistrarAbonoAportePeriodoService
@@ -107,7 +108,7 @@ class RegistrarAbonoAportePeriodoService
                 ->where('periodo_aporte_id', $periodo->id)
                 ->where('version', $versionEsperada)
                 ->first();
-            if (! $conciliacionVigente || $conciliacionVigente->estado !== EstadoConciliacionAporte::Pendiente) {
+            if (! $conciliacionVigente || ! ConciliacionAporteMutacion::admiteRegistroFinanciero($conciliacionVigente)) {
                 throw new AporteConflictoException(
                     'ESTADO_INVALIDO',
                     'El snapshot vigente no admite registro de abono.',
@@ -200,6 +201,16 @@ class RegistrarAbonoAportePeriodoService
                 'conciliacion_aporte_id' => $nuevaConciliacion->id,
                 'abono_aporte_id' => $abono->id,
             ]);
+
+            $regularizacionesPrevias = DB::table('conciliacion_regularizaciones')
+                ->where('conciliacion_aporte_id', $conciliacionVigente->id)
+                ->pluck('regularizacion_aporte_id');
+            foreach ($regularizacionesPrevias as $regId) {
+                DB::table('conciliacion_regularizaciones')->insert([
+                    'conciliacion_aporte_id' => $nuevaConciliacion->id,
+                    'regularizacion_aporte_id' => $regId,
+                ]);
+            }
 
             $actualizado = PeriodoAporte::query()
                 ->where('id', $periodo->id)

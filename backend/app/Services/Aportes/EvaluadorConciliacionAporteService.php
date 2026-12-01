@@ -8,7 +8,9 @@ use App\Enums\EstadoIndividualConciliacion;
 use App\Models\BaseAporteSocio;
 use App\Models\ConciliacionAporte;
 use App\Models\DescuentoSocio;
+use App\Models\RegularizacionAporte;
 use App\Models\Socio;
+use Illuminate\Support\Facades\DB;
 
 final class EvaluadorConciliacionAporteService
 {
@@ -52,7 +54,17 @@ final class EvaluadorConciliacionAporteService
                 ->keyBy('socio_id');
         }
 
-        $socioIds = $descuentos->keys()->merge($bases->keys())->unique()->values();
+        $regularizacionIds = DB::table('conciliacion_regularizaciones')
+            ->where('conciliacion_aporte_id', $conciliacion->id)
+            ->pluck('regularizacion_aporte_id');
+
+        $pagosPorSocio = RegularizacionAporte::query()
+            ->whereIn('id', $regularizacionIds)
+            ->get()
+            ->groupBy('socio_id')
+            ->map(fn ($grupo) => (int) $grupo->sum('monto_clp'));
+
+        $socioIds = $descuentos->keys()->merge($bases->keys())->merge($pagosPorSocio->keys())->unique()->values();
 
         $sociosPayload = [];
         $conBrecha = 0;
@@ -63,7 +75,7 @@ final class EvaluadorConciliacionAporteService
             /** @var DescuentoSocio|null $desc */
             $desc = $descuentos->get($socioId);
             $r = $desc ? (int) $desc->monto_clp : 0;
-            $p = 0;
+            $p = (int) ($pagosPorSocio->get($socioId) ?? 0);
             $eval = $this->evaluarSocio($base, $r, $p, $abonoCuadrado);
 
             if (in_array($eval['estado'], [
@@ -91,7 +103,13 @@ final class EvaluadorConciliacionAporteService
 
         usort($sociosPayload, fn ($a, $b) => $a['socio_id'] <=> $b['socio_id']);
 
-        $resultado = $this->resultadoPeriodo($sociosPayload, $dGlobal, $evidenciaAbono, $abonoCuadrado);
+        $resultado = $this->resultadoPeriodo(
+            $sociosPayload,
+            $dGlobal,
+            $evidenciaAbono,
+            $abonoCuadrado,
+            $pDirectos > 0,
+        );
 
         $payload = [
             'periodo' => $ctx->periodoMes,
@@ -189,7 +207,7 @@ final class EvaluadorConciliacionAporteService
     /**
      * @param list<array<string, mixed>> $socios
      */
-    private function resultadoPeriodo(array $socios, ?int $dGlobal, bool $evidenciaAbono, bool $abonoCuadrado): string
+    private function resultadoPeriodo(array $socios, ?int $dGlobal, bool $evidenciaAbono, bool $abonoCuadrado, bool $tieneRegularizaciones): string
     {
         $tieneProblema = false;
         $sinBase = false;
@@ -226,7 +244,9 @@ final class EvaluadorConciliacionAporteService
                 }
             }
 
-            return EstadoConciliacionAporte::Conciliada->value;
+            return $tieneRegularizaciones
+                ? EstadoConciliacionAporte::Regularizada->value
+                : EstadoConciliacionAporte::Conciliada->value;
         }
 
         if ($dGlobal !== null && $dGlobal !== 0) {

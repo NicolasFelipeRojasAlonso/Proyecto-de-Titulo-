@@ -127,6 +127,16 @@ class ConfirmarConciliacionAporteService
                 ]);
             }
 
+            $regularizacionesPrevias = DB::table('conciliacion_regularizaciones')
+                ->where('conciliacion_aporte_id', $conciliacion->id)
+                ->pluck('regularizacion_aporte_id');
+            foreach ($regularizacionesPrevias as $regId) {
+                DB::table('conciliacion_regularizaciones')->insert([
+                    'conciliacion_aporte_id' => $nueva->id,
+                    'regularizacion_aporte_id' => $regId,
+                ]);
+            }
+
             foreach ($evaluacion['socios'] as $fila) {
                 ConciliacionDetalleSocio::query()->create([
                     'conciliacion_aporte_id' => $nueva->id,

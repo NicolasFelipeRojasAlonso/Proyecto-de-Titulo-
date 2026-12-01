@@ -23,6 +23,11 @@ class PeriodoAportePolicy
         return $this->puedeConsultar($user);
     }
 
+    public function registrarRegularizacion(User $user, PeriodoAporte $periodo): bool
+    {
+        return $this->puedeConsultar($user);
+    }
+
     public function previsualizarConciliacion(User $user, PeriodoAporte $periodo): bool
     {
         return $this->puedeConsultar($user);

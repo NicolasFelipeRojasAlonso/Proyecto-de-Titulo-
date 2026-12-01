@@ -10,6 +10,7 @@ use App\Services\Aportes\ConsultaPeriodoAporteService;
 use App\Services\Aportes\PrevisualizarConciliacionAporteService;
 use App\Services\Aportes\RegistrarAbonoAportePeriodoService;
 use App\Services\Aportes\RegistrarBaseAportePeriodoService;
+use App\Services\Aportes\RegistrarRegularizacionAportePeriodoService;
 use App\Support\AportesBaseOperativo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -86,6 +87,58 @@ class DirectorioAportesPeriodoController extends Controller
         $data = $request->validate(array_merge(
             [
                 'version_esperada' => ['required', 'integer', 'min:0'],
+                'documento_id' => ['required', 'integer', 'min:1'],
+            ],
+            $vinculo
+                ? ['movimiento_financiero_id' => ['required', 'integer', 'min:1']]
+                : [
+                    'cuenta_id' => ['required', 'integer', 'min:1'],
+                    'medio' => ['required', 'string', 'max:40'],
+                    'fecha_efectiva' => ['required', 'date', 'date_format:Y-m-d'],
+                    'monto_clp' => ['required', 'integer', 'min:1'],
+                    'referencia' => ['required', 'string', 'max:120'],
+                ],
+        ));
+
+        try {
+            $resultado = $registrar->ejecutar(
+                $periodo,
+                $request->user(),
+                (int) $data['version_esperada'],
+                $data,
+                trim($clave),
+            );
+        } catch (AporteConflictoException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'code' => $e->codigo,
+            ], 409);
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['data' => $resultado['data']], $resultado['status']);
+    }
+
+    public function registrarRegularizacion(
+        Request $request,
+        string $mes,
+        RegistrarRegularizacionAportePeriodoService $registrar,
+    ) {
+        $periodo = $this->periodoPorMes($mes);
+        $this->authorize('registrarRegularizacion', $periodo);
+
+        $clave = $request->header('Idempotency-Key');
+        if (! is_string($clave) || trim($clave) === '') {
+            return response()->json(['message' => 'Idempotency-Key es obligatoria.'], 422);
+        }
+
+        $vinculo = $request->filled('movimiento_financiero_id');
+        $data = $request->validate(array_merge(
+            [
+                'version_esperada' => ['required', 'integer', 'min:0'],
+                'socio_id' => ['required', 'integer', 'min:1'],
+                'motivo' => ['required', 'string', 'max:500'],
                 'documento_id' => ['required', 'integer', 'min:1'],
             ],
             $vinculo
