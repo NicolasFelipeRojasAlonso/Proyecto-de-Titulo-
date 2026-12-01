@@ -37,6 +37,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::prefix('aportes')->group(function () {
             Route::post('/importaciones', [DirectorioAportesImportacionController::class, 'store']);
             Route::post('/importaciones/{id}/validar', [DirectorioAportesImportacionController::class, 'validar']);
+            Route::post('/importaciones/{id}/confirmar', [DirectorioAportesImportacionController::class, 'confirmar']);
             Route::get('/importaciones/{id}', [DirectorioAportesImportacionController::class, 'show']);
         });
     });

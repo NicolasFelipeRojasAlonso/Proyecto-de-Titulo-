@@ -7,7 +7,7 @@ export const PERFIL_NOMINA_SYNTH = {
 
 export const MAX_NOMINA_BYTES = 5 * 1024 * 1024
 
-export type EstadoImportacionNomina = 'CARGADA' | 'VALIDADA'
+export type EstadoImportacionNomina = 'CARGADA' | 'VALIDADA' | 'CONFIRMADA'
 
 export interface IncidenciaNomina {
   codigo: string
@@ -60,6 +60,18 @@ export interface ImportacionNominaResumen {
   conteos: ConteosNomina
   totales: { monto_clp: number | null }
   validada_at: string | null
+  confirmado_at?: string | null
+  periodo_version_vigente?: number
+}
+
+export interface ConfirmacionNominaResumen {
+  id: number
+  periodo: string
+  estado: EstadoImportacionNomina
+  periodo_version_vigente: number
+  conciliacion_estado: string
+  totales: { monto_clp: number | null; filas_validas: number }
+  confirmado_at: string | null
 }
 
 export interface ImportacionNominaDetalle extends ImportacionNominaResumen {
@@ -91,6 +103,34 @@ export async function validarImportacionNomina(id: number): Promise<ImportacionN
     { method: 'POST' },
   )
   return res.data
+}
+
+export async function confirmarImportacionNomina(
+  id: number,
+  versionEsperada: number,
+  idempotencyKey: string,
+): Promise<ConfirmacionNominaResumen> {
+  const res = await apiFetch<{ data: ConfirmacionNominaResumen }>(
+    `/directorio/aportes/importaciones/${id}/confirmar`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': idempotencyKey,
+      },
+      body: JSON.stringify({ version_esperada: versionEsperada }),
+    },
+  )
+  return res.data
+}
+
+export function claveIdempotenciaConfirmar(importacionId: number): string {
+  const storageKey = `aportes-confirm-${importacionId}`
+  const previa = sessionStorage.getItem(storageKey)
+  if (previa) return previa
+  const nueva = crypto.randomUUID()
+  sessionStorage.setItem(storageKey, nueva)
+  return nueva
 }
 
 export async function fetchImportacionNomina(

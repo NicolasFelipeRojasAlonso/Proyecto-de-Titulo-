@@ -8,6 +8,8 @@ import {
   MAX_NOMINA_BYTES,
   PERFIL_NOMINA_SYNTH,
   cargarImportacionNomina,
+  claveIdempotenciaConfirmar,
+  confirmarImportacionNomina,
   fetchImportacionNomina,
   validarImportacionNomina,
   type FilaNomina,
@@ -36,6 +38,7 @@ const porPagina = 25
 
 const subiendo = ref(false)
 const validando = ref(false)
+const confirmando = ref(false)
 const refrescando = ref(false)
 const mensajeExito = ref('')
 const mensajeError = ref('')
@@ -45,7 +48,7 @@ const modoSintetico = import.meta.env.DEV
 function etiquetaEstado(estado: string): string {
   if (estado === 'VALIDADA') return 'Nómina validada'
   if (estado === 'CARGADA') return 'Cargada'
-  if (estado === 'CONFIRMADA') return 'Confirmada'
+  if (estado === 'CONFIRMADA') return 'Nómina confirmada · Pendiente de conciliación'
   return estado
 }
 
@@ -71,6 +74,26 @@ const statItems = computed(() => {
 const filasPagina = computed<FilaNomina[]>(() => detalle.value?.filas?.data ?? [])
 const metaPagina = computed(() => detalle.value?.filas?.meta)
 
+const puedeConfirmar = computed(() => {
+  if (!resumen.value) return false
+  if (resumen.value.estado !== 'VALIDADA') return false
+  const c = resumen.value.conteos
+  return (c.bloqueantes ?? 0) === 0 && (c.errores ?? 0) === 0 && (c.validas ?? 0) > 0
+})
+
+const versionPeriodoEsperada = computed(
+  () => resumen.value?.periodo_version_vigente ?? 0,
+)
+
+const resumenConfirmacion = computed(() => {
+  if (!resumen.value || !puedeConfirmar.value) return null
+  return {
+    periodo: resumen.value.periodo,
+    filas: resumen.value.conteos.validas,
+    total: clp(resumen.value.totales.monto_clp ?? 0),
+  }
+})
+
 const incidenciasVisibles = computed(() =>
   filasPagina.value.flatMap((fila) =>
     (fila.incidencias ?? []).map((inc) => ({
@@ -90,6 +113,9 @@ function traducirError(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.status === 403) {
       return 'Acceso denegado. Verifique su sesión de directorio o el entorno configurado.'
+    }
+    if (err.status === 409) {
+      return err.message
     }
     if (err.status === 422) {
       return err.message
@@ -187,6 +213,37 @@ async function ejecutarValidacion() {
   }
 }
 
+async function ejecutarConfirmacion() {
+  if (importacionId.value === null || !resumen.value) return
+  limpiarMensajes()
+  confirmando.value = true
+  const clave = claveIdempotenciaConfirmar(importacionId.value)
+  try {
+    const confirmada = await confirmarImportacionNomina(
+      importacionId.value,
+      versionPeriodoEsperada.value,
+      clave,
+    )
+    resumen.value = {
+      ...resumen.value,
+      estado: confirmada.estado,
+      confirmado_at: confirmada.confirmado_at,
+      periodo_version_vigente: confirmada.periodo_version_vigente,
+    }
+    mensajeExito.value = 'Nómina confirmada · Pendiente de conciliación'
+    await refrescarDetalle(importacionId.value)
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 409) {
+      mensajeError.value = err.message
+      await refrescarDetalle(importacionId.value)
+    } else {
+      mensajeError.value = traducirError(err)
+    }
+  } finally {
+    confirmando.value = false
+  }
+}
+
 async function irPagina(siguiente: number) {
   if (importacionId.value === null) return
   pagina.value = siguiente
@@ -196,7 +253,7 @@ async function irPagina(siguiente: number) {
 
 <template>
   <PageHeader
-    descripcion="Carga y vista previa de nómina RR.HH. (código 47). La confirmación y conciliación se habilitarán en una etapa posterior."
+    descripcion="Carga, validación y confirmación de nómina RR.HH. (código 47). La conciliación bancaria se habilitará en una etapa posterior."
   />
 
   <p v-if="modoSintetico" class="note">
@@ -254,9 +311,29 @@ async function irPagina(siguiente: number) {
 
     <StatStrip v-if="statItems.length" :items="statItems" />
 
+    <section v-if="resumenConfirmacion" class="panel" style="margin: 0.75rem 0">
+      <div class="panel__body stack">
+        <h3 class="panel__title">Confirmar nómina</h3>
+        <p class="muted">
+          Período <strong>{{ resumenConfirmacion.periodo }}</strong> ·
+          {{ resumenConfirmacion.filas }} fila(s) válida(s) · Total {{ resumenConfirmacion.total }}.
+        </p>
+        <p class="muted">Versión del período esperada: {{ versionPeriodoEsperada }}.</p>
+        <button
+          class="btn btn-primary"
+          type="button"
+          :disabled="confirmando || refrescando"
+          @click="ejecutarConfirmacion"
+        >
+          {{ confirmando ? 'Confirmando…' : 'Confirmar nómina' }}
+        </button>
+      </div>
+    </section>
+
     <template v-if="importacionId !== null">
       <div class="actions" style="margin: 0.75rem 0">
         <button
+          v-if="resumen.estado !== 'CONFIRMADA'"
           class="btn btn-primary"
           type="button"
           :disabled="validando || refrescando"

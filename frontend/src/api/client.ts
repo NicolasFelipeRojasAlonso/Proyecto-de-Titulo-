@@ -22,9 +22,11 @@ export function clearToken() {
 
 export class ApiError extends Error {
   status: number
-  constructor(message: string, status: number) {
+  code?: string
+  constructor(message: string, status: number, code?: string) {
     super(message)
     this.status = status
+    this.code = code
   }
 }
 
@@ -58,7 +60,11 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
       typeof data === 'object' && data && 'message' in data && typeof (data as { message: unknown }).message === 'string'
         ? (data as { message: string }).message
         : `Error ${res.status}`
-    throw new ApiError(mensaje, res.status)
+    const codigo =
+      typeof data === 'object' && data && 'code' in data && typeof (data as { code: unknown }).code === 'string'
+        ? (data as { code: string }).code
+        : undefined
+    throw new ApiError(mensaje, res.status, codigo)
   }
   return data as T
 }

@@ -21,6 +21,22 @@ async function login(page) {
   await page.goto('http://127.0.0.1:5173/directorio/aportes', { waitUntil: 'networkidle' })
 }
 
+async function confirmarSiValidada(page) {
+  const confirmar = page.getByRole('button', { name: 'Confirmar nómina' })
+  if (await confirmar.isVisible({ timeout: 2000 }).catch(() => false)) {
+  await Promise.all([
+    page.waitForResponse(
+      (r) => r.url().includes('/confirmar') && r.request().method() === 'POST',
+    ),
+    confirmar.click(),
+  ])
+    await page
+      .getByText('Nómina confirmada · Pendiente de conciliación', { exact: true })
+      .first()
+      .waitFor({ timeout: 20_000 })
+  }
+}
+
 async function flujoNomina(page, archivo, esperado) {
   await page.goto('http://127.0.0.1:5173/directorio/aportes', { waitUntil: 'networkidle' })
   await page.getByRole('heading', { name: 'Importar nómina' }).waitFor({ timeout: 15_000 })
@@ -32,6 +48,14 @@ async function flujoNomina(page, archivo, esperado) {
   await page.getByRole('button', { name: 'Validar nómina' }).waitFor({ timeout: 20_000 })
   await page.getByRole('button', { name: 'Validar nómina' }).click()
   await page.getByText(esperado.badge).waitFor({ timeout: 20_000 })
+  if (esperado.confirmar) {
+    await confirmarSiValidada(page)
+    for (const need of esperado.contieneConfirmacion ?? []) {
+      if (!(await page.locator('#contenido, main').first().innerText()).includes(need)) {
+        throw new Error(`Falta tras confirmar: «${need}»`)
+      }
+    }
+  }
   if (esperado.incidencias) {
     await page.getByRole('heading', { name: 'Incidencias' }).waitFor({ timeout: 10_000 })
   }
@@ -51,7 +75,9 @@ try {
   await login(page)
   await flujoNomina(page, 'nomina_valida_demo.xlsx', {
     badge: 'Nómina validada',
+    confirmar: true,
     contiene: ['15.000', 'VALIDA'],
+    contieneConfirmacion: ['Pendiente de conciliación'],
   })
   await flujoNomina(page, 'nomina_run_duplicado_demo.xlsx', {
     badge: 'Cargada',

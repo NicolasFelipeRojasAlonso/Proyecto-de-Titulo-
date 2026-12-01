@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\ImportacionDescuento;
+use App\Exceptions\AporteConflictoException;
 use App\Services\Aportes\CargarImportacionNominaService;
+use App\Services\Aportes\ConfirmarImportacionNominaService;
 use App\Services\Aportes\ValidarImportacionNominaService;
 use App\Support\AportesOperativo;
 use Illuminate\Http\Request;
@@ -59,6 +61,39 @@ class DirectorioAportesImportacionController extends Controller
         return response()->json([
             'data' => $this->resumenImportacion($actualizada),
         ]);
+    }
+
+    public function confirmar(Request $request, int $id, ConfirmarImportacionNominaService $confirmar)
+    {
+        $importacion = ImportacionDescuento::query()->with('periodoAporte')->findOrFail($id);
+        $this->authorize('confirmar', $importacion);
+
+        $clave = $request->header('Idempotency-Key');
+        if (! is_string($clave) || trim($clave) === '') {
+            return response()->json(['message' => 'Idempotency-Key es obligatoria.'], 422);
+        }
+
+        $data = $request->validate([
+            'version_esperada' => ['required', 'integer', 'min:0'],
+        ]);
+
+        try {
+            $resultado = $confirmar->ejecutar(
+                $importacion,
+                $request->user(),
+                (int) $data['version_esperada'],
+                trim($clave),
+            );
+        } catch (AporteConflictoException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'code' => $e->codigo,
+            ], 409);
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['data' => $resultado['data']], $resultado['status']);
     }
 
     public function show(Request $request, int $id)
@@ -126,6 +161,8 @@ class DirectorioAportesImportacionController extends Controller
                 'monto_clp' => $importacion->total_monto_clp,
             ],
             'validada_at' => $importacion->validada_at?->toIso8601String(),
+            'confirmado_at' => $importacion->confirmado_at?->toIso8601String(),
+            'periodo_version_vigente' => $importacion->periodoAporte?->version_vigente ?? 0,
         ];
     }
 }

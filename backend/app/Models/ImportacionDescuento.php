@@ -25,6 +25,8 @@ class ImportacionDescuento extends Model
         'contadores',
         'total_monto_clp',
         'validada_at',
+        'confirmado_por',
+        'confirmado_at',
     ];
 
     protected function casts(): array
@@ -33,7 +35,13 @@ class ImportacionDescuento extends Model
             'estado' => EstadoImportacionDescuento::class,
             'contadores' => 'array',
             'validada_at' => 'datetime',
+            'confirmado_at' => 'datetime',
         ];
+    }
+
+    public function descuentosSocio(): HasMany
+    {
+        return $this->hasMany(DescuentoSocio::class, 'importacion_descuento_id');
     }
 
     public function periodoAporte(): BelongsTo

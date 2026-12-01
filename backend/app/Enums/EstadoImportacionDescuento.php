@@ -6,4 +6,5 @@ enum EstadoImportacionDescuento: string
 {
     case Cargada = 'CARGADA';
     case Validada = 'VALIDADA';
+    case Confirmada = 'CONFIRMADA';
 }

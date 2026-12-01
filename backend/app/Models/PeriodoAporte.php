@@ -11,6 +11,7 @@ class PeriodoAporte extends Model
 
     protected $fillable = [
         'periodo',
+        'version_vigente',
     ];
 
     protected function casts(): array

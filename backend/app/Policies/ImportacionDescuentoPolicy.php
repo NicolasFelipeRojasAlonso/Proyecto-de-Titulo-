@@ -44,6 +44,11 @@ class ImportacionDescuentoPolicy
         return $this->esTitularDelLote($user, $importacion);
     }
 
+    public function confirmar(User $user, ImportacionDescuento $importacion): bool
+    {
+        return $this->validar($user, $importacion);
+    }
+
     private function puedeOperar(User $user): bool
     {
         if (! AportesOperativo::disponible()) {
