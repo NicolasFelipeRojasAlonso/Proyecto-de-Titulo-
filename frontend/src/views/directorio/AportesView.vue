@@ -562,7 +562,7 @@ async function descargarRespaldoHistorial() {
   historialDescargaError.value = ''
   historialDescargaCargando.value = true
   try {
-    await descargarDocumentoAporte(doc.documento_id)
+    await descargarDocumentoAporte(doc.documento_id, doc.tipo)
   } catch (err) {
     historialDescargaError.value =
       err instanceof ApiError ? err.message : 'No se pudo descargar el respaldo. Intente de nuevo.'

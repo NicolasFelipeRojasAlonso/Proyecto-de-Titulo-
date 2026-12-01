@@ -7,6 +7,7 @@ use App\Models\AporteEvento;
 use App\Models\PeriodoAporte;
 use App\Services\Aportes\AutorizarDescargaDocumentoAporteService;
 use App\Services\Aportes\DocumentoPrivadoAporteResolver;
+use App\Services\Aportes\TipoDocumentoAporteDescargable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -27,7 +28,12 @@ class DirectorioDocumentoAporteController extends Controller
             abort(403);
         }
 
-        $descriptor = $resolver->resolver($id);
+        $tipo = $request->query('tipo');
+        if (! is_string($tipo) || ! TipoDocumentoAporteDescargable::valido($tipo)) {
+            abort(404);
+        }
+
+        $descriptor = $resolver->resolver($id, $tipo);
         if ($descriptor === null) {
             abort(404);
         }

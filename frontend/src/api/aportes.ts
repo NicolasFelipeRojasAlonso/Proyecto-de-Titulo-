@@ -338,7 +338,7 @@ export interface ConciliacionHistorialDetalle extends ConciliacionHistorialFila 
     motivo: string | null
   }>
   eventos: Array<{ codigo: string; motivo: string | null; registrado_at: string | null }>
-  respaldo_nomina: { documento_id: number; nombre: string } | null
+  respaldo_nomina: { documento_id: number; tipo: string; nombre: string } | null
   respaldos_financieros: Array<{
     documento_id: number
     tipo: string
@@ -371,11 +371,12 @@ export async function fetchDetalleConciliacion(
   return res.data
 }
 
-export async function descargarDocumentoAporte(documentoId: number): Promise<void> {
+export async function descargarDocumentoAporte(documentoId: number, tipo: string): Promise<void> {
   const headers = new Headers({ Accept: 'application/octet-stream' })
   const token = getToken()
   if (token) headers.set('Authorization', `Bearer ${token}`)
-  const res = await fetch(`${apiBase()}/directorio/documentos/${documentoId}/descarga`, { headers })
+  const q = new URLSearchParams({ tipo })
+  const res = await fetch(`${apiBase()}/directorio/documentos/${documentoId}/descarga?${q}`, { headers })
   if (res.status === 401) {
     throw new ApiError('No autenticado', 401)
   }
