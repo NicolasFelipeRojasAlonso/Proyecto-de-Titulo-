@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DirectorioAportesImportacionController;
 use App\Http\Controllers\Api\DirectorioIncorporacionController;
 use App\Http\Controllers\Api\DirectorioSocioController;
 use App\Http\Controllers\Api\DirectorioSolicitudController;
@@ -32,6 +33,12 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/socios', [DirectorioSocioController::class, 'index'])->name('directorio.socios.index');
         Route::get('/socios/{id}', [DirectorioSocioController::class, 'show'])->name('directorio.socios.show');
+
+        Route::prefix('aportes')->group(function () {
+            Route::post('/importaciones', [DirectorioAportesImportacionController::class, 'store']);
+            Route::post('/importaciones/{id}/validar', [DirectorioAportesImportacionController::class, 'validar']);
+            Route::get('/importaciones/{id}', [DirectorioAportesImportacionController::class, 'show']);
+        });
     });
 
     Route::prefix('socio')->group(function () {

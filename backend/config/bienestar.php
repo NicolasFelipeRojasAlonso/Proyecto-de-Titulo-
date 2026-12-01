@@ -8,4 +8,39 @@ return [
         'periodo_incorporacion_bloqueante' => false,
         'mensaje_periodo_ordinario' => 'Según la regla documentada, el período ordinario de incorporación corresponde a enero–junio. Esta condición se encuentra pendiente de validación operativa.',
     ],
+
+    /** PV-12: plantilla oficial RR.HH. pendiente; perfil sintético versionado para local/testing. */
+    'aportes' => [
+        'habilitado' => env('APORTES_API_HABILITADO'),
+        'max_bytes' => 5 * 1024 * 1024,
+        'max_filas' => 10_000,
+        'perfiles_solo_desarrollo' => [
+            'PERALILLO_RRHH_SYNTH',
+        ],
+        'perfiles' => [
+            'PERALILLO_RRHH_SYNTH' => [
+                'version' => 1,
+                'hoja' => 'Nomina',
+                'fila_encabezado' => 1,
+                'codigo_descuento' => '47',
+                'formato_fecha' => 'Y-m-d',
+                'encabezados' => [
+                    'codigo_movimiento' => 'codigo_movimiento',
+                    'nombre' => 'nombre',
+                    'apellido' => 'apellido',
+                    'run' => 'run',
+                    'monto_transferido' => 'monto_transferido',
+                    'fecha_pago' => 'fecha_pago',
+                ],
+                'columnas' => [
+                    'codigo_movimiento' => 'A',
+                    'nombre' => 'B',
+                    'apellido' => 'C',
+                    'run' => 'D',
+                    'monto_transferido' => 'E',
+                    'fecha_pago' => 'F',
+                ],
+            ],
+        ],
+    ],
 ];
