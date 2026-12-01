@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\AporteConflictoException;
 use App\Http\Controllers\Controller;
 use App\Models\PeriodoAporte;
+use App\Services\Aportes\ConciliacionHistorialAporteService;
 use App\Services\Aportes\ConfirmarConciliacionAporteService;
 use App\Services\Aportes\ConsultaPeriodoAporteService;
 use App\Services\Aportes\PrevisualizarConciliacionAporteService;
@@ -194,6 +195,53 @@ class DirectorioAportesPeriodoController extends Controller
         }
 
         return response()->json(['data' => $resultado]);
+    }
+
+    public function historialConciliaciones(
+        Request $request,
+        string $mes,
+        ConciliacionHistorialAporteService $historial,
+    ) {
+        $periodo = $this->periodoPorMes($mes);
+        $this->authorize('historialConciliacion', $periodo);
+
+        $page = max(1, (int) $request->query('page', 1));
+        $perPage = min(max((int) $request->query('per_page', 20), 1), 100);
+
+        $paginator = $historial->listar($periodo, $page, $perPage);
+
+        return response()->json([
+            'data' => $paginator->items(),
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'last_page' => $paginator->lastPage(),
+            ],
+            'links' => [
+                'first' => $paginator->url(1),
+                'last' => $paginator->url($paginator->lastPage()),
+                'prev' => $paginator->previousPageUrl(),
+                'next' => $paginator->nextPageUrl(),
+            ],
+        ]);
+    }
+
+    public function detalleConciliacion(
+        string $mes,
+        int $version,
+        ConciliacionHistorialAporteService $historial,
+    ) {
+        $periodo = $this->periodoPorMes($mes);
+        $this->authorize('historialConciliacion', $periodo);
+
+        if ($version < 1) {
+            abort(404);
+        }
+
+        return response()->json([
+            'data' => $historial->detalle($periodo, $version),
+        ]);
     }
 
     public function confirmarConciliacion(

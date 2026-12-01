@@ -12,10 +12,14 @@ import {
   confirmarImportacionNomina,
   claveIdempotenciaConciliar,
   confirmarConciliacionAporte,
+  fetchDetalleConciliacion,
+  fetchHistorialConciliaciones,
   fetchImportacionNomina,
   fetchPeriodoAporte,
   previsualizarConciliacionAporte,
   validarImportacionNomina,
+  type ConciliacionHistorialDetalle,
+  type ConciliacionHistorialFila,
   type ConciliacionPrevisualizacion,
   type PeriodoAporteEstado,
   type FilaNomina,
@@ -52,6 +56,15 @@ const estadoPeriodo = ref<PeriodoAporteEstado | null>(null)
 const vistaConciliacion = ref<ConciliacionPrevisualizacion | null>(null)
 const mensajeExito = ref('')
 const mensajeError = ref('')
+
+const historialMes = ref(periodoActual())
+const historialFilas = ref<ConciliacionHistorialFila[]>([])
+const historialMeta = ref<{ current_page: number; last_page: number; total: number } | null>(null)
+const historialPagina = ref(1)
+const historialDetalle = ref<ConciliacionHistorialDetalle | null>(null)
+const historialCargando = ref(false)
+const historialDetalleCargando = ref(false)
+const historialError = ref('')
 
 const modoSintetico = import.meta.env.DEV
 
@@ -337,6 +350,46 @@ async function irPagina(siguiente: number) {
   pagina.value = siguiente
   await refrescarDetalle(importacionId.value)
 }
+
+const mesHistorialEfectivo = computed(
+  () => resumen.value?.periodo ?? historialMes.value ?? periodo.value,
+)
+
+async function cargarHistorialConciliacion(page = historialPagina.value) {
+  historialError.value = ''
+  historialCargando.value = true
+  historialDetalle.value = null
+  try {
+    const resp = await fetchHistorialConciliaciones(mesHistorialEfectivo.value, page, 8)
+    historialFilas.value = resp.data
+    historialMeta.value = resp.meta
+    historialPagina.value = resp.meta.current_page
+  } catch (err) {
+    historialFilas.value = []
+    historialMeta.value = null
+    historialError.value = traducirError(err)
+  } finally {
+    historialCargando.value = false
+  }
+}
+
+async function abrirVersionHistorial(version: number) {
+  historialError.value = ''
+  historialDetalleCargando.value = true
+  try {
+    historialDetalle.value = await fetchDetalleConciliacion(mesHistorialEfectivo.value, version)
+  } catch (err) {
+    historialDetalle.value = null
+    historialError.value = traducirError(err)
+  } finally {
+    historialDetalleCargando.value = false
+  }
+}
+
+function rotuloCambio(fila: ConciliacionHistorialFila): string {
+  if (fila.version_anterior == null) return 'Versión inicial'
+  return `Reemplaza v${fila.version_anterior}`
+}
 </script>
 
 <template>
@@ -347,6 +400,146 @@ async function irPagina(siguiente: number) {
   <p v-if="modoSintetico" class="note">
     Entorno de desarrollo: perfil <strong>{{ PERFIL_NOMINA_SYNTH.codigo }}</strong> v{{ PERFIL_NOMINA_SYNTH.version }}.
   </p>
+
+  <div class="section-head">
+    <h2>Historial de conciliación</h2>
+  </div>
+  <section class="panel" data-testid="aportes-historial-panel">
+    <div class="panel__body stack">
+      <label class="field">
+        <span>Período a consultar (AAAA-MM)</span>
+        <input v-model="historialMes" type="month" data-testid="aportes-historial-mes" />
+      </label>
+      <div class="actions">
+        <button
+          class="btn btn-secondary"
+          type="button"
+          data-testid="aportes-historial-cargar"
+          :disabled="historialCargando"
+          @click="cargarHistorialConciliacion(1)"
+        >
+          {{ historialCargando ? 'Cargando historial…' : 'Ver historial' }}
+        </button>
+      </div>
+      <p v-if="historialError" class="form-error" role="alert">{{ historialError }}</p>
+      <p
+        v-else-if="!historialCargando && historialMeta && historialFilas.length === 0"
+        class="muted"
+        data-testid="aportes-historial-vacio"
+      >
+        No hay versiones registradas para este período.
+      </p>
+      <template v-if="historialFilas.length">
+        <div class="table-wrap table-wrap--hero">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Versión</th>
+                <th>Estado</th>
+                <th>Nómina</th>
+                <th>Abono</th>
+                <th>Directos</th>
+                <th>Evaluación</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="fila in historialFilas" :key="fila.version">
+                <td>
+                  v{{ fila.version }}
+                  <span v-if="fila.es_vigente" class="note">· vigente</span>
+                </td>
+                <td>{{ fila.estado.replace(/_/g, ' ') }}</td>
+                <td>{{ clp(fila.total_nomina_clp) }}</td>
+                <td>{{ clp(fila.total_abono_clp) }}</td>
+                <td>{{ clp(fila.total_directos_clp) }}</td>
+                <td>{{ fila.evaluacion_individual }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    :disabled="historialDetalleCargando"
+                    @click="abrirVersionHistorial(fila.version)"
+                  >
+                    Abrir
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-if="historialMeta && historialMeta.last_page > 1" class="actions">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            :disabled="historialCargando || historialPagina <= 1"
+            @click="cargarHistorialConciliacion(historialPagina - 1)"
+          >
+            Anterior
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            :disabled="historialCargando || historialPagina >= historialMeta.last_page"
+            @click="cargarHistorialConciliacion(historialPagina + 1)"
+          >
+            Siguiente
+          </button>
+        </div>
+      </template>
+      <section v-if="historialDetalle" class="panel" style="margin-top: 0.5rem" data-testid="aportes-historial-detalle">
+        <div class="panel__body stack">
+          <h3 class="panel__title">
+            Versión {{ historialDetalle.version }}
+            <span v-if="historialDetalle.es_vigente">(vigente)</span>
+          </h3>
+          <p class="muted">
+            {{ rotuloCambio(historialDetalle) }} · Estado {{ historialDetalle.estado.replace(/_/g, ' ') }} ·
+            Directos {{ clp(historialDetalle.total_directos_clp) }}
+          </p>
+          <p v-if="historialDetalle.evaluacion_individual === 'pendiente'" class="note">
+            Evaluación individual pendiente en esta versión (sin recálculo en consulta).
+          </p>
+          <template v-else-if="historialDetalle.socios.length">
+            <div class="table-wrap table-wrap--hero">
+              <table class="data">
+                <thead>
+                  <tr>
+                    <th>RUN</th>
+                    <th>Esperado</th>
+                    <th>Retenido</th>
+                    <th>Directo neto</th>
+                    <th>Brecha</th>
+                    <th>Estado</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="s in historialDetalle.socios" :key="s.socio_id">
+                    <td>{{ s.run ?? '—' }}</td>
+                    <td>{{ s.esperado_clp != null ? clp(s.esperado_clp) : '—' }}</td>
+                    <td>{{ clp(s.retenido_clp) }}</td>
+                    <td>{{ clp(s.pago_directo_neto_clp) }}</td>
+                    <td>{{ s.brecha_clp != null ? clp(s.brecha_clp) : '—' }}</td>
+                    <td>{{ s.estado }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </template>
+          <template v-if="historialDetalle.regularizaciones.length">
+            <h4 class="panel__title">Regularizaciones en el snapshot</h4>
+            <ul class="muted">
+              <li v-for="r in historialDetalle.regularizaciones" :key="r.id">
+                {{ r.tipo }} · {{ clp(r.monto_clp) }}
+                <span v-if="r.corrige_id"> (revierte #{{ r.corrige_id }})</span>
+                <span v-if="r.motivo"> — {{ r.motivo }}</span>
+              </li>
+            </ul>
+          </template>
+        </div>
+      </section>
+    </div>
+  </section>
 
   <div class="section-head">
     <h2>Importar nómina</h2>

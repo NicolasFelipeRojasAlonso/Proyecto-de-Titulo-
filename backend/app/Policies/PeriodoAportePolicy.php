@@ -38,6 +38,11 @@ class PeriodoAportePolicy
         return $this->puedeConsultar($user);
     }
 
+    public function historialConciliacion(User $user, PeriodoAporte $periodo): bool
+    {
+        return $this->puedeConsultar($user);
+    }
+
     private function puedeConsultar(User $user): bool
     {
         if (! AportesOperativo::disponible()) {

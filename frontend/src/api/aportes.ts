@@ -211,6 +211,80 @@ export function claveIdempotenciaConciliar(mes: string): string {
   return nueva
 }
 
+export interface ConciliacionHistorialFila {
+  periodo: string
+  version: number
+  version_anterior: number | null
+  es_vigente: boolean
+  estado: string
+  total_nomina_clp: number
+  total_abono_clp: number
+  total_directos_clp: number
+  diferencia_global_clp: number | null
+  registrado_at: string | null
+  revisado_at: string | null
+  evaluacion_individual: 'persistida' | 'pendiente'
+  actor: { id: number; nombre: string } | null
+  evento: { codigo: string; motivo: string | null; registrado_at: string | null } | null
+}
+
+export interface ConciliacionHistorialDetalle extends ConciliacionHistorialFila {
+  huella: string | null
+  socios: Array<{
+    socio_id: number
+    run?: string
+    nombre?: string
+    esperado_clp: number | null
+    retenido_clp: number
+    pago_directo_neto_clp: number
+    brecha_clp: number | null
+    estado: string
+  }>
+  abonos: Array<{
+    id: number
+    tipo: string
+    signo: number
+    monto_clp: number
+    corrige_id: number | null
+    motivo: string | null
+  }>
+  regularizaciones: Array<{
+    id: number
+    socio_id: number
+    run?: string
+    tipo: string
+    signo: number
+    monto_clp: number
+    corrige_id: number | null
+    motivo: string | null
+  }>
+  eventos: Array<{ codigo: string; motivo: string | null; registrado_at: string | null }>
+}
+
+export interface PaginaHistorialConciliacion {
+  data: ConciliacionHistorialFila[]
+  meta: { current_page: number; per_page: number; total: number; last_page: number }
+}
+
+export async function fetchHistorialConciliaciones(
+  mes: string,
+  page = 1,
+  perPage = 10,
+): Promise<PaginaHistorialConciliacion> {
+  const q = new URLSearchParams({ page: String(page), per_page: String(perPage) })
+  return apiFetch<PaginaHistorialConciliacion>(`/directorio/aportes/periodos/${mes}/conciliaciones?${q}`)
+}
+
+export async function fetchDetalleConciliacion(
+  mes: string,
+  version: number,
+): Promise<ConciliacionHistorialDetalle> {
+  const res = await apiFetch<{ data: ConciliacionHistorialDetalle }>(
+    `/directorio/aportes/periodos/${mes}/conciliaciones/${version}`,
+  )
+  return res.data
+}
+
 export async function fetchImportacionNomina(
   id: number,
   page = 1,
