@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DirectorioDocumentoAporteController;
 use App\Http\Controllers\Api\DirectorioAportesImportacionController;
 use App\Http\Controllers\Api\DirectorioAportesPeriodoController;
 use App\Http\Controllers\Api\DirectorioAportesReversoController;
@@ -35,6 +36,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/socios', [DirectorioSocioController::class, 'index'])->name('directorio.socios.index');
         Route::get('/socios/{id}', [DirectorioSocioController::class, 'show'])->name('directorio.socios.show');
+
+        Route::get('/documentos/{id}/descarga', [DirectorioDocumentoAporteController::class, 'descarga'])
+            ->whereNumber('id');
 
         Route::prefix('aportes')->group(function () {
             Route::get('/periodos', [DirectorioAportesPeriodoController::class, 'index']);

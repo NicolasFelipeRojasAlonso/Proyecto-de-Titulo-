@@ -1,4 +1,4 @@
-import { apiFetch } from './client'
+import { apiBase, ApiError, apiFetch, getToken } from './client'
 
 export const PERFIL_NOMINA_SYNTH = {
   codigo: 'PERALILLO_RRHH_SYNTH',
@@ -338,6 +338,13 @@ export interface ConciliacionHistorialDetalle extends ConciliacionHistorialFila 
     motivo: string | null
   }>
   eventos: Array<{ codigo: string; motivo: string | null; registrado_at: string | null }>
+  respaldo_nomina: { documento_id: number; nombre: string } | null
+  respaldos_financieros: Array<{
+    documento_id: number
+    tipo: string
+    abono_id?: number
+    regularizacion_id?: number
+  }>
 }
 
 export interface PaginaHistorialConciliacion {
@@ -362,6 +369,36 @@ export async function fetchDetalleConciliacion(
     `/directorio/aportes/periodos/${mes}/conciliaciones/${version}`,
   )
   return res.data
+}
+
+export async function descargarDocumentoAporte(documentoId: number): Promise<void> {
+  const headers = new Headers({ Accept: 'application/octet-stream' })
+  const token = getToken()
+  if (token) headers.set('Authorization', `Bearer ${token}`)
+  const res = await fetch(`${apiBase()}/directorio/documentos/${documentoId}/descarga`, { headers })
+  if (res.status === 401) {
+    throw new ApiError('No autenticado', 401)
+  }
+  if (!res.ok) {
+    let mensaje = `No se pudo descargar el respaldo (${res.status}).`
+    try {
+      const data = (await res.json()) as { message?: string }
+      if (data.message) mensaje = data.message
+    } catch {
+      /* cuerpo no JSON */
+    }
+    throw new ApiError(mensaje, res.status)
+  }
+  const blob = await res.blob()
+  const dispo = res.headers.get('Content-Disposition') ?? ''
+  const match = /filename\*?=(?:UTF-8''|")?([^";]+)/i.exec(dispo)
+  const nombre = match ? decodeURIComponent(match[1].replace(/"/g, '')) : `respaldo-${documentoId}`
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = nombre
+  a.click()
+  URL.revokeObjectURL(url)
 }
 
 export async function fetchImportacionNomina(

@@ -9,13 +9,20 @@ use App\Models\AporteEvento;
 use App\Models\ConciliacionAporte;
 use App\Models\ConciliacionDetalleSocio;
 use App\Models\PeriodoAporte;
+use App\Models\ImportacionDescuento;
 use App\Models\RegularizacionAporte;
 use App\Models\User;
+use App\Services\Finanzas\ComprobantePrivadoService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
 final class ConciliacionHistorialAporteService
 {
+    public function __construct(
+        private readonly AutorizarDescargaDocumentoAporteService $autorizarDescarga,
+        private readonly DocumentoPrivadoAporteResolver $documentoResolver,
+        private readonly ComprobantePrivadoService $comprobantes,
+    ) {}
     public function listar(PeriodoAporte $periodo, int $page, int $perPage): LengthAwarePaginator
     {
         $perPage = min(max($perPage, 1), 100);
@@ -36,7 +43,7 @@ final class ConciliacionHistorialAporteService
   /**
    * @return array<string, mixed>
    */
-    public function detalle(PeriodoAporte $periodo, int $version): array
+    public function detalle(PeriodoAporte $periodo, int $version, ?User $actor = null): array
     {
         $conciliacion = ConciliacionAporte::query()
             ->where('periodo_aporte_id', $periodo->id)
@@ -47,7 +54,7 @@ final class ConciliacionHistorialAporteService
             abort(404);
         }
 
-        return $this->payloadDetalle($conciliacion, $periodo);
+        return $this->payloadDetalle($conciliacion, $periodo, $actor);
     }
 
     /**
@@ -86,7 +93,7 @@ final class ConciliacionHistorialAporteService
     /**
      * @return array<string, mixed>
      */
-    private function payloadDetalle(ConciliacionAporte $c, PeriodoAporte $periodo): array
+    private function payloadDetalle(ConciliacionAporte $c, PeriodoAporte $periodo, ?User $actor = null): array
     {
         $vigente = (int) $periodo->version_vigente;
         $actor = User::query()->find($c->creado_por);
@@ -141,11 +148,77 @@ final class ConciliacionHistorialAporteService
             'abonos' => $abonos,
             'regularizaciones' => $regularizaciones,
             'eventos' => $eventos,
-            'documento_descarga' => [
-                'contrato_m07_pendiente' => true,
-                'nota' => 'GET /api/directorio/documentos/{id}/descarga aún no expuesto en esta entrega.',
-            ],
+            'respaldo_nomina' => $this->respaldoNomina($c, $actor),
+            'respaldos_financieros' => $this->respaldosFinancieros($c, $actor),
         ];
+    }
+
+    /**
+     * @return array{documento_id: int, nombre: string}|null
+     */
+    private function respaldoNomina(ConciliacionAporte $c, ?User $actor): ?array
+    {
+        if ($actor === null) {
+            return null;
+        }
+
+        $importacion = ImportacionDescuento::query()->find($c->importacion_descuento_id);
+        if (! $importacion) {
+            return null;
+        }
+
+        $descriptor = $this->documentoResolver->resolver((int) $importacion->id);
+        if ($descriptor === null || ! $this->autorizarDescarga->puedeExponerEnlace($actor, $descriptor)) {
+            return null;
+        }
+
+        return [
+            'documento_id' => (int) $importacion->id,
+            'nombre' => $importacion->nombre_original,
+        ];
+    }
+
+    /**
+     * @return list<array{documento_id: int, tipo: string, abono_id?: int, regularizacion_id?: int}>
+     */
+    private function respaldosFinancieros(ConciliacionAporte $c, ?User $actor): array
+    {
+        if ($actor === null) {
+            return [];
+        }
+
+        $items = [];
+        foreach ($this->abonosEnSnapshot($c) as $a) {
+            $docId = (int) $a['documento_id'];
+            if (! $this->comprobantes->existe($docId)) {
+                continue;
+            }
+            $descriptor = $this->documentoResolver->resolver($docId);
+            if ($descriptor && $this->autorizarDescarga->puedeExponerEnlace($actor, $descriptor)) {
+                $items[] = [
+                    'documento_id' => $docId,
+                    'tipo' => 'COMPROBANTE_FINANCIERO',
+                    'abono_id' => $a['id'],
+                ];
+            }
+        }
+
+        foreach ($this->regularizacionesEnSnapshot($c) as $r) {
+            $docId = (int) $r['documento_id'];
+            if (! $this->comprobantes->existe($docId)) {
+                continue;
+            }
+            $descriptor = $this->documentoResolver->resolver($docId);
+            if ($descriptor && $this->autorizarDescarga->puedeExponerEnlace($actor, $descriptor)) {
+                $items[] = [
+                    'documento_id' => $docId,
+                    'tipo' => 'COMPROBANTE_FINANCIERO',
+                    'regularizacion_id' => $r['id'],
+                ];
+            }
+        }
+
+        return $items;
     }
 
     /**

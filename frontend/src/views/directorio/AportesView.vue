@@ -14,6 +14,7 @@ import {
   claveIdempotenciaDescartar,
   claveIdempotenciaConciliar,
   confirmarConciliacionAporte,
+  descargarDocumentoAporte,
   fetchDetalleConciliacion,
   fetchHistorialConciliaciones,
   fetchImportacionNomina,
@@ -69,6 +70,8 @@ const historialPagina = ref(1)
 const historialDetalle = ref<ConciliacionHistorialDetalle | null>(null)
 const historialCargando = ref(false)
 const historialDetalleCargando = ref(false)
+const historialDescargaCargando = ref(false)
+const historialDescargaError = ref('')
 const historialError = ref('')
 
 const listadoPeriodos = ref<PeriodoAporteListadoFila[]>([])
@@ -541,6 +544,7 @@ async function cargarHistorialConciliacion(page = historialPagina.value) {
 
 async function abrirVersionHistorial(version: number) {
   historialError.value = ''
+  historialDescargaError.value = ''
   historialDetalleCargando.value = true
   try {
     historialDetalle.value = await fetchDetalleConciliacion(mesHistorialEfectivo.value, version)
@@ -549,6 +553,21 @@ async function abrirVersionHistorial(version: number) {
     historialError.value = traducirError(err)
   } finally {
     historialDetalleCargando.value = false
+  }
+}
+
+async function descargarRespaldoHistorial() {
+  const doc = historialDetalle.value?.respaldo_nomina
+  if (!doc) return
+  historialDescargaError.value = ''
+  historialDescargaCargando.value = true
+  try {
+    await descargarDocumentoAporte(doc.documento_id)
+  } catch (err) {
+    historialDescargaError.value =
+      err instanceof ApiError ? err.message : 'No se pudo descargar el respaldo. Intente de nuevo.'
+  } finally {
+    historialDescargaCargando.value = false
   }
 }
 
@@ -799,6 +818,19 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
             {{ rotuloCambio(historialDetalle) }} · Estado {{ historialDetalle.estado.replace(/_/g, ' ') }} ·
             Directos {{ clp(historialDetalle.total_directos_clp) }}
           </p>
+          <div v-if="historialDetalle.respaldo_nomina" class="actions">
+            <button
+              type="button"
+              class="btn btn-secondary"
+              data-testid="aportes-historial-descargar"
+              :disabled="historialDescargaCargando"
+              @click="descargarRespaldoHistorial"
+            >
+              {{ historialDescargaCargando ? 'Descargando…' : 'Descargar respaldo' }}
+            </button>
+            <span class="muted">{{ historialDetalle.respaldo_nomina.nombre }}</span>
+          </div>
+          <p v-if="historialDescargaError" class="note note--error">{{ historialDescargaError }}</p>
           <p v-if="historialDetalle.evaluacion_individual === 'pendiente'" class="note">
             Evaluación individual pendiente en esta versión (sin recálculo en consulta).
           </p>

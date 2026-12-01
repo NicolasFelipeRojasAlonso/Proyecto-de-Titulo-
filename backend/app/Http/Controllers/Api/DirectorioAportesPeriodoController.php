@@ -284,6 +284,7 @@ class DirectorioAportesPeriodoController extends Controller
     }
 
     public function detalleConciliacion(
+        Request $request,
         string $mes,
         int $version,
         ConciliacionHistorialAporteService $historial,
@@ -296,7 +297,7 @@ class DirectorioAportesPeriodoController extends Controller
         }
 
         return response()->json([
-            'data' => $historial->detalle($periodo, $version),
+            'data' => $historial->detalle($periodo, $version, $request->user()),
         ]);
     }
 
