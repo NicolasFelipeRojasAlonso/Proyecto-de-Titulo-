@@ -168,6 +168,46 @@ export async function fetchPeriodoAporte(mes: string): Promise<PeriodoAporteEsta
   return res.data
 }
 
+export interface PeriodoAporteListadoFila {
+  periodo: string
+  version_vigente: number | null
+  snapshot_disponible: boolean
+  estado: string | null
+  total_nomina_clp: number | null
+  total_abono_clp: number | null
+  total_directos_clp: number | null
+  diferencia_global_clp: number | null
+  ultima_actividad: { codigo: string; registrado_at: string | null } | null
+}
+
+export interface PaginaPeriodosAporte {
+  data: PeriodoAporteListadoFila[]
+  meta: PaginacionNomina
+}
+
+export type FiltroEstadoConciliacion =
+  | ''
+  | 'PENDIENTE'
+  | 'CONCILIADA'
+  | 'CON_DIFERENCIAS'
+  | 'REGULARIZADA'
+
+export async function fetchListadoPeriodosAporte(params: {
+  periodo_desde?: string
+  periodo_hasta?: string
+  estado?: FiltroEstadoConciliacion
+  page?: number
+  per_page?: number
+}): Promise<PaginaPeriodosAporte> {
+  const q = new URLSearchParams()
+  if (params.periodo_desde) q.set('periodo_desde', params.periodo_desde)
+  if (params.periodo_hasta) q.set('periodo_hasta', params.periodo_hasta)
+  if (params.estado) q.set('estado', params.estado)
+  q.set('page', String(params.page ?? 1))
+  q.set('per_page', String(params.per_page ?? 20))
+  return apiFetch<PaginaPeriodosAporte>(`/directorio/aportes/periodos?${q}`)
+}
+
 export async function previsualizarConciliacionAporte(
   mes: string,
   versionEsperada: number,

@@ -8,6 +8,11 @@ use App\Support\AportesOperativo;
 
 class PeriodoAportePolicy
 {
+    public function viewAny(User $user): bool
+    {
+        return $this->puedeConsultar($user);
+    }
+
     public function view(User $user, PeriodoAporte $periodo): bool
     {
         return $this->puedeConsultar($user);

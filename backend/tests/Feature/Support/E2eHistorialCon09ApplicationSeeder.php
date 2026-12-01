@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Support;
 
+use App\Services\Aportes\Fuentes\FuenteBaseAporteSynth;
 use Database\Seeders\DemoBienestarSeeder;
+use Illuminate\Http\UploadedFile;
 use Laravel\Sanctum\Sanctum;
+use Tests\Support\BaseAporteRespaldoFactory;
 use Tests\Support\ComprobantePrivadoFactory;
+use Tests\Support\NominaXlsxFactory;
 use Tests\TestCase;
 
 /**
@@ -54,6 +58,61 @@ final class E2eHistorialCon09ApplicationSeeder extends TestCase
      *   reg_s02_id: int
      * }
      */
+    public function sembrarPeriodo202608Conciliada(): void
+    {
+        Sanctum::actingAs($this->directorioCon09());
+        $ruta = sys_get_temp_dir().'/'.uniqid('nomina_', true).'.xlsx';
+        NominaXlsxFactory::crear($ruta, [NominaXlsxFactory::filaValida('12.345.678-5', 72_000)]);
+        $archivo = new UploadedFile(
+            $ruta,
+            'nomina.xlsx',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            null,
+            true,
+        );
+        $id = (int) $this->post('/api/directorio/aportes/importaciones', [
+            'periodo' => '2026-08',
+            'perfil_codigo' => 'PERALILLO_RRHH_SYNTH',
+            'perfil_version' => 1,
+            'archivo' => $archivo,
+        ])->assertCreated()->json('data.id');
+
+        $this->postJson("/api/directorio/aportes/importaciones/{$id}/validar")->assertOk();
+        $v = (int) $this->postJson("/api/directorio/aportes/importaciones/{$id}/confirmar", [
+            'version_esperada' => 0,
+        ], ['Idempotency-Key' => 'e2e-cu01-08'])->json('data.periodo_version_vigente');
+
+        BaseAporteRespaldoFactory::guardar(9380, [
+            ['run' => '12.345.678-5', 'condicion' => 'OBLIGADO', 'sueldo_base_clp' => 900_000],
+        ], ['criterio_corte' => '2026-08-31']);
+        $this->postJson('/api/directorio/aportes/periodos/2026-08/bases', [
+            'version_esperada' => $v,
+            'fuente_ref' => FuenteBaseAporteSynth::CODIGO,
+            'documento_id' => 9380,
+        ], ['Idempotency-Key' => 'e2e-base-08'])->assertCreated();
+        $v = (int) $this->getJson('/api/directorio/aportes/periodos/2026-08')->json('data.periodo_version_vigente');
+
+        ComprobantePrivadoFactory::guardar(5380);
+        $this->postJson('/api/directorio/aportes/periodos/2026-08/abonos', [
+            'version_esperada' => $v,
+            'documento_id' => 5380,
+            'cuenta_id' => 1,
+            'medio' => 'TRANSFERENCIA',
+            'fecha_efectiva' => '2026-09-01',
+            'monto_clp' => 72_000,
+            'referencia' => 'ABONO-E2E-08',
+        ], ['Idempotency-Key' => 'e2e-abono-08'])->assertCreated();
+        $v = (int) $this->getJson('/api/directorio/aportes/periodos/2026-08')->json('data.periodo_version_vigente');
+
+        $prev = $this->postJson('/api/directorio/aportes/periodos/2026-08/conciliaciones/previsualizar', [
+            'version_esperada' => $v,
+        ])->assertOk();
+        $this->postJson('/api/directorio/aportes/periodos/2026-08/conciliaciones/confirmar', [
+            'version_esperada' => $v,
+            'huella' => $prev->json('data.huella'),
+        ], ['Idempotency-Key' => 'e2e-conc-08'])->assertCreated();
+    }
+
     public function sembrarCon09ConReverso(): array
     {
         $ctx = $this->periodoCon06Regularizada();

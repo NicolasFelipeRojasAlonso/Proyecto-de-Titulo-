@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\EstadoConciliacionAporte;
 use App\Exceptions\AporteConflictoException;
 use App\Http\Controllers\Controller;
 use App\Models\PeriodoAporte;
 use App\Services\Aportes\ConciliacionHistorialAporteService;
+use App\Services\Aportes\ListadoPeriodosAporteService;
 use App\Services\Aportes\ConfirmarConciliacionAporteService;
 use App\Services\Aportes\ConsultaPeriodoAporteService;
 use App\Services\Aportes\PrevisualizarConciliacionAporteService;
@@ -18,6 +20,60 @@ use Illuminate\Support\Carbon;
 
 class DirectorioAportesPeriodoController extends Controller
 {
+    public function index(Request $request, ListadoPeriodosAporteService $listado)
+    {
+        $this->authorize('viewAny', PeriodoAporte::class);
+
+        $data = $request->validate([
+            'periodo_desde' => ['nullable', 'regex:/^\d{4}-\d{2}$/'],
+            'periodo_hasta' => ['nullable', 'regex:/^\d{4}-\d{2}$/'],
+            'estado' => ['nullable', 'string', 'in:'.implode(',', array_column(EstadoConciliacionAporte::cases(), 'value'))],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        if (isset($data['periodo_desde']) && ! $this->mesCalendarioValido($data['periodo_desde'])) {
+            return response()->json(['message' => 'periodo_desde no es un mes válido.'], 422);
+        }
+        if (isset($data['periodo_hasta']) && ! $this->mesCalendarioValido($data['periodo_hasta'])) {
+            return response()->json(['message' => 'periodo_hasta no es un mes válido.'], 422);
+        }
+        if (isset($data['periodo_desde'], $data['periodo_hasta'])
+            && $data['periodo_desde'] > $data['periodo_hasta']) {
+            return response()->json(['message' => 'El rango de períodos es inválido (desde posterior a hasta).'], 422);
+        }
+
+        $estado = isset($data['estado'])
+            ? EstadoConciliacionAporte::from($data['estado'])
+            : null;
+        $page = max(1, (int) ($data['page'] ?? 1));
+        $perPage = min(max((int) ($data['per_page'] ?? 20), 1), 100);
+
+        $paginator = $listado->listar(
+            $data['periodo_desde'] ?? null,
+            $data['periodo_hasta'] ?? null,
+            $estado,
+            $page,
+            $perPage,
+        );
+
+        return response()->json([
+            'data' => $paginator->items(),
+            'meta' => [
+                'current_page' => $paginator->currentPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+                'last_page' => $paginator->lastPage(),
+            ],
+            'links' => [
+                'first' => $paginator->url(1),
+                'last' => $paginator->url($paginator->lastPage()),
+                'prev' => $paginator->previousPageUrl(),
+                'next' => $paginator->nextPageUrl(),
+            ],
+        ]);
+    }
+
     public function show(string $mes, ConsultaPeriodoAporteService $consulta)
     {
         $periodo = $this->periodoPorMes($mes);
@@ -294,5 +350,14 @@ class DirectorioAportesPeriodoController extends Controller
             ['periodo' => $fecha],
             ['version_vigente' => 0],
         );
+    }
+
+    private function mesCalendarioValido(string $mes): bool
+    {
+        if (! preg_match('/^(\d{4})-(\d{2})$/', $mes, $m)) {
+            return false;
+        }
+
+        return checkdate((int) $m[2], 1, (int) $m[1]);
     }
 }

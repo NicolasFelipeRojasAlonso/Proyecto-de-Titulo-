@@ -37,6 +37,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/socios/{id}', [DirectorioSocioController::class, 'show'])->name('directorio.socios.show');
 
         Route::prefix('aportes')->group(function () {
+            Route::get('/periodos', [DirectorioAportesPeriodoController::class, 'index']);
             Route::get('/periodos/{mes}', [DirectorioAportesPeriodoController::class, 'show']);
             Route::post('/periodos/{mes}/bases', [DirectorioAportesPeriodoController::class, 'registrarBase']);
             Route::post('/periodos/{mes}/abonos', [DirectorioAportesPeriodoController::class, 'registrarAbono']);

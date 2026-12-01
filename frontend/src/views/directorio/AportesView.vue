@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ApiError } from '../../api/client'
 import PageHeader from '../../components/PageHeader.vue'
 import StatStrip from '../../components/StatStrip.vue'
@@ -15,6 +15,7 @@ import {
   fetchDetalleConciliacion,
   fetchHistorialConciliaciones,
   fetchImportacionNomina,
+  fetchListadoPeriodosAporte,
   fetchPeriodoAporte,
   previsualizarConciliacionAporte,
   validarImportacionNomina,
@@ -25,6 +26,8 @@ import {
   type FilaNomina,
   type ImportacionNominaDetalle,
   type ImportacionNominaResumen,
+  type PeriodoAporteListadoFila,
+  type FiltroEstadoConciliacion,
 } from '../../api/aportes'
 import type { Tono } from '../../types'
 import { clp } from '../../utils/formato'
@@ -65,6 +68,19 @@ const historialDetalle = ref<ConciliacionHistorialDetalle | null>(null)
 const historialCargando = ref(false)
 const historialDetalleCargando = ref(false)
 const historialError = ref('')
+
+const listadoPeriodos = ref<PeriodoAporteListadoFila[]>([])
+const listadoMeta = ref<{ current_page: number; last_page: number; total: number } | null>(null)
+const listadoPagina = ref(1)
+const listadoCargando = ref(false)
+const listadoError = ref('')
+const filtroDesde = ref('')
+const filtroHasta = ref('')
+const filtroEstado = ref<FiltroEstadoConciliacion>('')
+
+const mesConsulta = ref<string | null>(null)
+const estadoPeriodoConsulta = ref<PeriodoAporteEstado | null>(null)
+const consultaCargando = ref(false)
 
 const modoSintetico = import.meta.env.DEV
 
@@ -352,8 +368,72 @@ async function irPagina(siguiente: number) {
 }
 
 const mesHistorialEfectivo = computed(
-  () => historialMes.value || resumen.value?.periodo || periodo.value,
+  () => historialMes.value || mesConsulta.value || periodo.value,
 )
+
+function etiquetaEstadoConciliacion(estado: string | null, snapshot: boolean): string {
+  if (!snapshot || !estado) return 'Sin snapshot vigente'
+  return estado.replace(/_/g, ' ')
+}
+
+function rotuloDiferenciaGlobal(valor: number | null | undefined): string {
+  if (valor === null || valor === undefined) return '—'
+  return clp(valor)
+}
+
+function irAImportar() {
+  document.getElementById('aportes-importar-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+async function cargarListadoPeriodos(page = listadoPagina.value) {
+  listadoError.value = ''
+  listadoCargando.value = true
+  try {
+    const resp = await fetchListadoPeriodosAporte({
+      periodo_desde: filtroDesde.value || undefined,
+      periodo_hasta: filtroHasta.value || undefined,
+      estado: filtroEstado.value || undefined,
+      page,
+      per_page: 20,
+    })
+    listadoPeriodos.value = resp.data
+    listadoMeta.value = resp.meta
+    listadoPagina.value = resp.meta.current_page
+  } catch (err) {
+    listadoPeriodos.value = []
+    listadoMeta.value = null
+    listadoError.value = traducirError(err)
+  } finally {
+    listadoCargando.value = false
+  }
+}
+
+async function cargarEstadoPeriodoConsulta() {
+  if (!mesConsulta.value) {
+    estadoPeriodoConsulta.value = null
+    return
+  }
+  consultaCargando.value = true
+  try {
+    estadoPeriodoConsulta.value = await fetchPeriodoAporte(mesConsulta.value)
+  } catch (err) {
+    estadoPeriodoConsulta.value = null
+    listadoError.value = traducirError(err)
+  } finally {
+    consultaCargando.value = false
+  }
+}
+
+async function abrirPeriodoConsulta(mes: string) {
+  mesConsulta.value = mes
+  historialMes.value = mes
+  historialDetalle.value = null
+  await Promise.all([cargarEstadoPeriodoConsulta(), cargarHistorialConciliacion(1)])
+}
+
+onMounted(() => {
+  void cargarListadoPeriodos(1)
+})
 
 async function cargarHistorialConciliacion(page = historialPagina.value) {
   historialError.value = ''
@@ -402,7 +482,143 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
   </p>
 
   <div class="section-head">
+    <h2>Períodos de aporte</h2>
+  </div>
+  <section class="panel" data-testid="aportes-periodos-panel">
+    <div class="panel__body stack">
+      <div class="actions" style="flex-wrap: wrap; gap: 0.75rem">
+        <label class="field">
+          <span>Desde (AAAA-MM)</span>
+          <input v-model="filtroDesde" type="month" data-testid="aportes-filtro-desde" />
+        </label>
+        <label class="field">
+          <span>Hasta (AAAA-MM)</span>
+          <input v-model="filtroHasta" type="month" data-testid="aportes-filtro-hasta" />
+        </label>
+        <label class="field">
+          <span>Estado vigente</span>
+          <select v-model="filtroEstado" data-testid="aportes-filtro-estado">
+            <option value="">Todos los estados</option>
+            <option value="PENDIENTE">Pendiente</option>
+            <option value="CONCILIADA">Conciliada</option>
+            <option value="CON_DIFERENCIAS">Con diferencias</option>
+            <option value="REGULARIZADA">Regularizada</option>
+          </select>
+        </label>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          data-testid="aportes-filtrar"
+          :disabled="listadoCargando"
+          @click="cargarListadoPeriodos(1)"
+        >
+          {{ listadoCargando ? 'Filtrando…' : 'Filtrar' }}
+        </button>
+      </div>
+      <p v-if="listadoError" class="form-error" role="alert">{{ listadoError }}</p>
+      <p
+        v-else-if="!listadoCargando && listadoMeta && listadoPeriodos.length === 0"
+        class="muted"
+        data-testid="aportes-periodos-vacio"
+      >
+        No hay períodos para los filtros seleccionados.
+        <button type="button" class="btn btn-primary btn-sm" style="margin-left: 0.5rem" @click="irAImportar">
+          Importar Excel
+        </button>
+      </p>
+      <template v-if="listadoPeriodos.length">
+        <div class="table-wrap table-wrap--hero">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>Período</th>
+                <th>Total planilla</th>
+                <th>Abono</th>
+                <th>Directos</th>
+                <th>Diferencia</th>
+                <th>Resultado</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="fila in listadoPeriodos" :key="fila.periodo" data-testid="aportes-periodo-fila">
+                <td>{{ fila.periodo }}</td>
+                <td>{{ fila.snapshot_disponible && fila.total_nomina_clp != null ? clp(fila.total_nomina_clp) : '—' }}</td>
+                <td>{{ fila.snapshot_disponible && fila.total_abono_clp != null ? clp(fila.total_abono_clp) : '—' }}</td>
+                <td>
+                  {{
+                    fila.snapshot_disponible && fila.total_directos_clp != null
+                      ? clp(fila.total_directos_clp)
+                      : '—'
+                  }}
+                </td>
+                <td>{{ fila.snapshot_disponible ? rotuloDiferenciaGlobal(fila.diferencia_global_clp) : '—' }}</td>
+                <td>{{ etiquetaEstadoConciliacion(fila.estado, fila.snapshot_disponible) }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    data-testid="aportes-periodo-abrir"
+                    @click="abrirPeriodoConsulta(fila.periodo)"
+                  >
+                    Abrir
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div v-if="listadoMeta && listadoMeta.last_page > 1" class="actions">
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            :disabled="listadoCargando || listadoPagina <= 1"
+            @click="cargarListadoPeriodos(listadoPagina - 1)"
+          >
+            Anterior
+          </button>
+          <button
+            type="button"
+            class="btn btn-secondary btn-sm"
+            :disabled="listadoCargando || listadoPagina >= listadoMeta.last_page"
+            @click="cargarListadoPeriodos(listadoPagina + 1)"
+          >
+            Siguiente
+          </button>
+        </div>
+      </template>
+    </div>
+  </section>
+
+  <section
+    v-if="mesConsulta"
+    class="panel"
+    style="margin-top: 0.75rem"
+    data-testid="aportes-periodo-consulta"
+  >
+    <div class="panel__body stack">
+      <h3 class="panel__title">Período consultado: {{ mesConsulta }}</h3>
+      <p v-if="consultaCargando" class="muted">Cargando resumen del período…</p>
+      <template v-else-if="estadoPeriodoConsulta">
+        <p class="muted">
+          Versión vigente v{{ estadoPeriodoConsulta.periodo_version_vigente }}
+          <span v-if="estadoPeriodoConsulta.conciliacion_estado">
+            · {{ estadoPeriodoConsulta.conciliacion_estado.replace(/_/g, ' ') }}
+          </span>
+        </p>
+        <p v-if="estadoPeriodoConsulta.total_nomina_clp != null" class="note">
+          Nómina {{ clp(estadoPeriodoConsulta.total_nomina_clp) }}
+          <span v-if="estadoPeriodoConsulta.total_abono_clp != null">
+            · Abono {{ clp(estadoPeriodoConsulta.total_abono_clp) }}
+          </span>
+        </p>
+      </template>
+    </div>
+  </section>
+
+  <div class="section-head">
     <h2>Historial de conciliación</h2>
+    <p v-if="mesConsulta" class="muted">Mostrando historial de {{ mesConsulta }}</p>
   </div>
   <section class="panel" data-testid="aportes-historial-panel">
     <div class="panel__body stack">
@@ -544,11 +760,11 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
   <div class="section-head">
     <h2>Importar nómina</h2>
   </div>
-  <section class="panel">
+  <section id="aportes-importar-panel" class="panel">
     <div class="panel__body stack">
       <label class="field">
         <span>Período de aporte (AAAA-MM)</span>
-        <input v-model="periodo" type="month" />
+        <input v-model="periodo" type="month" data-testid="aportes-import-periodo" />
       </label>
       <p class="muted">Archivo Excel (.xlsx) de hasta 5 MiB con descuentos código 47.</p>
       <div class="actions">

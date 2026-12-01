@@ -1,6 +1,6 @@
 /**
  * Requiere: API :8001, Vite :5173, BD E2E con período 2026-09 (escenario CON-09).
- * Ejecutar antes: php backend/scripts/seed_e2e_historial_con09.php
+ * Ejecutar antes: php backend/scripts/prepare_e2e_cu01_periodos.php (o prepare_e2e_historial_con09.php)
  */
 import { chromium } from 'playwright'
 
@@ -35,7 +35,7 @@ try {
   if (!texto.includes('$33.000') || !texto.includes('$32.000')) {
     throw new Error('Historial sin montos CON-09 (33.000 / 32.000 en directos)')
   }
-  await page.getByRole('button', { name: 'Abrir' }).first().click()
+  await page.getByTestId('aportes-historial-panel').getByRole('button', { name: 'Abrir' }).first().click()
   await page.getByTestId('aportes-historial-detalle').waitFor({ timeout: 10_000 })
   console.log('E2E_APORTES_HISTORIAL_OK')
 } finally {
