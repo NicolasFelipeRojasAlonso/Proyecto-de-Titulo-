@@ -171,6 +171,50 @@ export function claveIdempotenciaConfirmar(importacionId: number): string {
   return nueva
 }
 
+export interface RespaldoReferenciaAporte {
+  documento_id: number
+  etiqueta: string
+  sintetico: boolean
+}
+
+export interface AbonoPeriodoFila {
+  id: number
+  tipo: string
+  monto_clp: number
+  fecha_efectiva: string
+  documento_id: number
+  referencia?: string | null
+  corrige_id?: number | null
+  motivo?: string | null
+  puede_revertir: boolean
+}
+
+export interface RegularizacionPeriodoFila {
+  id: number
+  tipo: string
+  socio_id: number
+  run?: string
+  nombre?: string
+  monto_clp: number
+  fecha_efectiva: string
+  documento_id: number
+  referencia?: string | null
+  corrige_id?: number | null
+  motivo?: string | null
+  puede_revertir: boolean
+}
+
+export interface SocioEvaluacionPeriodo {
+  socio_id: number
+  run?: string
+  nombre?: string
+  esperado_clp: number | null
+  retenido_clp: number
+  pago_directo_neto_clp: number
+  brecha_clp: number | null
+  estado: string
+}
+
 export interface PeriodoAporteEstado {
   periodo: string
   periodo_version_vigente: number
@@ -179,7 +223,16 @@ export interface PeriodoAporteEstado {
   total_nomina_clp?: number
   total_abono_clp?: number
   base_vigente?: unknown
-  abonos?: unknown[]
+  abonos?: AbonoPeriodoFila[]
+  regularizaciones?: RegularizacionPeriodoFila[]
+  socios_evaluacion?: SocioEvaluacionPeriodo[]
+  acciones?: {
+    registrar_abono: boolean
+    registrar_regularizacion: boolean
+    previsualizar_conciliacion: boolean
+    confirmar_conciliacion: boolean
+  }
+  respaldos_referencia?: RespaldoReferenciaAporte[]
 }
 
 export interface ConciliacionPrevisualizacion {
@@ -281,13 +334,19 @@ export async function confirmarConciliacionAporte(
   return res.data
 }
 
-export function claveIdempotenciaConciliar(mes: string): string {
-  const storageKey = `aportes-conciliar-${mes}`
+export function claveIdempotenciaConciliar(mes: string, huella: string): string {
+  const token = huella.slice(0, 32)
+  const storageKey = `aportes-conciliar-${mes}-${token}`
   const previa = sessionStorage.getItem(storageKey)
   if (previa) return previa
   const nueva = crypto.randomUUID()
   sessionStorage.setItem(storageKey, nueva)
   return nueva
+}
+
+export function reiniciarClaveIdempotenciaConciliar(mes: string, huella: string): void {
+  const token = huella.slice(0, 32)
+  sessionStorage.removeItem(`aportes-conciliar-${mes}-${token}`)
 }
 
 export interface ConciliacionHistorialFila {
@@ -400,6 +459,177 @@ export async function descargarDocumentoAporte(documentoId: number, tipo: string
   a.download = nombre
   a.click()
   URL.revokeObjectURL(url)
+}
+
+export type ModalidadMovimientoAporte = 'nuevo' | 'vinculo'
+
+export interface RegistrarAbonoNuevoInput {
+  modalidad: 'nuevo'
+  version_esperada: number
+  documento_id: number
+  cuenta_id: number
+  medio: string
+  fecha_efectiva: string
+  monto_clp: number
+  referencia: string
+}
+
+export interface RegistrarAbonoVinculoInput {
+  modalidad: 'vinculo'
+  version_esperada: number
+  documento_id: number
+  movimiento_financiero_id: number
+}
+
+export interface RegistrarRegularizacionNuevoInput {
+  modalidad: 'nuevo'
+  version_esperada: number
+  socio_id: number
+  motivo: string
+  documento_id: number
+  cuenta_id: number
+  medio: string
+  fecha_efectiva: string
+  monto_clp: number
+  referencia: string
+}
+
+export interface RegistrarRegularizacionVinculoInput {
+  modalidad: 'vinculo'
+  version_esperada: number
+  socio_id: number
+  motivo: string
+  documento_id: number
+  movimiento_financiero_id: number
+}
+
+export async function registrarAbonoPeriodo(
+  mes: string,
+  payload: RegistrarAbonoNuevoInput | RegistrarAbonoVinculoInput,
+  idempotencyKey: string,
+): Promise<PeriodoAporteEstado> {
+  const body =
+    payload.modalidad === 'vinculo'
+      ? {
+          version_esperada: payload.version_esperada,
+          documento_id: payload.documento_id,
+          movimiento_financiero_id: payload.movimiento_financiero_id,
+        }
+      : {
+          version_esperada: payload.version_esperada,
+          documento_id: payload.documento_id,
+          cuenta_id: payload.cuenta_id,
+          medio: payload.medio,
+          fecha_efectiva: payload.fecha_efectiva,
+          monto_clp: payload.monto_clp,
+          referencia: payload.referencia,
+        }
+  const res = await apiFetch<{ data: PeriodoAporteEstado }>(`/directorio/aportes/periodos/${mes}/abonos`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
+    body: JSON.stringify(body),
+  })
+  return res.data
+}
+
+export async function registrarRegularizacionPeriodo(
+  mes: string,
+  payload: RegistrarRegularizacionNuevoInput | RegistrarRegularizacionVinculoInput,
+  idempotencyKey: string,
+): Promise<PeriodoAporteEstado> {
+  const body =
+    payload.modalidad === 'vinculo'
+      ? {
+          version_esperada: payload.version_esperada,
+          socio_id: payload.socio_id,
+          motivo: payload.motivo,
+          documento_id: payload.documento_id,
+          movimiento_financiero_id: payload.movimiento_financiero_id,
+        }
+      : {
+          version_esperada: payload.version_esperada,
+          socio_id: payload.socio_id,
+          motivo: payload.motivo,
+          documento_id: payload.documento_id,
+          cuenta_id: payload.cuenta_id,
+          medio: payload.medio,
+          fecha_efectiva: payload.fecha_efectiva,
+          monto_clp: payload.monto_clp,
+          referencia: payload.referencia,
+        }
+  const res = await apiFetch<{ data: PeriodoAporteEstado }>(
+    `/directorio/aportes/periodos/${mes}/regularizaciones`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
+      body: JSON.stringify(body),
+    },
+  )
+  return res.data
+}
+
+export async function revertirAbonoPeriodo(
+  abonoId: number,
+  payload: {
+    version_esperada: number
+    motivo: string
+    documento_id: number
+    fecha_efectiva: string
+  },
+  idempotencyKey: string,
+): Promise<PeriodoAporteEstado> {
+  const res = await apiFetch<{ data: PeriodoAporteEstado }>(`/directorio/aportes/abonos/${abonoId}/revertir`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
+    body: JSON.stringify(payload),
+  })
+  return res.data
+}
+
+export async function revertirRegularizacionPeriodo(
+  regularizacionId: number,
+  payload: {
+    version_esperada: number
+    motivo: string
+    documento_id: number
+    fecha_efectiva: string
+  },
+  idempotencyKey: string,
+): Promise<PeriodoAporteEstado> {
+  const res = await apiFetch<{ data: PeriodoAporteEstado }>(
+    `/directorio/aportes/regularizaciones/${regularizacionId}/revertir`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
+      body: JSON.stringify(payload),
+    },
+  )
+  return res.data
+}
+
+function claveIdempotenciaOperacion(operacion: string, clave: string): string {
+  const storageKey = `aportes-${operacion}-${clave}`
+  const previa = sessionStorage.getItem(storageKey)
+  if (previa) return previa
+  const nueva = crypto.randomUUID()
+  sessionStorage.setItem(storageKey, nueva)
+  return nueva
+}
+
+export function claveIdempotenciaAbono(mes: string): string {
+  return claveIdempotenciaOperacion('abono', mes)
+}
+
+export function claveIdempotenciaRegularizacion(mes: string, socioId: number): string {
+  return claveIdempotenciaOperacion(`reg-${socioId}`, mes)
+}
+
+export function claveIdempotenciaReverso(tipo: 'abono' | 'regularizacion', id: number): string {
+  return claveIdempotenciaOperacion(`rev-${tipo}`, String(id))
+}
+
+export function reiniciarClaveIdempotenciaOperacion(operacion: string, clave: string): void {
+  sessionStorage.removeItem(`aportes-${operacion}-${clave}`)
 }
 
 export async function fetchImportacionNomina(

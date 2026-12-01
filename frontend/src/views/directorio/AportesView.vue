@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ApiError } from '../../api/client'
+import AportesOperacionesFinancieras from '../../components/AportesOperacionesFinancieras.vue'
 import PageHeader from '../../components/PageHeader.vue'
 import StatStrip from '../../components/StatStrip.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
@@ -13,6 +14,7 @@ import {
   descartarImportacionNomina,
   claveIdempotenciaDescartar,
   claveIdempotenciaConciliar,
+  reiniciarClaveIdempotenciaConciliar,
   confirmarConciliacionAporte,
   descargarDocumentoAporte,
   fetchDetalleConciliacion,
@@ -86,6 +88,8 @@ const filtroEstado = ref<FiltroEstadoConciliacion>('')
 const mesConsulta = ref<string | null>(null)
 const estadoPeriodoConsulta = ref<PeriodoAporteEstado | null>(null)
 const consultaCargando = ref(false)
+const operacionesError = ref('')
+const operacionesExito = ref('')
 
 const motivoDescarte = ref('')
 const motivoSustitucion = ref('')
@@ -337,11 +341,13 @@ async function ejecutarConfirmarConciliacion() {
   limpiarMensajes()
   confirmandoConc.value = true
   const mes = resumen.value?.periodo ?? periodo.value
-  const clave = claveIdempotenciaConciliar(mes)
+  const huella = vistaConciliacion.value.huella
+  const clave = claveIdempotenciaConciliar(mes, huella)
   try {
     const version =
       estadoPeriodo.value?.periodo_version_vigente ?? vistaConciliacion.value.version_origen
-    const confirmada = await confirmarConciliacionAporte(mes, version, vistaConciliacion.value.huella, clave)
+    const confirmada = await confirmarConciliacionAporte(mes, version, huella, clave)
+    reiniciarClaveIdempotenciaConciliar(mes, huella)
     vistaConciliacion.value = { ...vistaConciliacion.value, ...confirmada, resultado_propuesto: confirmada.estado }
     mensajeExito.value = `Conciliación confirmada · ${confirmada.estado.replace(/_/g, ' ')}`
     await refrescarPeriodo()
@@ -497,6 +503,23 @@ async function cargarListadoPeriodos(page = listadoPagina.value) {
   }
 }
 
+function onOperacionesActualizado(estado: PeriodoAporteEstado) {
+  estadoPeriodoConsulta.value = estado
+  if (mesConsulta.value) {
+    void cargarHistorialConciliacion(historialPagina.value)
+  }
+}
+
+function onOperacionesError(mensaje: string) {
+  operacionesError.value = mensaje
+  operacionesExito.value = ''
+}
+
+function onOperacionesExito(mensaje: string) {
+  operacionesExito.value = mensaje
+  operacionesError.value = ''
+}
+
 async function cargarEstadoPeriodoConsulta() {
   if (!mesConsulta.value) {
     estadoPeriodoConsulta.value = null
@@ -517,6 +540,8 @@ async function abrirPeriodoConsulta(mes: string) {
   mesConsulta.value = mes
   historialMes.value = mes
   historialDetalle.value = null
+  operacionesError.value = ''
+  operacionesExito.value = ''
   await Promise.all([cargarEstadoPeriodoConsulta(), cargarHistorialConciliacion(1)])
 }
 
@@ -717,6 +742,15 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
             · Abono {{ clp(estadoPeriodoConsulta.total_abono_clp) }}
           </span>
         </p>
+        <p v-if="operacionesError" class="form-error" role="alert">{{ operacionesError }}</p>
+        <p v-if="operacionesExito" class="note" role="status">{{ operacionesExito }}</p>
+        <AportesOperacionesFinancieras
+          :mes="mesConsulta"
+          :estado="estadoPeriodoConsulta"
+          @actualizado="onOperacionesActualizado"
+          @error="onOperacionesError"
+          @exito="onOperacionesExito"
+        />
       </template>
     </div>
   </section>
@@ -860,12 +894,25 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
               </table>
             </div>
           </template>
+          <template v-if="historialDetalle.abonos.length">
+            <h4 class="panel__title">Abonos en el snapshot</h4>
+            <ul class="muted" data-testid="aportes-historial-abonos">
+              <li v-for="a in historialDetalle.abonos" :key="a.id">
+                #{{ a.id }} · {{ a.tipo }} · {{ clp(a.monto_clp) }}
+                <span v-if="a.corrige_id" data-testid="aportes-historial-vinculo-reverso">
+                  — vinculado al original #{{ a.corrige_id }}
+                </span>
+              </li>
+            </ul>
+          </template>
           <template v-if="historialDetalle.regularizaciones.length">
             <h4 class="panel__title">Regularizaciones en el snapshot</h4>
-            <ul class="muted">
+            <ul class="muted" data-testid="aportes-historial-regularizaciones">
               <li v-for="r in historialDetalle.regularizaciones" :key="r.id">
-                {{ r.tipo }} · {{ clp(r.monto_clp) }}
-                <span v-if="r.corrige_id"> (revierte #{{ r.corrige_id }})</span>
+                #{{ r.id }} · {{ r.tipo }} · {{ clp(r.monto_clp) }}
+                <span v-if="r.corrige_id" data-testid="aportes-historial-vinculo-reverso">
+                  — vinculado al original #{{ r.corrige_id }}
+                </span>
                 <span v-if="r.motivo"> — {{ r.motivo }}</span>
               </li>
             </ul>

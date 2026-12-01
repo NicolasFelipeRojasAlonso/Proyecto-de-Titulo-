@@ -74,13 +74,13 @@ class DirectorioAportesPeriodoController extends Controller
         ]);
     }
 
-    public function show(string $mes, ConsultaPeriodoAporteService $consulta)
+    public function show(Request $request, string $mes, ConsultaPeriodoAporteService $consulta)
     {
         $periodo = $this->periodoPorMes($mes);
         $this->authorize('view', $periodo);
 
         return response()->json([
-            'data' => $consulta->payload($periodo),
+            'data' => $consulta->payload($periodo, $request->user()),
         ]);
     }
 
