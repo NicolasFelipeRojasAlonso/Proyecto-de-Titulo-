@@ -21,13 +21,16 @@ class ConciliacionAporte extends Model
         'total_abono_clp',
         'total_directos_clp',
         'diferencia_global_clp',
+        'huella',
         'creado_por',
+        'revisado_at',
     ];
 
     protected function casts(): array
     {
         return [
             'estado' => EstadoConciliacionAporte::class,
+            'revisado_at' => 'datetime',
         ];
     }
 

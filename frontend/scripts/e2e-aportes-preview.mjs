@@ -47,7 +47,7 @@ async function flujoNomina(page, archivo, esperado) {
   await page.getByRole('button', { name: 'Cargar nómina' }).click()
   await page.getByRole('button', { name: 'Validar nómina' }).waitFor({ timeout: 20_000 })
   await page.getByRole('button', { name: 'Validar nómina' }).click()
-  await page.getByText(esperado.badge).waitFor({ timeout: 20_000 })
+  await page.getByText(esperado.badge, { exact: true }).first().waitFor({ timeout: 20_000 })
   if (esperado.confirmar) {
     await confirmarSiValidada(page)
     for (const need of esperado.contieneConfirmacion ?? []) {
@@ -79,6 +79,50 @@ try {
     contiene: ['15.000', 'VALIDA'],
     contieneConfirmacion: ['Pendiente de conciliación'],
   })
+
+  await page.getByRole('button', { name: 'Previsualizar conciliación' }).waitFor({ timeout: 5000 }).catch(() => {})
+  if (await page.getByRole('button', { name: 'Previsualizar conciliación' }).isVisible()) {
+    await page.evaluate(async () => {
+      const token = localStorage.getItem('bienestar_token')
+      const headers = {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      }
+      const periodo = await fetch('/api/directorio/aportes/periodos/2025-11', { headers })
+      const { data } = await periodo.json()
+      let v = data.periodo_version_vigente
+      await fetch('/api/directorio/aportes/periodos/2025-11/bases', {
+        method: 'POST',
+        headers: { ...headers, 'Idempotency-Key': 'e2e-base' },
+        body: JSON.stringify({
+          version_esperada: v,
+          fuente_ref: 'PERALILLO_RRHH_BASE_SYNTH',
+          documento_id: 9300,
+        }),
+      })
+      const p2 = await fetch('/api/directorio/aportes/periodos/2025-11', { headers })
+      v = (await p2.json()).data.periodo_version_vigente
+      await fetch('/api/directorio/aportes/periodos/2025-11/abonos', {
+        method: 'POST',
+        headers: { ...headers, 'Idempotency-Key': 'e2e-abono' },
+        body: JSON.stringify({
+          version_esperada: v,
+          documento_id: 5300,
+          cuenta_id: 1,
+          medio: 'TRANSFERENCIA',
+          fecha_efectiva: '2025-11-28',
+          monto_clp: 15000,
+          referencia: 'E2E-ABONO-15000',
+        }),
+      })
+    })
+    await page.getByRole('button', { name: 'Previsualizar conciliación' }).click()
+    await page.getByText('Resultado propuesto:').waitFor({ timeout: 15_000 })
+    await page.getByRole('button', { name: 'Confirmar conciliación' }).click()
+    await page.getByText('Conciliación confirmada', { timeout: 15_000 }).waitFor()
+  }
+
   await flujoNomina(page, 'nomina_run_duplicado_demo.xlsx', {
     badge: 'Cargada',
     incidencias: true,

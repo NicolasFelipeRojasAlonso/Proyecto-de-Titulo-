@@ -133,6 +133,84 @@ export function claveIdempotenciaConfirmar(importacionId: number): string {
   return nueva
 }
 
+export interface PeriodoAporteEstado {
+  periodo: string
+  periodo_version_vigente: number
+  conciliacion_estado?: string
+  total_nomina_clp?: number
+  total_abono_clp?: number
+  base_vigente?: unknown
+  abonos?: unknown[]
+}
+
+export interface ConciliacionPrevisualizacion {
+  periodo: string
+  version_origen: number
+  total_nomina_clp: number
+  total_abono_clp: number
+  diferencia_global_clp: number | null
+  resultado_propuesto: string
+  socios_con_brecha: number
+  huella: string
+  socios: Array<{
+    socio_id: number
+    run?: string
+    estado: string
+    etiqueta: string
+    esperado_clp: number | null
+    retenido_clp: number
+    brecha_clp: number | null
+  }>
+}
+
+export async function fetchPeriodoAporte(mes: string): Promise<PeriodoAporteEstado> {
+  const res = await apiFetch<{ data: PeriodoAporteEstado }>(`/directorio/aportes/periodos/${mes}`)
+  return res.data
+}
+
+export async function previsualizarConciliacionAporte(
+  mes: string,
+  versionEsperada: number,
+): Promise<ConciliacionPrevisualizacion> {
+  const res = await apiFetch<{ data: ConciliacionPrevisualizacion }>(
+    `/directorio/aportes/periodos/${mes}/conciliaciones/previsualizar`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ version_esperada: versionEsperada }),
+    },
+  )
+  return res.data
+}
+
+export async function confirmarConciliacionAporte(
+  mes: string,
+  versionEsperada: number,
+  huella: string,
+  idempotencyKey: string,
+): Promise<ConciliacionPrevisualizacion & { version: number; estado: string }> {
+  const res = await apiFetch<{
+    data: ConciliacionPrevisualizacion & { version: number; estado: string }
+  }>(`/directorio/aportes/periodos/${mes}/conciliaciones/confirmar`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Idempotency-Key': idempotencyKey,
+    },
+    body: JSON.stringify({ version_esperada: versionEsperada, huella }),
+  })
+  return res.data
+}
+
+export function claveIdempotenciaConciliar(mes: string): string {
+  const storageKey = `aportes-conciliar-${mes}`
+  const previa = sessionStorage.getItem(storageKey)
+  if (previa) return previa
+  const nueva = crypto.randomUUID()
+  sessionStorage.setItem(storageKey, nueva)
+  return nueva
+}
+
 export async function fetchImportacionNomina(
   id: number,
   page = 1,

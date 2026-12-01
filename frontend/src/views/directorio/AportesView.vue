@@ -10,8 +10,14 @@ import {
   cargarImportacionNomina,
   claveIdempotenciaConfirmar,
   confirmarImportacionNomina,
+  claveIdempotenciaConciliar,
+  confirmarConciliacionAporte,
   fetchImportacionNomina,
+  fetchPeriodoAporte,
+  previsualizarConciliacionAporte,
   validarImportacionNomina,
+  type ConciliacionPrevisualizacion,
+  type PeriodoAporteEstado,
   type FilaNomina,
   type ImportacionNominaDetalle,
   type ImportacionNominaResumen,
@@ -39,7 +45,11 @@ const porPagina = 25
 const subiendo = ref(false)
 const validando = ref(false)
 const confirmando = ref(false)
+const previsualizandoConc = ref(false)
+const confirmandoConc = ref(false)
 const refrescando = ref(false)
+const estadoPeriodo = ref<PeriodoAporteEstado | null>(null)
+const vistaConciliacion = ref<ConciliacionPrevisualizacion | null>(null)
 const mensajeExito = ref('')
 const mensajeError = ref('')
 
@@ -91,6 +101,24 @@ const resumenConfirmacion = computed(() => {
     periodo: resumen.value.periodo,
     filas: resumen.value.conteos.validas,
     total: clp(resumen.value.totales.monto_clp ?? 0),
+  }
+})
+
+const puedeConciliar = computed(() => {
+  if (resumen.value?.estado !== 'CONFIRMADA') return false
+  if (!estadoPeriodo.value) return true
+  return estadoPeriodo.value.conciliacion_estado === 'PENDIENTE'
+})
+
+const totalesConciliacion = computed(() => {
+  const v = vistaConciliacion.value
+  if (!v) return null
+  return {
+    nomina: clp(v.total_nomina_clp),
+    abono: clp(v.total_abono_clp),
+    diferencia:
+      v.diferencia_global_clp === null ? 'Pendiente de evidencia bancaria' : clp(v.diferencia_global_clp),
+    resultado: v.resultado_propuesto.replace(/_/g, ' '),
   }
 })
 
@@ -213,6 +241,65 @@ async function ejecutarValidacion() {
   }
 }
 
+async function refrescarPeriodo() {
+  const mes = resumen.value?.periodo ?? periodo.value
+  if (!mes) return
+  try {
+    estadoPeriodo.value = await fetchPeriodoAporte(mes)
+    if (resumen.value) {
+      resumen.value.periodo_version_vigente = estadoPeriodo.value.periodo_version_vigente
+    }
+  } catch {
+    estadoPeriodo.value = null
+  }
+}
+
+async function ejecutarPrevisualizarConciliacion() {
+  limpiarMensajes()
+  previsualizandoConc.value = true
+  try {
+    await refrescarPeriodo()
+    const mes = resumen.value?.periodo ?? periodo.value
+    const version = estadoPeriodo.value?.periodo_version_vigente ?? versionPeriodoEsperada.value
+    vistaConciliacion.value = await previsualizarConciliacionAporte(mes, version)
+    mensajeExito.value = 'Vista previa de conciliación generada.'
+  } catch (err) {
+    mensajeError.value = traducirError(err)
+    vistaConciliacion.value = null
+  } finally {
+    previsualizandoConc.value = false
+  }
+}
+
+async function ejecutarConfirmarConciliacion() {
+  if (!vistaConciliacion.value) {
+    mensajeError.value = 'Primero previsualice la conciliación.'
+    return
+  }
+  limpiarMensajes()
+  confirmandoConc.value = true
+  const mes = resumen.value?.periodo ?? periodo.value
+  const clave = claveIdempotenciaConciliar(mes)
+  try {
+    const version =
+      estadoPeriodo.value?.periodo_version_vigente ?? vistaConciliacion.value.version_origen
+    const confirmada = await confirmarConciliacionAporte(mes, version, vistaConciliacion.value.huella, clave)
+    vistaConciliacion.value = { ...vistaConciliacion.value, ...confirmada, resultado_propuesto: confirmada.estado }
+    mensajeExito.value = `Conciliación confirmada · ${confirmada.estado.replace(/_/g, ' ')}`
+    await refrescarPeriodo()
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 409) {
+      mensajeError.value = `${err.message} Actualice la vista previa antes de confirmar.`
+      vistaConciliacion.value = null
+      await refrescarPeriodo()
+    } else {
+      mensajeError.value = traducirError(err)
+    }
+  } finally {
+    confirmandoConc.value = false
+  }
+}
+
 async function ejecutarConfirmacion() {
   if (importacionId.value === null || !resumen.value) return
   limpiarMensajes()
@@ -232,6 +319,7 @@ async function ejecutarConfirmacion() {
     }
     mensajeExito.value = 'Nómina confirmada · Pendiente de conciliación'
     await refrescarDetalle(importacionId.value)
+    await refrescarPeriodo()
   } catch (err) {
     if (err instanceof ApiError && err.status === 409) {
       mensajeError.value = err.message
@@ -253,7 +341,7 @@ async function irPagina(siguiente: number) {
 
 <template>
   <PageHeader
-    descripcion="Carga, validación y confirmación de nómina RR.HH. (código 47). La conciliación bancaria se habilitará en una etapa posterior."
+    descripcion="Carga, validación y confirmación de nómina RR.HH. (código 47), con previsualización y confirmación de conciliación cuando el período lo permite."
   />
 
   <p v-if="modoSintetico" class="note">
@@ -327,6 +415,63 @@ async function irPagina(siguiente: number) {
         >
           {{ confirmando ? 'Confirmando…' : 'Confirmar nómina' }}
         </button>
+      </div>
+    </section>
+
+    <section v-if="resumen.estado === 'CONFIRMADA' && puedeConciliar" class="panel" style="margin: 0.75rem 0">
+      <div class="panel__body stack">
+        <h3 class="panel__title">Conciliación del período</h3>
+        <p class="muted">
+          Versión vigente: {{ estadoPeriodo?.periodo_version_vigente ?? versionPeriodoEsperada }} ·
+          Nómina {{ estadoPeriodo?.total_nomina_clp != null ? clp(estadoPeriodo.total_nomina_clp) : '—' }} ·
+          Abono {{ estadoPeriodo?.total_abono_clp != null ? clp(estadoPeriodo.total_abono_clp) : '—' }}.
+        </p>
+        <div class="actions">
+          <button
+            class="btn btn-secondary"
+            type="button"
+            :disabled="previsualizandoConc || confirmandoConc"
+            @click="ejecutarPrevisualizarConciliacion"
+          >
+            {{ previsualizandoConc ? 'Calculando…' : 'Previsualizar conciliación' }}
+          </button>
+          <button
+            class="btn btn-primary"
+            type="button"
+            :disabled="!vistaConciliacion || confirmandoConc || previsualizandoConc"
+            @click="ejecutarConfirmarConciliacion"
+          >
+            {{ confirmandoConc ? 'Confirmando…' : 'Confirmar conciliación' }}
+          </button>
+        </div>
+        <template v-if="vistaConciliacion && totalesConciliacion">
+          <p class="note" role="status">
+            Resultado propuesto: <strong>{{ totalesConciliacion.resultado }}</strong> ·
+            Diferencia global: {{ totalesConciliacion.diferencia }}
+          </p>
+          <div class="table-wrap table-wrap--hero">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>RUN</th>
+                  <th>Esperado</th>
+                  <th>Retenido</th>
+                  <th>Brecha</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="fila in vistaConciliacion.socios" :key="fila.socio_id">
+                  <td>{{ fila.run ?? '—' }}</td>
+                  <td>{{ fila.esperado_clp != null ? clp(fila.esperado_clp) : '—' }}</td>
+                  <td>{{ clp(fila.retenido_clp) }}</td>
+                  <td>{{ fila.brecha_clp != null ? clp(fila.brecha_clp) : '—' }}</td>
+                  <td>{{ fila.etiqueta }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </template>
       </div>
     </section>
 

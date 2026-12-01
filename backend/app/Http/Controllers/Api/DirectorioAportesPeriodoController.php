@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\AporteConflictoException;
 use App\Http\Controllers\Controller;
 use App\Models\PeriodoAporte;
+use App\Services\Aportes\ConfirmarConciliacionAporteService;
 use App\Services\Aportes\ConsultaPeriodoAporteService;
+use App\Services\Aportes\PrevisualizarConciliacionAporteService;
 use App\Services\Aportes\RegistrarAbonoAportePeriodoService;
 use App\Services\Aportes\RegistrarBaseAportePeriodoService;
 use App\Support\AportesBaseOperativo;
@@ -103,6 +105,68 @@ class DirectorioAportesPeriodoController extends Controller
                 $request->user(),
                 (int) $data['version_esperada'],
                 $data,
+                trim($clave),
+            );
+        } catch (AporteConflictoException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'code' => $e->codigo,
+            ], 409);
+        } catch (\DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['data' => $resultado['data']], $resultado['status']);
+    }
+
+    public function previsualizarConciliacion(
+        Request $request,
+        string $mes,
+        PrevisualizarConciliacionAporteService $previsualizar,
+    ) {
+        $periodo = $this->periodoPorMes($mes);
+        $this->authorize('previsualizarConciliacion', $periodo);
+
+        $data = $request->validate([
+            'version_esperada' => ['required', 'integer', 'min:1'],
+        ]);
+
+        try {
+            $resultado = $previsualizar->ejecutar($periodo, (int) $data['version_esperada']);
+        } catch (AporteConflictoException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'code' => $e->codigo,
+            ], 409);
+        }
+
+        return response()->json(['data' => $resultado]);
+    }
+
+    public function confirmarConciliacion(
+        Request $request,
+        string $mes,
+        ConfirmarConciliacionAporteService $confirmar,
+    ) {
+        $periodo = $this->periodoPorMes($mes);
+        $this->authorize('confirmarConciliacion', $periodo);
+
+        $clave = $request->header('Idempotency-Key');
+        if (! is_string($clave) || trim($clave) === '') {
+            return response()->json(['message' => 'Idempotency-Key es obligatoria.'], 422);
+        }
+
+        $data = $request->validate([
+            'version_esperada' => ['required', 'integer', 'min:1'],
+            'huella' => ['required', 'string', 'size:64'],
+        ]);
+
+        try {
+            $resultado = $confirmar->ejecutar(
+                $periodo,
+                $request->user(),
+                (int) $data['version_esperada'],
+                $data['huella'],
                 trim($clave),
             );
         } catch (AporteConflictoException $e) {

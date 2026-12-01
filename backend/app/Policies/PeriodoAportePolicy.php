@@ -23,6 +23,16 @@ class PeriodoAportePolicy
         return $this->puedeConsultar($user);
     }
 
+    public function previsualizarConciliacion(User $user, PeriodoAporte $periodo): bool
+    {
+        return $this->puedeConsultar($user);
+    }
+
+    public function confirmarConciliacion(User $user, PeriodoAporte $periodo): bool
+    {
+        return $this->puedeConsultar($user);
+    }
+
     private function puedeConsultar(User $user): bool
     {
         if (! AportesOperativo::disponible()) {
