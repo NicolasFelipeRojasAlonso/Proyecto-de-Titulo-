@@ -14,4 +14,14 @@ final class ConciliacionAporteMutacion
             EstadoConciliacionAporte::ConDiferencias,
         ], true);
     }
+
+    public static function admiteReversoFinanciero(ConciliacionAporte $conciliacion): bool
+    {
+        return in_array($conciliacion->estado, [
+            EstadoConciliacionAporte::Pendiente,
+            EstadoConciliacionAporte::ConDiferencias,
+            EstadoConciliacionAporte::Conciliada,
+            EstadoConciliacionAporte::Regularizada,
+        ], true);
+    }
 }

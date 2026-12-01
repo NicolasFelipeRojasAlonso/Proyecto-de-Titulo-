@@ -43,13 +43,11 @@ final class PrevisualizarConciliacionAporteService
             );
         }
 
-        $tieneAbonos = DB::table('conciliacion_abonos')
-            ->where('conciliacion_aporte_id', $conciliacion->id)
-            ->exists();
+        $evidenciaAbono = (int) $conciliacion->total_abono_clp > 0;
 
         $ctx = new PeriodoAporteContexto(
             $periodo->periodo->format('Y-m'),
-            $tieneAbonos,
+            $evidenciaAbono,
         );
 
         return $this->evaluador->evaluar($conciliacion, $ctx);

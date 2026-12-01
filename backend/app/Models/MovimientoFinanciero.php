@@ -28,6 +28,7 @@ class MovimientoFinanciero extends Model
         'estado',
         'imputacion_estado',
         'registrado_por',
+        'movimiento_original_id',
     ];
 
     protected function casts(): array

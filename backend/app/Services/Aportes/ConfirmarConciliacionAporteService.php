@@ -84,11 +84,9 @@ class ConfirmarConciliacionAporteService
                 throw new AporteConflictoException('ESTADO_INVALIDO', 'No hay conciliación pendiente para confirmar.');
             }
 
-            $tieneAbonos = DB::table('conciliacion_abonos')
-                ->where('conciliacion_aporte_id', $conciliacion->id)
-                ->exists();
+            $evidenciaAbono = (int) $conciliacion->total_abono_clp > 0;
 
-            $ctx = new PeriodoAporteContexto($periodo->periodo->format('Y-m'), $tieneAbonos);
+            $ctx = new PeriodoAporteContexto($periodo->periodo->format('Y-m'), $evidenciaAbono);
             $evaluacion = $this->evaluador->evaluar($conciliacion, $ctx);
 
             if (! hash_equals($evaluacion['huella'], trim($huellaEsperada))) {

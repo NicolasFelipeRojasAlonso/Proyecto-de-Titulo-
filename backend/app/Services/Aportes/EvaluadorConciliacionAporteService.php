@@ -8,6 +8,7 @@ use App\Enums\EstadoIndividualConciliacion;
 use App\Models\BaseAporteSocio;
 use App\Models\ConciliacionAporte;
 use App\Models\DescuentoSocio;
+use App\Enums\TipoRegularizacionAporte;
 use App\Models\RegularizacionAporte;
 use App\Models\Socio;
 use Illuminate\Support\Facades\DB;
@@ -62,7 +63,16 @@ final class EvaluadorConciliacionAporteService
             ->whereIn('id', $regularizacionIds)
             ->get()
             ->groupBy('socio_id')
-            ->map(fn ($grupo) => (int) $grupo->sum('monto_clp'));
+            ->map(function ($grupo) {
+                $neto = 0;
+                foreach ($grupo as $reg) {
+                    /** @var RegularizacionAporte $reg */
+                    $monto = (int) $reg->monto_clp;
+                    $neto += $reg->tipo === TipoRegularizacionAporte::Reverso ? -$monto : $monto;
+                }
+
+                return $neto;
+            });
 
         $socioIds = $descuentos->keys()->merge($bases->keys())->merge($pagosPorSocio->keys())->unique()->values();
 

@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DirectorioAportesImportacionController;
 use App\Http\Controllers\Api\DirectorioAportesPeriodoController;
+use App\Http\Controllers\Api\DirectorioAportesReversoController;
 use App\Http\Controllers\Api\DirectorioIncorporacionController;
 use App\Http\Controllers\Api\DirectorioSocioController;
 use App\Http\Controllers\Api\DirectorioSolicitudController;
@@ -46,6 +47,11 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/importaciones/{id}/validar', [DirectorioAportesImportacionController::class, 'validar']);
             Route::post('/importaciones/{id}/confirmar', [DirectorioAportesImportacionController::class, 'confirmar']);
             Route::get('/importaciones/{id}', [DirectorioAportesImportacionController::class, 'show']);
+            Route::post('/abonos/{id}/revertir', [DirectorioAportesReversoController::class, 'revertirAbono']);
+            Route::post('/regularizaciones/{id}/revertir', [
+                DirectorioAportesReversoController::class,
+                'revertirRegularizacion',
+            ]);
         });
     });
 
