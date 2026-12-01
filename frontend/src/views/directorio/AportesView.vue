@@ -1,73 +1,359 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { ApiError } from '../../api/client'
 import PageHeader from '../../components/PageHeader.vue'
 import StatStrip from '../../components/StatStrip.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
-import { conciliacion, finanzasMes } from '../../mocks/finanzas'
+import {
+  MAX_NOMINA_BYTES,
+  PERFIL_NOMINA_SYNTH,
+  cargarImportacionNomina,
+  fetchImportacionNomina,
+  validarImportacionNomina,
+  type FilaNomina,
+  type ImportacionNominaDetalle,
+  type ImportacionNominaResumen,
+} from '../../api/aportes'
+import type { Tono } from '../../types'
 import { clp } from '../../utils/formato'
 
-const archivo = ref('')
+function periodoActual(): string {
+  const ahora = new Date()
+  const mes = String(ahora.getMonth() + 1).padStart(2, '0')
+  return `${ahora.getFullYear()}-${mes}`
+}
+
+const periodo = ref(periodoActual())
+const archivoNombre = ref('')
+const archivoSeleccionado = ref<File | null>(null)
 const inputArchivo = ref<HTMLInputElement | null>(null)
 
+const importacionId = ref<number | null>(null)
+const resumen = ref<ImportacionNominaResumen | null>(null)
+const detalle = ref<ImportacionNominaDetalle | null>(null)
+const pagina = ref(1)
+const porPagina = 25
+
+const subiendo = ref(false)
+const validando = ref(false)
+const refrescando = ref(false)
+const mensajeExito = ref('')
+const mensajeError = ref('')
+
+const modoSintetico = import.meta.env.DEV
+
+function etiquetaEstado(estado: string): string {
+  if (estado === 'VALIDADA') return 'Nómina validada'
+  if (estado === 'CARGADA') return 'Cargada'
+  if (estado === 'CONFIRMADA') return 'Confirmada'
+  return estado
+}
+
+function tonoEstado(estado: string): Tono {
+  if (estado === 'VALIDADA') return 'agro'
+  if (estado === 'CARGADA') return 'energia'
+  if (estado === 'CONFIRMADA') return 'naturaleza'
+  return 'neutral'
+}
+
+const statItems = computed(() => {
+  const conteos = resumen.value?.conteos
+  if (!conteos) return []
+  return [
+    { label: 'Filas leídas', value: String(conteos.total) },
+    { label: 'Válidas', value: String(conteos.validas) },
+    { label: 'Con error', value: String(conteos.errores) },
+    { label: 'Excluidas', value: String(conteos.excluidas) },
+    { label: 'Total CLP válido', value: clp(resumen.value?.totales.monto_clp ?? 0) },
+  ]
+})
+
+const filasPagina = computed<FilaNomina[]>(() => detalle.value?.filas?.data ?? [])
+const metaPagina = computed(() => detalle.value?.filas?.meta)
+
+const incidenciasVisibles = computed(() =>
+  filasPagina.value.flatMap((fila) =>
+    (fila.incidencias ?? []).map((inc) => ({
+      ...inc,
+      fila_excel: fila.numero_fila,
+      run: fila.run,
+    })),
+  ),
+)
+
+function limpiarMensajes() {
+  mensajeExito.value = ''
+  mensajeError.value = ''
+}
+
+function traducirError(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.status === 403) {
+      return 'Acceso denegado. Verifique su sesión de directorio o el entorno configurado.'
+    }
+    if (err.status === 422) {
+      return err.message
+    }
+    if (err.status === 401) {
+      return 'Sesión expirada. Vuelva a iniciar sesión.'
+    }
+    return err.message
+  }
+  return 'Ocurrió un error inesperado.'
+}
+
 function onArchivo(event: Event) {
+  limpiarMensajes()
   const input = event.target as HTMLInputElement
-  archivo.value = input.files?.[0]?.name ?? ''
+  const file = input.files?.[0]
   input.value = ''
+  if (!file) {
+    archivoNombre.value = ''
+    archivoSeleccionado.value = null
+    return
+  }
+  if (!file.name.toLowerCase().endsWith('.xlsx')) {
+    mensajeError.value = 'Solo se admiten archivos .xlsx.'
+    return
+  }
+  if (file.size > MAX_NOMINA_BYTES) {
+    mensajeError.value = 'El archivo supera el límite de 5 MiB.'
+    return
+  }
+  archivoSeleccionado.value = file
+  archivoNombre.value = file.name
+}
+
+async function refrescarDetalle(id: number) {
+  refrescando.value = true
+  try {
+    detalle.value = await fetchImportacionNomina(id, pagina.value, porPagina)
+    resumen.value = detalle.value
+  } catch (err) {
+    mensajeError.value = traducirError(err)
+  } finally {
+    refrescando.value = false
+  }
+}
+
+async function enviarCarga() {
+  if (!archivoSeleccionado.value) {
+    mensajeError.value = 'Seleccione un archivo Excel.'
+    return
+  }
+  if (!/^\d{4}-\d{2}$/.test(periodo.value)) {
+    mensajeError.value = 'El período debe tener formato AAAA-MM.'
+    return
+  }
+
+  limpiarMensajes()
+  subiendo.value = true
+  importacionId.value = null
+  resumen.value = null
+  detalle.value = null
+  pagina.value = 1
+
+  try {
+    const cargada = await cargarImportacionNomina(periodo.value, archivoSeleccionado.value)
+    importacionId.value = cargada.id
+    resumen.value = cargada
+    mensajeExito.value = `Lote #${cargada.id} cargado. Puede validar para ver el detalle de filas.`
+  } catch (err) {
+    mensajeError.value = traducirError(err)
+  } finally {
+    subiendo.value = false
+  }
+}
+
+async function ejecutarValidacion() {
+  if (importacionId.value === null) return
+  limpiarMensajes()
+  validando.value = true
+  try {
+    const validada = await validarImportacionNomina(importacionId.value)
+    resumen.value = validada
+  } catch (err) {
+    mensajeError.value = traducirError(err)
+  } finally {
+    validando.value = false
+  }
+
+  await refrescarDetalle(importacionId.value)
+  if (resumen.value?.estado === 'VALIDADA') {
+    mensajeExito.value = 'Nómina validada sin errores bloqueantes.'
+  } else if (resumen.value?.estado === 'CARGADA' && (resumen.value.conteos.errores ?? 0) > 0) {
+    mensajeError.value =
+      'El lote permanece cargado: revise las incidencias bloqueantes antes de continuar.'
+  }
+}
+
+async function irPagina(siguiente: number) {
+  if (importacionId.value === null) return
+  pagina.value = siguiente
+  await refrescarDetalle(importacionId.value)
 }
 </script>
 
 <template>
-  <PageHeader descripcion="Descuento del 4%, aporte municipal y conciliación de nómina." />
-
-  <StatStrip
-    :items="[
-      { label: 'Aportes mensuales', value: clp(finanzasMes.descuentosSocios) },
-      { label: 'Descuento 4%', value: '4%' },
-      { label: 'Aporte municipal', value: clp(finanzasMes.aporteMunicipal) },
-    ]"
+  <PageHeader
+    descripcion="Carga y vista previa de nómina RR.HH. (código 47). La confirmación y conciliación se habilitarán en una etapa posterior."
   />
 
+  <p v-if="modoSintetico" class="note">
+    Entorno de desarrollo: perfil <strong>{{ PERFIL_NOMINA_SYNTH.codigo }}</strong> v{{ PERFIL_NOMINA_SYNTH.version }}.
+  </p>
+
   <div class="section-head">
-    <h2>Importar nómina RR.HH.</h2>
+    <h2>Importar nómina</h2>
   </div>
   <section class="panel">
     <div class="panel__body stack">
-      <p class="muted">Seleccione un archivo Excel con la nómina del periodo a conciliar.</p>
+      <label class="field">
+        <span>Período de aporte (AAAA-MM)</span>
+        <input v-model="periodo" type="month" />
+      </label>
+      <p class="muted">Archivo Excel (.xlsx) de hasta 5 MiB con descuentos código 47.</p>
       <div class="actions">
-        <button class="btn btn-secondary" type="button" @click="inputArchivo?.click()">Seleccionar Excel</button>
-        <input ref="inputArchivo" class="sr-only" type="file" accept=".xlsx,.xls,.csv" @change="onArchivo" />
+        <button class="btn btn-secondary" type="button" @click="inputArchivo?.click()">
+          Seleccionar Excel
+        </button>
+        <input
+          ref="inputArchivo"
+          class="sr-only"
+          type="file"
+          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          @change="onArchivo"
+        />
+        <button
+          class="btn btn-primary"
+          type="button"
+          :disabled="subiendo || !archivoSeleccionado"
+          @click="enviarCarga"
+        >
+          {{ subiendo ? 'Cargando…' : 'Cargar nómina' }}
+        </button>
       </div>
-      <p v-if="archivo" class="note" role="status">Archivo seleccionado: {{ archivo }}.</p>
+      <p v-if="archivoNombre" class="note" role="status">Archivo: {{ archivoNombre }}</p>
+      <p v-if="mensajeError" class="form-error" role="alert">{{ mensajeError }}</p>
+      <p v-if="mensajeExito" class="note" role="status">{{ mensajeExito }}</p>
     </div>
   </section>
 
-  <div class="section-head">
-    <h2>Conciliación</h2>
-  </div>
-  <StatStrip
-    :items="[
-      { label: 'Socios procesados', value: String(conciliacion.sociosProcesados) },
-      { label: 'Total descuentos', value: clp(conciliacion.totalDescuentos) },
-      { label: 'Diferencias', value: String(conciliacion.diferencias) },
-    ]"
-  />
-  <p style="margin: 0.65rem 0">
-    <StatusBadge :texto="conciliacion.estado.toUpperCase()" tono="energia" />
-  </p>
-  <div class="table-wrap table-wrap--hero">
-    <table class="data">
-      <thead>
-        <tr>
-          <th>RUN</th>
-          <th>Detalle</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="item in conciliacion.detalle" :key="item.run">
-          <td>{{ item.run }}</td>
-          <td>{{ item.texto }}</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+  <template v-if="resumen">
+    <div class="section-head">
+      <h2>Vista previa del lote</h2>
+      <p v-if="importacionId !== null" class="muted">Importación #{{ importacionId }}</p>
+    </div>
+
+    <p style="margin: 0 0 0.65rem">
+      <StatusBadge :texto="etiquetaEstado(resumen.estado)" :tono="tonoEstado(resumen.estado)" />
+      <span v-if="resumen.estado === 'CARGADA' && resumen.conteos.errores > 0" class="muted" style="margin-left: 0.5rem">
+        Con errores bloqueantes — no es «Confirmada».
+      </span>
+    </p>
+
+    <StatStrip v-if="statItems.length" :items="statItems" />
+
+    <template v-if="importacionId !== null">
+      <div class="actions" style="margin: 0.75rem 0">
+        <button
+          class="btn btn-primary"
+          type="button"
+          :disabled="validando || refrescando"
+          @click="ejecutarValidacion"
+        >
+          {{ validando ? 'Validando…' : 'Validar nómina' }}
+        </button>
+        <button
+          class="btn btn-secondary"
+          type="button"
+          :disabled="refrescando"
+          @click="refrescarDetalle(importacionId)"
+        >
+          {{ refrescando ? 'Actualizando…' : 'Actualizar detalle' }}
+        </button>
+      </div>
+    </template>
+  </template>
+
+  <template v-if="detalle?.filas">
+    <div class="section-head">
+      <h2>Filas procesadas</h2>
+    </div>
+    <div v-if="metaPagina" class="muted" style="margin-bottom: 0.5rem">
+      Página {{ metaPagina.current_page }} de {{ metaPagina.last_page }} ({{ metaPagina.total }} filas)
+    </div>
+    <div class="table-wrap table-wrap--hero">
+      <table class="data">
+        <thead>
+          <tr>
+            <th>Fila</th>
+            <th>RUN</th>
+            <th>Nombre</th>
+            <th>Monto</th>
+            <th>Fecha</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="fila in filasPagina" :key="fila.id">
+            <td>{{ fila.numero_fila }}</td>
+            <td>{{ fila.run ?? '—' }}</td>
+            <td>{{ [fila.nombre, fila.apellido].filter(Boolean).join(' ') || '—' }}</td>
+            <td>{{ fila.monto_clp != null ? clp(fila.monto_clp) : '—' }}</td>
+            <td>{{ fila.fecha_pago ?? '—' }}</td>
+            <td>{{ fila.estado_fila }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div v-if="metaPagina && metaPagina.last_page > 1" class="actions" style="margin-top: 0.5rem">
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm"
+        :disabled="metaPagina.current_page <= 1 || refrescando"
+        @click="irPagina(metaPagina.current_page - 1)"
+      >
+        Anterior
+      </button>
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm"
+        :disabled="metaPagina.current_page >= metaPagina.last_page || refrescando"
+        @click="irPagina(metaPagina.current_page + 1)"
+      >
+        Siguiente
+      </button>
+    </div>
+
+    <template v-if="incidenciasVisibles.length">
+      <div class="section-head">
+        <h2>Incidencias</h2>
+      </div>
+      <div class="table-wrap table-wrap--hero">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>Hoja</th>
+              <th>Fila</th>
+              <th>Columna</th>
+              <th>Código</th>
+              <th>Motivo</th>
+              <th>Bloqueante</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(inc, idx) in incidenciasVisibles" :key="`${inc.fila}-${inc.codigo}-${idx}`">
+              <td>{{ inc.hoja }}</td>
+              <td>{{ inc.fila_excel || inc.fila }}</td>
+              <td>{{ inc.columna }}</td>
+              <td>{{ inc.codigo }}</td>
+              <td>{{ inc.motivo }}</td>
+              <td>{{ inc.bloqueante ? 'Sí' : 'No' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </template>
+  </template>
 </template>
