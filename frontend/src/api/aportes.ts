@@ -6,6 +6,20 @@ export const PERFIL_NOMINA_SYNTH = {
 } as const
 
 export const MAX_NOMINA_BYTES = 5 * 1024 * 1024
+export const MAX_COMPROBANTE_BYTES = 2 * 1024 * 1024
+
+export type TipoComprobanteFinancieroCarga =
+  | 'COMPROBANTE_ABONO'
+  | 'COMPROBANTE_REGULARIZACION'
+  | 'COMPROBANTE_REVERSO'
+
+export interface ComprobanteFinancieroCargado {
+  documento_id: number
+  tipo: TipoComprobanteFinancieroCarga
+  nombre_original: string
+  mime: string
+  tamanio_bytes: number
+}
 
 export type EstadoImportacionNomina = 'CARGADA' | 'VALIDADA' | 'CONFIRMADA' | 'DESCARTADA'
 
@@ -253,6 +267,7 @@ export interface PeriodoAporteEstado {
     registrar_regularizacion: boolean
     previsualizar_conciliacion: boolean
     confirmar_conciliacion: boolean
+    cargar_comprobante?: boolean
   }
   respaldos_base?: RespaldoReferenciaAporte[]
   respaldos_referencia?: RespaldoReferenciaAporte[]
@@ -442,9 +457,28 @@ export interface ConciliacionHistorialDetalle extends ConciliacionHistorialFila 
   respaldos_financieros: Array<{
     documento_id: number
     tipo: string
+    nombre: string
     abono_id?: number
     regularizacion_id?: number
   }>
+}
+
+export async function subirComprobanteFinanciero(
+  periodo: string,
+  tipo: TipoComprobanteFinancieroCarga,
+  archivo: File,
+  idempotencyKey: string,
+): Promise<ComprobanteFinancieroCargado> {
+  const body = new FormData()
+  body.append('periodo', periodo)
+  body.append('tipo', tipo)
+  body.append('archivo', archivo)
+  const res = await apiFetch<{ data: ComprobanteFinancieroCargado }>('/directorio/documentos', {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey },
+    body,
+  })
+  return res.data
 }
 
 export interface PaginaHistorialConciliacion {

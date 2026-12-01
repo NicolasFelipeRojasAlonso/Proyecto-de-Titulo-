@@ -37,6 +37,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/socios', [DirectorioSocioController::class, 'index'])->name('directorio.socios.index');
         Route::get('/socios/{id}', [DirectorioSocioController::class, 'show'])->name('directorio.socios.show');
 
+        Route::post('/documentos', [DirectorioDocumentoAporteController::class, 'store']);
         Route::get('/documentos/{id}/descarga', [DirectorioDocumentoAporteController::class, 'descarga'])
             ->whereNumber('id');
 

@@ -2,6 +2,7 @@
 
 namespace App\Services\Finanzas;
 
+use App\Models\ComprobanteFinancieroPrivado;
 use Illuminate\Support\Facades\Storage;
 
 final class ComprobantePrivadoService
@@ -13,7 +14,14 @@ final class ComprobantePrivadoService
 
     public function existe(int $documentoId): bool
     {
-        return Storage::disk('local')->exists($this->rutaComprobante($documentoId));
+        if (Storage::disk('local')->exists($this->rutaComprobante($documentoId))) {
+            return true;
+        }
+
+        $registro = ComprobanteFinancieroPrivado::query()->find($documentoId);
+
+        return $registro !== null
+            && Storage::disk('local')->exists($registro->ruta_interna);
     }
 
     public function validarPresente(int $documentoId): void

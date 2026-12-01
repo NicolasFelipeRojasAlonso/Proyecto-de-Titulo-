@@ -13,6 +13,7 @@ use App\Models\PeriodoAporte;
 use App\Models\RegularizacionAporte;
 use App\Models\User;
 use App\Support\AportesOperativo;
+use App\Support\ComprobanteCargaOperativo;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -103,6 +104,8 @@ final class ConsultaPeriodoAporteService
                 'registrar_regularizacion' => Gate::forUser($consultante)->allows('registrarRegularizacion', $periodo),
                 'previsualizar_conciliacion' => Gate::forUser($consultante)->allows('previsualizarConciliacion', $periodo),
                 'confirmar_conciliacion' => Gate::forUser($consultante)->allows('confirmarConciliacion', $periodo),
+                'cargar_comprobante' => ComprobanteCargaOperativo::disponible()
+                    && Gate::forUser($consultante)->allows('view', $periodo),
             ],
             'respaldos_base' => $this->respaldosBaseDemo(),
             'respaldos_referencia' => $this->respaldosReferenciaDemo(),

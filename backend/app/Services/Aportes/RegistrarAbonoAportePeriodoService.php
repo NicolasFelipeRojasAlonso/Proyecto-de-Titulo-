@@ -8,6 +8,7 @@ use App\Enums\Finanzas\OrigenMovimientoFinanciero;
 use App\Enums\Finanzas\SentidoMovimientoFinanciero;
 use App\Enums\EstadoConciliacionAporte;
 use App\Enums\TipoAbonoAporte;
+use App\Enums\TipoComprobanteFinancieroM07;
 use App\Enums\TipoCotejoFinancieroAporte;
 use App\Exceptions\AporteConflictoException;
 use App\Models\AbonoAporte;
@@ -18,6 +19,7 @@ use App\Models\CotejoFinancieroAporte;
 use App\Models\MovimientoFinanciero;
 use App\Models\PeriodoAporte;
 use App\Models\User;
+use App\Services\Finanzas\ComprobanteFinancieroVinculoService;
 use App\Services\Finanzas\ComprobantePrivadoService;
 use App\Services\Finanzas\RegistrarIngresoPlanillaService;
 use App\Support\ConciliacionAporteMutacion;
@@ -30,6 +32,7 @@ class RegistrarAbonoAportePeriodoService
     public function __construct(
         private readonly RegistrarIngresoPlanillaService $ingresos,
         private readonly ComprobantePrivadoService $comprobantes,
+        private readonly ComprobanteFinancieroVinculoService $vinculoComprobante,
     ) {
     }
 
@@ -117,6 +120,12 @@ class RegistrarAbonoAportePeriodoService
 
             $documentoId = (int) $entrada['documento_id'];
             $this->comprobantes->validarPresente($documentoId);
+            $this->vinculoComprobante->validarParaOperacion(
+                $documentoId,
+                TipoComprobanteFinancieroM07::Abono,
+                $periodo,
+                $actor,
+            );
 
             $movimiento = $this->resolverMovimiento($actor, $entrada, $documentoId);
 
@@ -162,6 +171,8 @@ class RegistrarAbonoAportePeriodoService
                 'fecha_efectiva' => $movimiento->fecha_efectiva,
                 'actor_id' => $actor->id,
             ]);
+
+            $this->vinculoComprobante->marcarConsumido($documentoId, 'abono_aporte', (int) $abono->id);
 
             CotejoFinancieroAporte::query()->create([
                 'movimiento_financiero_id' => $movimiento->id,

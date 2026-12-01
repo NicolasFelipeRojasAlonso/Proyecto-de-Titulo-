@@ -25,6 +25,12 @@ return [
                 'regla_version' => 'PV-M07-01-SYNTH-1',
             ],
         ],
+        'carga_comprobantes_habilitada' => env('APORTES_CARGA_COMPROBANTES'),
+        'comprobantes_financieros' => [
+            'max_bytes' => 2 * 1024 * 1024,
+            'mimes' => ['application/pdf', 'image/jpeg', 'image/png'],
+            'extensiones' => ['pdf', 'jpg', 'jpeg', 'png'],
+        ],
         'perfiles' => [
             'PERALILLO_RRHH_SYNTH' => [
                 'version' => 1,

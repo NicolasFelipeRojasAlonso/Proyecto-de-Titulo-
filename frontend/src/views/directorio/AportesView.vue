@@ -601,6 +601,23 @@ async function descargarRespaldoHistorial() {
   }
 }
 
+const historialFinDescargaId = ref<number | null>(null)
+
+async function descargarComprobanteFinancieroHistorial(
+  doc: ConciliacionHistorialDetalle['respaldos_financieros'][number],
+) {
+  historialDescargaError.value = ''
+  historialFinDescargaId.value = doc.documento_id
+  try {
+    await descargarDocumentoAporte(doc.documento_id, doc.tipo)
+  } catch (err) {
+    historialDescargaError.value =
+      err instanceof ApiError ? err.message : 'No se pudo descargar el comprobante. Intente de nuevo.'
+  } finally {
+    historialFinDescargaId.value = null
+  }
+}
+
 function rotuloCambio(fila: ConciliacionHistorialFila): string {
   if (fila.version_anterior == null) return 'Versión inicial'
   return `Reemplaza v${fila.version_anterior}`
@@ -873,10 +890,32 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
               :disabled="historialDescargaCargando"
               @click="descargarRespaldoHistorial"
             >
-              {{ historialDescargaCargando ? 'Descargando…' : 'Descargar respaldo' }}
+              {{ historialDescargaCargando ? 'Descargando…' : 'Descargar respaldo nómina' }}
             </button>
             <span class="muted">{{ historialDetalle.respaldo_nomina.nombre }}</span>
           </div>
+          <ul
+            v-if="historialDetalle.respaldos_financieros?.length"
+            class="muted stack"
+            data-testid="aportes-historial-comprobantes"
+          >
+            <li v-for="doc in historialDetalle.respaldos_financieros" :key="`${doc.tipo}-${doc.documento_id}`">
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                data-testid="aportes-historial-descargar-comprobante"
+                :disabled="historialFinDescargaId === doc.documento_id"
+                @click="descargarComprobanteFinancieroHistorial(doc)"
+              >
+                {{
+                  historialFinDescargaId === doc.documento_id
+                    ? 'Descargando…'
+                    : `Descargar ${doc.tipo.replace('COMPROBANTE_', '').toLowerCase()}`
+                }}
+              </button>
+              <span class="muted">{{ doc.nombre }}</span>
+            </li>
+          </ul>
           <p v-if="historialDescargaError" class="note note--error">{{ historialDescargaError }}</p>
           <p v-if="historialDetalle.evaluacion_individual === 'pendiente'" class="note">
             Evaluación individual pendiente en esta versión (sin recálculo en consulta).

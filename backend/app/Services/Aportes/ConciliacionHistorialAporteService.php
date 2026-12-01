@@ -181,13 +181,56 @@ final class ConciliacionHistorialAporteService
     }
 
     /**
-     * Comprobantes privados (JSON) son evidencia interna de validación; sin adjunto descargable por ahora.
-     *
-     * @return list<never>
+     * @return list<array{documento_id: int, tipo: string, nombre: string, abono_id?: int, regularizacion_id?: int}>
      */
-    private function respaldosFinancieros(ConciliacionAporte $_c, ?User $_actor): array
+    private function respaldosFinancieros(ConciliacionAporte $c, ?User $actor): array
     {
-        return [];
+        if ($actor === null) {
+            return [];
+        }
+
+        $items = [];
+        foreach ($this->abonosEnSnapshot($c) as $abono) {
+            $docId = (int) ($abono['documento_id'] ?? 0);
+            if ($docId < 1) {
+                continue;
+            }
+            $tipo = ($abono['tipo'] ?? '') === TipoAbonoAporte::Reverso->value
+                ? TipoDocumentoAporteDescargable::COMPROBANTE_REVERSO
+                : TipoDocumentoAporteDescargable::COMPROBANTE_ABONO;
+            $descriptor = $this->documentoResolver->resolver($docId, $tipo);
+            if ($descriptor === null || ! $this->autorizarDescarga->puedeExponerEnlace($actor, $descriptor)) {
+                continue;
+            }
+            $items[] = [
+                'documento_id' => $docId,
+                'tipo' => $tipo,
+                'nombre' => $descriptor['nombre_descarga'],
+                'abono_id' => (int) $abono['id'],
+            ];
+        }
+
+        foreach ($this->regularizacionesEnSnapshot($c) as $reg) {
+            $docId = (int) ($reg['documento_id'] ?? 0);
+            if ($docId < 1) {
+                continue;
+            }
+            $tipo = ($reg['tipo'] ?? '') === TipoRegularizacionAporte::Reverso->value
+                ? TipoDocumentoAporteDescargable::COMPROBANTE_REVERSO
+                : TipoDocumentoAporteDescargable::COMPROBANTE_REGULARIZACION;
+            $descriptor = $this->documentoResolver->resolver($docId, $tipo);
+            if ($descriptor === null || ! $this->autorizarDescarga->puedeExponerEnlace($actor, $descriptor)) {
+                continue;
+            }
+            $items[] = [
+                'documento_id' => $docId,
+                'tipo' => $tipo,
+                'nombre' => $descriptor['nombre_descarga'],
+                'regularizacion_id' => (int) $reg['id'],
+            ];
+        }
+
+        return $items;
     }
 
     /**

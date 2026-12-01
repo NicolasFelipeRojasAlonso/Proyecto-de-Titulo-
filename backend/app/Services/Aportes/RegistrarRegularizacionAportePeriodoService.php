@@ -7,6 +7,7 @@ use App\Enums\Finanzas\EstadoImputacionMovimiento;
 use App\Enums\Finanzas\SentidoMovimientoFinanciero;
 use App\Enums\EstadoConciliacionAporte;
 use App\Enums\TipoCotejoFinancieroAporte;
+use App\Enums\TipoComprobanteFinancieroM07;
 use App\Enums\TipoRegularizacionAporte;
 use App\Exceptions\AporteConflictoException;
 use App\Models\AporteEvento;
@@ -19,6 +20,7 @@ use App\Models\MovimientoFinanciero;
 use App\Models\PeriodoAporte;
 use App\Models\RegularizacionAporte;
 use App\Models\User;
+use App\Services\Finanzas\ComprobanteFinancieroVinculoService;
 use App\Services\Finanzas\ComprobantePrivadoService;
 use App\Services\Finanzas\RegistrarIngresoRegularizacionSocioService;
 use App\Support\ConciliacionAporteMutacion;
@@ -31,6 +33,7 @@ class RegistrarRegularizacionAportePeriodoService
     public function __construct(
         private readonly RegistrarIngresoRegularizacionSocioService $ingresos,
         private readonly ComprobantePrivadoService $comprobantes,
+        private readonly ComprobanteFinancieroVinculoService $vinculoComprobante,
     ) {
     }
 
@@ -132,6 +135,12 @@ class RegistrarRegularizacionAportePeriodoService
 
             $documentoId = (int) $entrada['documento_id'];
             $this->comprobantes->validarPresente($documentoId);
+            $this->vinculoComprobante->validarParaOperacion(
+                $documentoId,
+                TipoComprobanteFinancieroM07::Regularizacion,
+                $periodo,
+                $actor,
+            );
 
             $movimiento = $this->resolverMovimiento($actor, $entrada, $documentoId);
 
@@ -179,6 +188,8 @@ class RegistrarRegularizacionAportePeriodoService
                 'motivo' => $motivo,
                 'actor_id' => $actor->id,
             ]);
+
+            $this->vinculoComprobante->marcarConsumido($documentoId, 'regularizacion_aporte', (int) $regularizacion->id);
 
             CotejoFinancieroAporte::query()->create([
                 'movimiento_financiero_id' => $movimiento->id,

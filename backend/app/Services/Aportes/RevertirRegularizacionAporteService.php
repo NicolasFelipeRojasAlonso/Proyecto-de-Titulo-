@@ -5,6 +5,7 @@ namespace App\Services\Aportes;
 use App\Enums\EstadoConciliacionAporte;
 use App\Enums\Finanzas\SentidoMovimientoFinanciero;
 use App\Enums\TipoCotejoFinancieroAporte;
+use App\Enums\TipoComprobanteFinancieroM07;
 use App\Enums\TipoRegularizacionAporte;
 use App\Exceptions\AporteConflictoException;
 use App\Models\AporteEvento;
@@ -14,6 +15,8 @@ use App\Models\CotejoFinancieroAporte;
 use App\Models\PeriodoAporte;
 use App\Models\RegularizacionAporte;
 use App\Models\User;
+use App\Services\Finanzas\ComprobanteFinancieroVinculoService;
+use App\Services\Finanzas\ComprobantePrivadoService;
 use App\Services\Finanzas\RegistrarContramovimientoAporteService;
 use App\Support\AporteReversoSolicitudHuella;
 use App\Support\ConciliacionAporteMutacion;
@@ -25,6 +28,8 @@ final class RevertirRegularizacionAporteService
 
     public function __construct(
         private readonly RegistrarContramovimientoAporteService $contramovimientos,
+        private readonly ComprobantePrivadoService $comprobantes,
+        private readonly ComprobanteFinancieroVinculoService $vinculoComprobante,
     ) {
     }
 
@@ -150,6 +155,14 @@ final class RevertirRegularizacionAporteService
                 );
             }
 
+            $this->comprobantes->validarPresente($documentoId);
+            $this->vinculoComprobante->validarParaOperacion(
+                $documentoId,
+                TipoComprobanteFinancieroM07::Reverso,
+                $periodo,
+                $actor,
+            );
+
             $contramovimiento = $this->contramovimientos->revertirIngreso(
                 $actor,
                 $ingresoOriginal,
@@ -176,6 +189,8 @@ final class RevertirRegularizacionAporteService
                 'motivo' => $motivoLimpio,
                 'actor_id' => $actor->id,
             ]);
+
+            $this->vinculoComprobante->marcarConsumido($documentoId, 'regularizacion_aporte_reverso', (int) $reverso->id);
 
             $nuevaVersion = $periodo->version_vigente + 1;
             $monto = (int) $original->monto_clp;

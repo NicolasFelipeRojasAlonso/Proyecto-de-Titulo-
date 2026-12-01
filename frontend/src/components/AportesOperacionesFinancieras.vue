@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, type Ref } from 'vue'
 import { ApiError } from '../api/client'
 import {
   claveIdempotenciaAbono,
@@ -14,9 +14,12 @@ import {
   registrarRegularizacionPeriodo,
   revertirAbonoPeriodo,
   revertirRegularizacionPeriodo,
+  MAX_COMPROBANTE_BYTES,
+  subirComprobanteFinanciero,
   type ConciliacionPrevisualizacion,
   type PeriodoAporteEstado,
   type SocioEvaluacionPeriodo,
+  type TipoComprobanteFinancieroCarga,
 } from '../api/aportes'
 import { clp } from '../utils/formato'
 
@@ -63,6 +66,99 @@ const reversoDocumentoId = ref(5600)
 const versionEsperada = computed(() => props.estado.periodo_version_vigente)
 const acciones = computed(() => props.estado.acciones)
 const respaldos = computed(() => props.estado.respaldos_referencia ?? [])
+const cargaComprobanteHabilitada = computed(() => !!acciones.value?.cargar_comprobante)
+
+const abonoArchivoNombre = ref('')
+const abonoCargandoComprobante = ref(false)
+const abonoErrorComprobante = ref('')
+
+const regArchivoNombre = ref('')
+const regCargandoComprobante = ref(false)
+const regErrorComprobante = ref('')
+
+const reversoArchivoNombre = ref('')
+const reversoCargandoComprobante = ref(false)
+const reversoErrorComprobante = ref('')
+
+function claveIdempotenciaCarga(mes: string, contexto: string): string {
+  return `carga-comp-${mes}-${contexto}-${crypto.randomUUID()}`
+}
+
+function extensionComprobantePermitida(nombre: string): boolean {
+  const ext = nombre.split('.').pop()?.toLowerCase() ?? ''
+  return ['pdf', 'jpg', 'jpeg', 'png'].includes(ext)
+}
+
+async function adjuntarComprobante(
+  event: Event,
+  tipo: TipoComprobanteFinancieroCarga,
+  destino: {
+    documentoId: Ref<number>
+    nombre: Ref<string>
+    error: Ref<string>
+    cargando: Ref<boolean>
+  },
+) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  destino.error.value = ''
+  if (!file) return
+  if (!extensionComprobantePermitida(file.name)) {
+    destino.error.value = 'Solo PDF, JPG o PNG.'
+    input.value = ''
+    return
+  }
+  if (file.size > MAX_COMPROBANTE_BYTES) {
+    destino.error.value = 'El archivo supera 2 MiB.'
+    input.value = ''
+    return
+  }
+  destino.nombre.value = file.name
+  destino.cargando.value = true
+  try {
+    const subido = await subirComprobanteFinanciero(
+      props.mes,
+      tipo,
+      file,
+      claveIdempotenciaCarga(props.mes, tipo),
+    )
+    destino.documentoId.value = subido.documento_id
+    destino.nombre.value = subido.nombre_original
+  } catch (err) {
+    destino.nombre.value = ''
+    destino.error.value = err instanceof ApiError ? err.message : 'No se pudo cargar el comprobante.'
+  } finally {
+    destino.cargando.value = false
+    input.value = ''
+  }
+}
+
+function adjuntarAbonoDesdeInput(event: Event) {
+  return adjuntarComprobante(event, 'COMPROBANTE_ABONO', {
+    documentoId: abonoDocumentoId,
+    nombre: abonoArchivoNombre,
+    error: abonoErrorComprobante,
+    cargando: abonoCargandoComprobante,
+  })
+}
+
+function adjuntarRegDesdeInput(event: Event) {
+  return adjuntarComprobante(event, 'COMPROBANTE_REGULARIZACION', {
+    documentoId: regDocumentoId,
+    nombre: regArchivoNombre,
+    error: regErrorComprobante,
+    cargando: regCargandoComprobante,
+  })
+}
+
+function adjuntarReversoDesdeInput(event: Event) {
+  return adjuntarComprobante(event, 'COMPROBANTE_REVERSO', {
+    documentoId: reversoDocumentoId,
+    nombre: reversoArchivoNombre,
+    error: reversoErrorComprobante,
+    cargando: reversoCargandoComprobante,
+  })
+}
 
 const puedePrevisualizarAhora = computed(
   () =>
@@ -352,7 +448,24 @@ async function ejecutarReverso() {
           <option value="vinculo">Vincular movimiento M09 existente</option>
         </select>
       </label>
-      <label class="field">
+      <template v-if="cargaComprobanteHabilitada">
+        <label class="field">
+          <span>Adjuntar comprobante</span>
+          <input
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+            data-testid="aportes-abono-adjuntar"
+            :disabled="abonoCargandoComprobante || procesando"
+            @change="adjuntarAbonoDesdeInput"
+          />
+        </label>
+        <p v-if="abonoCargandoComprobante" class="muted">Cargando comprobante…</p>
+        <p v-else-if="abonoArchivoNombre" class="note" role="status">
+          Comprobante: {{ abonoArchivoNombre }} (ref. #{{ abonoDocumentoId }})
+        </p>
+        <p v-if="abonoErrorComprobante" class="note note--error">{{ abonoErrorComprobante }}</p>
+      </template>
+      <label v-else class="field">
         <span>Respaldo (referencia documental)</span>
         <select v-model.number="abonoDocumentoId" data-testid="aportes-abono-documento">
           <option v-for="r in respaldos" :key="r.documento_id" :value="r.documento_id">
@@ -451,7 +564,24 @@ async function ejecutarReverso() {
               <option value="vinculo">Vincular movimiento existente</option>
             </select>
           </label>
-          <label class="field">
+          <template v-if="cargaComprobanteHabilitada">
+            <label class="field">
+              <span>Adjuntar comprobante</span>
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                data-testid="aportes-reg-adjuntar"
+                :disabled="regCargandoComprobante || procesando"
+                @change="adjuntarRegDesdeInput"
+              />
+            </label>
+            <p v-if="regCargandoComprobante" class="muted">Cargando comprobante…</p>
+            <p v-else-if="regArchivoNombre" class="note" role="status">
+              Comprobante: {{ regArchivoNombre }} (ref. #{{ regDocumentoId }})
+            </p>
+            <p v-if="regErrorComprobante" class="note note--error">{{ regErrorComprobante }}</p>
+          </template>
+          <label v-else class="field">
             <span>Respaldo</span>
             <select v-model.number="regDocumentoId" data-testid="aportes-reg-documento">
               <option v-for="r in respaldos" :key="r.documento_id" :value="r.documento_id">
@@ -544,7 +674,24 @@ async function ejecutarReverso() {
             <span>Causal</span>
             <input v-model="reversoMotivo" type="text" data-testid="aportes-reverso-motivo" />
           </label>
-          <label class="field">
+          <template v-if="cargaComprobanteHabilitada">
+            <label class="field">
+              <span>Adjuntar comprobante de reverso</span>
+              <input
+                type="file"
+                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                data-testid="aportes-reverso-adjuntar"
+                :disabled="reversoCargandoComprobante || procesando"
+                @change="adjuntarReversoDesdeInput"
+              />
+            </label>
+            <p v-if="reversoCargandoComprobante" class="muted">Cargando comprobante…</p>
+            <p v-else-if="reversoArchivoNombre" class="note" role="status">
+              Comprobante: {{ reversoArchivoNombre }} (ref. #{{ reversoDocumentoId }})
+            </p>
+            <p v-if="reversoErrorComprobante" class="note note--error">{{ reversoErrorComprobante }}</p>
+          </template>
+          <label v-else class="field">
             <span>Respaldo</span>
             <select v-model.number="reversoDocumentoId" data-testid="aportes-reverso-documento">
               <option v-for="r in respaldos" :key="r.documento_id" :value="r.documento_id">

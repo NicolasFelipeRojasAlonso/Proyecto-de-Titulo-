@@ -2,9 +2,12 @@
 
 namespace App\Services\Aportes;
 
+use App\Models\ComprobanteFinancieroPrivado;
 use App\Models\ImportacionDescuento;
+use App\Models\PeriodoAporte;
 use App\Models\User;
 use App\Policies\ImportacionDescuentoPolicy;
+use App\Policies\PeriodoAportePolicy;
 use App\Support\AportesOperativo;
 
 final class AutorizarDescargaDocumentoAporteService
@@ -17,17 +20,38 @@ final class AutorizarDescargaDocumentoAporteService
 
         // PENDIENTE_M11: permiso atómico aportes.documento.descargar por tipo.
 
-        if (($descriptor['tipo'] ?? '') !== TipoDocumentoAporteDescargable::NOMINA_XLSX) {
+        $tipo = (string) ($descriptor['tipo'] ?? '');
+
+        if ($tipo === TipoDocumentoAporteDescargable::NOMINA_XLSX) {
+            /** @var ImportacionDescuento|null $importacion */
+            $importacion = $descriptor['importacion'] ?? null;
+            if (! $importacion instanceof ImportacionDescuento) {
+                return false;
+            }
+
+            return (new ImportacionDescuentoPolicy)->view($user, $importacion);
+        }
+
+        if (! TipoDocumentoAporteDescargable::esComprobanteFinanciero($tipo)) {
             return false;
         }
 
-        /** @var ImportacionDescuento|null $importacion */
-        $importacion = $descriptor['importacion'] ?? null;
-        if (! $importacion instanceof ImportacionDescuento) {
+        /** @var ComprobanteFinancieroPrivado|null $comprobante */
+        $comprobante = $descriptor['comprobante'] ?? null;
+        if (! $comprobante instanceof ComprobanteFinancieroPrivado) {
             return false;
         }
 
-        return (new ImportacionDescuentoPolicy)->view($user, $importacion);
+        if (! $comprobante->consumido_at) {
+            return false;
+        }
+
+        $periodo = PeriodoAporte::query()->find($descriptor['periodo_aporte_id'] ?? $comprobante->periodo_aporte_id);
+        if (! $periodo) {
+            return false;
+        }
+
+        return (new PeriodoAportePolicy)->view($user, $periodo);
     }
 
     /**

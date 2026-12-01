@@ -8,6 +8,17 @@ import { chromium } from 'playwright'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const meta = JSON.parse(readFileSync(join(here, '../../backend/database/.e2e_operaciones_meta.json'), 'utf8'))
+const pdfComprobante = join(here, '../test-fixtures/comprobante-e2e.pdf')
+
+async function adjuntarSiVisible(page, testId) {
+  const input = page.getByTestId(testId)
+  if ((await input.count()) === 0) return
+  await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/directorio/documentos') && r.request().method() === 'POST'),
+    input.setInputFiles(pdfComprobante),
+  ])
+  await page.getByText('Comprobante:').last().waitFor({ timeout: 15_000 })
+}
 
 async function login(page) {
   await page.goto('http://127.0.0.1:5173/login?perfil=directorio&redirect=/directorio/aportes')
@@ -86,6 +97,7 @@ async function abrirBrechasParaRegularizar(page, run) {
 async function regularizarDesdeEvaluacion(page, run, monto, referencia) {
   await abrirBrechasParaRegularizar(page, run)
   await page.getByTestId('aportes-regularizacion-formulario').waitFor({ state: 'visible', timeout: 15_000 })
+  await adjuntarSiVisible(page, 'aportes-reg-adjuntar')
   await page.getByTestId('aportes-reg-monto').fill(String(monto))
   await page.getByTestId('aportes-reg-referencia').fill(referencia)
   const [regResp] = await Promise.all([
@@ -103,6 +115,7 @@ try {
   await abrirPeriodo(page, meta.periodo)
 
   await page.getByTestId('aportes-abono-panel').waitFor({ timeout: 15_000 })
+  await adjuntarSiVisible(page, 'aportes-abono-adjuntar')
   await page.getByTestId('aportes-abono-monto').fill('75000')
   const [abonoResp] = await Promise.all([
     page.waitForResponse((r) => r.url().includes('/abonos') && r.request().method() === 'POST'),
@@ -126,6 +139,7 @@ try {
   const regS02 = page.getByTestId('aportes-movimientos-panel').locator('li', { hasText: '15.678.901-1' })
   await regS02.getByTestId('aportes-revertir-regularizacion').click()
   await page.getByTestId('aportes-reverso-motivo').fill('Reverso S-02 E2E')
+  await adjuntarSiVisible(page, 'aportes-reverso-adjuntar')
   await Promise.all([
     page.waitForResponse((r) => r.url().includes('/revertir') && r.request().method() === 'POST'),
     page.getByTestId('aportes-reverso-confirmar').click(),
