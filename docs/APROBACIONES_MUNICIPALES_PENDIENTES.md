@@ -12,3 +12,7 @@ No bloquean el piloto local con matriz sintética.
 | M05 BEN-04 · calendario devengo/pago | Pendiente | 1.ª quincena de abril referenciada en especificación; sin fijar ventana de postulación en código |
 | M05 BEN-06 · vigencia histórica M03 al evento | Pendiente | Consulta a `carga_familiar_vigencias` / resoluciones; E2E con `M03_SYNTH` no sustituye fuentes municipales |
 | M05 BEN-04/BEN-06 · unidad productiva de otorgamiento | Pendiente | `PERIODO_ESCOLAR` vs `EVENTO` en política M14 productiva; duplicados según unidad acordada |
+| M05 BEN-08 · clasificación clínica productiva | Pendiente | Piloto conserva `clasificacion_operativa` sintética; evidencia clínica solo en almacenamiento privado |
+| M05 BEN-09 · fuentes de informe (Bomberos/DIDECO/etc.) | Pendiente | Lista `fuentes_informe_admitidas` en M14 sintética; homologación municipal de certificados |
+| M05 BEN-07 · destinatario de pago y visación PV-03 | Pendiente | Contrato M09 con destinatario privado piloto (`m09_entrega_destinatario_privado`); pago a tercero productivo y roles Administrador/Secretario |
+| M05 BEN-07 · consulta M02 productiva | Pendiente | `M05ConsultaAfiliacionM02Service` usa fechas de ficha demo; evidencia certificada M02 fuera del sintético |

@@ -4,15 +4,20 @@ namespace App\Services\M09;
 
 use App\Models\BeneficioSolicitud;
 use App\Models\M09EntregaBeneficio;
+use App\Models\M09EntregaDestinatarioPrivado;
 
 /**
  * Entrega financiera durable pendiente de confirmación M09 (traspaso no acreditado en esta entrega).
  */
 final class RegistrarEntregaBeneficioPendienteService
 {
+    /**
+     * @param  array<string, mixed>|null  $destinatarioPrivado  Datos del beneficiario de pago (no van a cartola ni listados).
+     */
     public function registrarSiAusente(
         BeneficioSolicitud $solicitud,
         string $idempotencyKey,
+        ?array $destinatarioPrivado = null,
     ): M09EntregaBeneficio {
         $existente = M09EntregaBeneficio::query()
             ->where('beneficio_solicitud_id', $solicitud->id)
@@ -21,7 +26,7 @@ final class RegistrarEntregaBeneficioPendienteService
             return $existente;
         }
 
-        return M09EntregaBeneficio::query()->create([
+        $entrega = M09EntregaBeneficio::query()->create([
             'beneficio_solicitud_id' => $solicitud->id,
             'socio_id' => $solicitud->socio_id,
             'origen_modulo' => 'M05',
@@ -34,8 +39,18 @@ final class RegistrarEntregaBeneficioPendienteService
                 'regla_version_id' => $solicitud->regla_version_id,
                 'base_version_id' => $solicitud->base_version_id,
                 'destinatario_socio_id' => $solicitud->socio_id,
+                'destinatario_pago_registrado_privado' => $destinatarioPrivado !== null,
             ],
             'creada_at' => now('UTC'),
         ]);
+
+        if ($destinatarioPrivado !== null && $destinatarioPrivado !== []) {
+            M09EntregaDestinatarioPrivado::query()->create([
+                'entrega_id' => $entrega->id,
+                'datos_cifrados' => encrypt($destinatarioPrivado),
+            ]);
+        }
+
+        return $entrega;
     }
 }

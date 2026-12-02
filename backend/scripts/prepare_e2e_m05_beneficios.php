@@ -280,6 +280,93 @@ Illuminate\Support\Facades\DB::table('configuracion_programaciones')->insert([
     'creada_at' => now(),
 ]);
 
+$e2eBeneficios = [
+    ['BASE_ENFERMEDAD_CATASTROFICA', 'ENFERMEDAD_CATASTROFICA', '100.0000', [
+        'requisitos_documento' => ['certificado_especialista', 'informe_especialista'],
+        'requisitos_documento_uno_de' => true,
+        'requiere_carga' => false,
+        'clasificacion_operativa_defecto' => 'CATASTROFICA_POR_VALIDAR',
+    ]],
+    ['BASE_CATASTROFE_SINIESTRO', 'CATASTROFE_SINIESTRO', '50.0000', [
+        'fuentes_informe_admitidas' => ['FIBE', 'BOMBEROS', 'DIDECO'],
+        'requisitos_documento' => ['certificado_fibe', 'informe_tecnico_institucion'],
+        'requisitos_documento_uno_de' => true,
+        'requiere_carga' => false,
+    ]],
+    ['BASE_FALLECIMIENTO_AFILIADO', 'FALLECIMIENTO_AFILIADO', '50.0000', [
+        'requisitos_documento' => ['certificado_defuncion_afiliado'],
+        'requiere_carga' => false,
+        'elegibilidad' => ['fecha_referencia_m02' => '2026-06-01'],
+    ]],
+];
+foreach ($e2eBeneficios as [$baseCodigo, $benCodigo, $tasa, $extra]) {
+    $bId = Illuminate\Support\Facades\DB::table('reglas_configuracion')->insertGetId([
+        'codigo' => $baseCodigo,
+        'clase' => 'BASE',
+        'esquema_codigo' => 'BASE_GRADO',
+        'revision_agenda' => 0,
+        'creado_at' => now('UTC'),
+    ]);
+    $vB = Illuminate\Support\Facades\DB::table('configuracion_versiones')->insertGetId([
+        'regla_id' => $bId,
+        'numero' => 1,
+        'estado' => 'PUBLICADA',
+        'revision' => 1,
+        'datos' => json_encode([
+            'concepto' => "Base {$benCodigo} E2E",
+            'base_clp' => 400_000,
+            'moneda' => 'CLP',
+            'periodo_inicio' => '2026-01-01',
+            'periodo_fin_exclusivo' => '2027-01-01',
+            'fuente_ref' => 'E2E',
+        ], JSON_THROW_ON_ERROR),
+        'publicado_at' => now(),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    Illuminate\Support\Facades\DB::table('configuracion_programaciones')->insert([
+        'regla_id' => $bId,
+        'version_id' => $vB,
+        'fecha_desde' => '2026-01-01',
+        'tipo' => 'ACTIVAR',
+        'creada_at' => now(),
+    ]);
+    $benId = Illuminate\Support\Facades\DB::table('reglas_configuracion')->insertGetId([
+        'codigo' => $benCodigo,
+        'clase' => 'BENEFICIO',
+        'esquema_codigo' => 'BENEFICIO_NACIMIENTO',
+        'revision_agenda' => 0,
+        'creado_at' => now('UTC'),
+    ]);
+    $vBen = Illuminate\Support\Facades\DB::table('configuracion_versiones')->insertGetId([
+        'regla_id' => $benId,
+        'numero' => 1,
+        'estado' => 'PUBLICADA',
+        'revision' => 1,
+        'datos' => json_encode(array_merge([
+            'modalidad' => 'INDIVIDUAL',
+            'etiqueta' => $benCodigo,
+            'calculo' => [
+                'metodo' => 'PORCENTAJE_BASE',
+                'tasa_pct' => $tasa,
+                'base_codigo' => $baseCodigo,
+                'redondeo_codigo' => 'HALF_UP',
+            ],
+            'otorgamiento_unidad' => 'EVENTO',
+        ], $extra), JSON_THROW_ON_ERROR),
+        'publicado_at' => now(),
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+    Illuminate\Support\Facades\DB::table('configuracion_programaciones')->insert([
+        'regla_id' => $benId,
+        'version_id' => $vBen,
+        'fecha_desde' => '2026-01-01',
+        'tipo' => 'ACTIVAR',
+        'creada_at' => now(),
+    ]);
+}
+
 copy($snapshot, $target);
 
 $metaPath = $root.'/database/.e2e_m05_beneficios_meta.json';

@@ -118,6 +118,11 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/solicitudes/{id}/resolver', [DirectorioBeneficiosController::class, 'resolver'])->whereNumber('id');
             Route::get('/solicitudes/{id}/documentos/{documento}/descarga', [DirectorioBeneficiosController::class, 'descargarDocumento'])
                 ->whereNumber(['id', 'documento']);
+            Route::patch('/solicitudes/{id}/destinatario-pago', [DirectorioBeneficiosController::class, 'patchDestinatarioPago'])->whereNumber('id');
+            Route::post('/registros-administrativos', [DirectorioBeneficiosController::class, 'storeRegistroAdministrativo']);
+            Route::patch('/registros-administrativos/{id}', [DirectorioBeneficiosController::class, 'patchRegistroAdministrativo'])->whereNumber('id');
+            Route::post('/registros-administrativos/{id}/documentos', [DirectorioBeneficiosController::class, 'storeRegistroAdministrativoDocumento'])->whereNumber('id');
+            Route::post('/registros-administrativos/{id}/enviar', [DirectorioBeneficiosController::class, 'enviarRegistroAdministrativo'])->whereNumber('id');
             Route::post('/vacaciones/actos', [DirectorioBeneficiosController::class, 'confirmarVacacionesActo']);
         });
 
