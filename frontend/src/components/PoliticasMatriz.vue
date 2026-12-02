@@ -10,7 +10,7 @@ import {
   type PoliticaPrevisualizacion,
   type PoliticaResumen,
 } from '../api/seguridad'
-import { usuario } from '../composables/useSession'
+import { refrescarCapacidadesSesion, usuario } from '../composables/useSession'
 
 const props = defineProps<{ versionControl: number }>()
 const emit = defineEmits<{ (e: 'version', v: number): void; (e: 'conflicto', msg: string): void }>()
@@ -64,6 +64,7 @@ async function crearBorrador() {
       clave('pol-borrador'),
     )
     await recargar()
+    await refrescarCapacidadesSesion()
   } catch (err) {
     if (esConflicto409(err)) emit('conflicto', err.message)
     else throw err
@@ -98,6 +99,7 @@ async function confirmarPublicar() {
     )
     modalPublicar.value = false
     await recargar()
+    await refrescarCapacidadesSesion()
   } catch (err) {
     if (esConflicto409(err)) emit('conflicto', err.message)
     else throw err

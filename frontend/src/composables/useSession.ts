@@ -38,6 +38,13 @@ export async function cambiarRol() {
   await salir()
 }
 
+/** Recarga capacidades M11 desde GET /auth/me sin cerrar sesión (contrato login intacto). */
+export async function refrescarCapacidadesSesion(): Promise<void> {
+  if (!getToken()) return
+  const user = await meApi()
+  aplicarUsuario(user)
+}
+
 export async function restaurarSesion(): Promise<boolean> {
   if (!getToken()) return false
   restaurandoSesion.value = true
@@ -55,5 +62,16 @@ export async function restaurarSesion(): Promise<boolean> {
 }
 
 export function useSession() {
-  return { autenticado, rol, usuario, usuarioDemo, ingresar, salir, cambiarRol, restaurarSesion, restaurandoSesion }
+  return {
+    autenticado,
+    rol,
+    usuario,
+    usuarioDemo,
+    ingresar,
+    salir,
+    cambiarRol,
+    restaurarSesion,
+    refrescarCapacidadesSesion,
+    restaurandoSesion,
+  }
 }

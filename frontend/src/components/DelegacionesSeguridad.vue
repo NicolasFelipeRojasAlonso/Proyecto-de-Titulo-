@@ -11,7 +11,7 @@ import {
   type CupoDirectivo,
   type DelegacionFila,
 } from '../api/seguridad'
-import { usuario } from '../composables/useSession'
+import { refrescarCapacidadesSesion, usuario } from '../composables/useSession'
 
 const props = defineProps<{ versionControl: number }>()
 const emit = defineEmits<{ (e: 'version', v: number): void; (e: 'conflicto', msg: string): void }>()
@@ -129,6 +129,7 @@ async function confirmar() {
     }
     cerrar()
     await recargar()
+    await refrescarCapacidadesSesion()
   } catch (err) {
     if (esConflicto409(err)) emit('conflicto', `${err.message} (${err.code ?? '409'})`)
   } finally {

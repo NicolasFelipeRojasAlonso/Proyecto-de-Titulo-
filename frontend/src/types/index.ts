@@ -109,6 +109,8 @@ export interface NavItem {
   to: string
   icon: string
   exact?: boolean
+  /** Si se define, el ítem solo se muestra con alguno de estos permisos M11 efectivos. */
+  permisosM11?: string[]
 }
 
 export interface NavGroup {

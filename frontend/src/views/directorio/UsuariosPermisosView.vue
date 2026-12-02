@@ -6,7 +6,6 @@ import EmptyState from '../../components/EmptyState.vue'
 import DelegacionesSeguridad from '../../components/DelegacionesSeguridad.vue'
 import PoliticasMatriz from '../../components/PoliticasMatriz.vue'
 import FichaUsuarioSeguridad from '../../components/FichaUsuarioSeguridad.vue'
-import { meApi } from '../../api/auth'
 import {
   EVIDENCIA_DEMO_ID,
   asignarCupo,
@@ -20,7 +19,7 @@ import {
   EVIDENCIA_PRESIDENCIA_ID,
   type CupoDirectivo,
 } from '../../api/seguridad'
-import { usuario } from '../../composables/useSession'
+import { refrescarCapacidadesSesion, usuario } from '../../composables/useSession'
 import type { Tono } from '../../types'
 
 const cupos = ref<CupoDirectivo[]>([])
@@ -81,8 +80,7 @@ async function recargar() {
 
 onMounted(async () => {
   try {
-  const u = await meApi()
-    usuario.value = u
+    await refrescarCapacidadesSesion()
   } catch {
     /* sesión ya cargada en layout */
   }
@@ -256,11 +254,10 @@ async function confirmarAccion() {
         claveIdempotencia('transferir'),
       )
       versionControl.value = Number(res.data.version_control ?? v)
-      const u = await meApi()
-      usuario.value = u
     }
     cerrarModal()
     await recargar()
+    await refrescarCapacidadesSesion()
   } catch (err) {
     if (!(await manejarConflicto(err))) {
       error.value = err instanceof Error ? err.message : 'No se pudo completar la acción.'

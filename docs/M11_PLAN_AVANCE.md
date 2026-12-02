@@ -1,29 +1,39 @@
 # M11 · Plan de avance (rama `feature/roles-permisos`)
 
-Datos sintéticos en local/testing. Aprobaciones municipales en PV: pendiente de registro separado.
+Base: `efa444582e3a31ea9d66f413a8eb2a3b267f2d9d`. Datos sintéticos en local/testing. Aprobaciones municipales: [`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md).
 
-## Verificación registrada
+## Verificación CU (M11)
 
 | CU | Commit | PHPUnit | Build | Playwright | Notas |
-|----|--------|---------|---------|------------|-------|
-| CU-06 Delegaciones | `24137023bd9b13047a72dfe72f3dd394ff162fa5` | 182 passed | OK | `E2E_M11_DELEGACIONES_OK` | SEC-04–06 verificados |
-| CU-07 Matrices | `0ccf503` | 189 passed | `vue-tsc` + `vite build` OK | `E2E_M11_POLITICA_OK` | ACC-09, SEC-08, rollback auditoría |
-| CU-01 Ficha/historial | `60f3bf7d76980c3f2c66fde3fd2355ef90ed888f` | 189 passed | OK | `E2E_M11_FICHA_OK` | Ficha + historial; 403 sin `seguridad.historial.consultar` |
+|----|--------|---------|-------|------------|-------|
+| CU-06 Delegaciones | `2413702` | 182 | OK | `E2E_M11_DELEGACIONES_OK` | SEC-04–06 |
+| CU-07 Matrices | `0ccf503` | 189 | OK | `E2E_M11_POLITICA_OK` | ACC-09, SEC-08 |
+| CU-01 Ficha/historial | `efa4445` | 189 | OK | `E2E_M11_FICHA_OK` | Permisos independientes |
 
-### Salida PHPUnit (cierre entrega 2)
+## Integraciones plan maestro
+
+| Entrega | Commit | PHPUnit (cierre) | Build | Playwright / notas |
+|---------|--------|------------------|-------|---------------------|
+| M01 ↔ M11 Sesión | *(commit 1)* | 197 passed | OK | `refrescarCapacidadesSesion`, nav por M11, test suspensión + cartola |
+| M11 → M12 Bitácora | *(commit 2)* | 197 passed | — | `m12_bitacora_eventos`, unicidad operación, rollback |
+| M11 → M07 Piloto | *(commit 3)* | 197 passed | OK | `APORTES_PILOTO_PERMISOS_M11`, regresión `E2E_APORTES_HISTORIAL_DESCARGA_OK` |
+
+### Última salida PHPUnit
 
 ```
-Tests:    189 passed (1170 assertions)
-Duration: 11.14s
+Tests:    197 passed (1195 assertions)
+Duration: ~10s
 ```
 
-### Salida build (cierre entrega 2)
+### Comandos de verificación
 
+```bash
+cd backend && php artisan test
+cd frontend && npm run build
+cd frontend && node scripts/e2e-aportes-historial-descarga.mjs  # tras prepare historial
 ```
-vite v8.3.5 built in 950ms
-```
 
-## Pendiente (plan maestro)
+## Pendiente siguiente (independiente del bloque anterior)
 
-- Integraciones permisos M11 en M01/M12.
-- Piloto permisos M11 en M07.
+- Vista/consulta bitácora M12 para operadores autorizados (solo lectura).
+- Endurecer piloto M07 en producción tras aprobación municipal (`APORTES_PILOTO_PERMISOS_M11`).

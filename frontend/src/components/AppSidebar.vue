@@ -6,14 +6,28 @@ import NavIcon from './NavIcon.vue'
 import { menuDirectorioGrupos, menuSocioGrupos } from '../mocks/navegacion'
 import { notificaciones } from '../mocks/notificaciones'
 import { useSession } from '../composables/useSession'
-import type { NavItem } from '../types'
+import { useCapacidadesM11 } from '../composables/useCapacidadesM11'
+import type { NavGroup, NavItem } from '../types'
 
 defineProps<{ compacto: boolean }>()
 const emit = defineEmits<{ navegar: [] }>()
 
 const route = useRoute()
 const { rol } = useSession()
-const grupos = computed(() => (rol.value === 'socio' ? menuSocioGrupos : menuDirectorioGrupos))
+const { tieneAlgunPermiso } = useCapacidadesM11()
+
+function filtrarGrupos(origen: NavGroup[]): NavGroup[] {
+  return origen
+    .map((g) => ({
+      ...g,
+      items: g.items.filter((item) => tieneAlgunPermiso(item.permisosM11)),
+    }))
+    .filter((g) => g.items.length > 0)
+}
+
+const grupos = computed(() =>
+  rol.value === 'socio' ? menuSocioGrupos : filtrarGrupos(menuDirectorioGrupos),
+)
 const sinLeer = computed(() => notificaciones.filter((item) => !item.leida).length)
 
 function activo(item: NavItem) {
