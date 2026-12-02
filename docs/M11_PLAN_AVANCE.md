@@ -20,12 +20,13 @@ Base: `efa444582e3a31ea9d66f413a8eb2a3b267f2d9d`. Datos sintéticos en local/tes
 | M07 piloto verificado (E2E) | `09b6bc2` | (véase cierre) | OK | `E2E_M07_PILOTO_PERMISOS_OK`; legado: `E2E_APORTES_HISTORIAL_DESCARGA_OK` sin piloto |
 | M12 consulta bitácora (lectura) | `dadd8f4` | (véase cierre) | OK | `E2E_M12_AUDITORIA_OK`, API `directorio/auditoria/eventos` |
 | M07 → M12 Bitácora | `5416cc7` | 205 passed | OK | `E2E_M07_M12_AUDITORIA_ABONO_OK`, piloto `E2E_M07_PILOTO_PERMISOS_OK` |
+| M04/M09 → M12 (pago reembolso) | `3873eeb` | 208 passed | — | `M12M04M09BitacoraIntegracionTest`, correlación única operación |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    205 passed (1216 assertions)
-Duration: ~12s
+Tests:    208 passed (1229 assertions)
+Duration: ~16s
 ```
 
 ### Playwright (entregas 2026-12-01)
@@ -62,8 +63,8 @@ cd frontend && M11_E2E_SKIP_PREPARE=1 node scripts/e2e-m07-m12-auditoria-abono.m
 
 | Módulo | Estado | Notas |
 |--------|--------|-------|
-| M04 cupo salud | entregado (pago reembolso) | `CUPO_CONSUMIDO` · commit local tras `5416cc7` |
-| M09 finanzas / pago | entregado (pago reembolso) | `PAGO_ACREDITADO` misma operación / correlación que M04 |
+| M04 cupo salud | `3873eeb` | `CUPO_CONSUMIDO` al registrar pago de reembolso |
+| M09 finanzas / pago | `3873eeb` | `PAGO_ACREDITADO` secuencia 1, misma `operacion_id` que M04 |
 | M10 cartola | pendiente | consulta propia; eventos de exportación/descarga según M12 p.5 |
 
 ## Pendiente siguiente (independiente del bloque anterior)
