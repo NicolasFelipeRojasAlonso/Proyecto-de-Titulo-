@@ -391,6 +391,8 @@ final class M06LiquidacionBonosService
 
                 $liquidacion->estado = 'CONFIRMADA';
                 $liquidacion->revision_confirmada_id = $revision->id;
+                $liquidacion->evidencia_acuerdo_id = $evidenciaActaId;
+                $liquidacion->importe_acreditado_clp = 0;
                 $liquidacion->version = (int) $liquidacion->version + 1;
                 $liquidacion->save();
 

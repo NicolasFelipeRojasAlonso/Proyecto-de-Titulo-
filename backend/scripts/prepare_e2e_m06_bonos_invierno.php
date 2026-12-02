@@ -31,8 +31,7 @@ Tests\Support\M11EscenarioSynth::matrizSeguridadAdmin($politicaId);
 Tests\Support\M11EscenarioSynth::ocuparCupo(1, 'directorio@peralillo.demo', 'ADMIN_COMITE');
 Tests\Support\M11EscenarioSynth::evidenciaActoPolitica(100);
 
-App\Models\Socio::query()->whereHas('user', fn ($q) => $q->where('email', 'elena.vargas@ejemplo.cl'))->update(['fecha_ingreso' => '2025-01-01']);
-App\Models\Socio::query()->whereHas('user', fn ($q) => $q->where('email', 'nuevo.socio@ejemplo.cl'))->update(['fecha_ingreso' => '2026-05-01']);
+Tests\Support\M06InviernoEscenario::padronDosIncluidosUnExcluido();
 
 Tests\Support\ComprobantePrivadoFactory::guardar(9600);
 

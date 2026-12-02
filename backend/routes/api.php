@@ -107,6 +107,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/liquidaciones/{id}/validar', [DirectorioBonosMasivosController::class, 'validar'])->whereNumber('id');
             Route::get('/liquidaciones/{id}/partidas', [DirectorioBonosMasivosController::class, 'partidas'])->whereNumber('id');
             Route::post('/liquidaciones/{id}/confirmar', [DirectorioBonosMasivosController::class, 'confirmar'])->whereNumber('id');
+            Route::get('/liquidaciones/{id}/avance', [DirectorioBonosMasivosController::class, 'avance'])->whereNumber('id');
+            Route::post('/liquidaciones/{id}/procesar', [DirectorioBonosMasivosController::class, 'procesar'])->whereNumber('id');
         });
 
         Route::prefix('finanzas')->group(function () {

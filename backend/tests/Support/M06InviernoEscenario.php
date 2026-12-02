@@ -2,8 +2,11 @@
 
 namespace Tests\Support;
 
+use App\Enums\RolUsuario;
+use App\Models\Socio;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -73,6 +76,34 @@ final class M06InviernoEscenario
             'motivo' => 'Regla Invierno M06',
             'evidencia_id' => 100,
         ], ['Idempotency-Key' => 'm06-inv-pub'])->assertCreated();
+    }
+
+    public static function padronDosIncluidosUnExcluido(): void
+    {
+        Socio::query()->whereHas('user', fn ($q) => $q->where('email', 'elena.vargas@ejemplo.cl'))->update([
+            'fecha_ingreso' => '2025-01-01',
+        ]);
+        Socio::query()->whereHas('user', fn ($q) => $q->where('email', 'nuevo.socio@ejemplo.cl'))->update([
+            'fecha_ingreso' => '2026-05-01',
+        ]);
+
+        $user = User::query()->firstOrCreate(
+            ['email' => 'andres.masivo@ejemplo.cl'],
+            [
+                'name' => 'Andrés Vega',
+                'password' => Hash::make('socio123'),
+                'rol' => RolUsuario::Socio,
+            ],
+        );
+        Socio::query()->updateOrCreate(
+            ['user_id' => $user->id],
+            [
+                'run' => '18.765.432-1',
+                'fecha_ingreso' => '2025-02-01',
+                'unidad' => 'Salud',
+                'prevision' => 'fonasa',
+            ],
+        );
     }
 
     public static function publicarNuevaBaseInvierno(TestCase $t, User $admin, int $baseClp): void

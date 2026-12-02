@@ -12,6 +12,7 @@ class M09OrdenPago extends Model
     protected $fillable = [
         'entrega_beneficio_id',
         'beneficio_solicitud_id',
+        'liquidacion_partida_id',
         'socio_id',
         'folio_origen',
         'concepto',

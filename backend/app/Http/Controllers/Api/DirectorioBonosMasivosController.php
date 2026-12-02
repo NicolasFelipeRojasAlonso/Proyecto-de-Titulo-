@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\M11ConflictoException;
 use App\Http\Controllers\Controller;
+use App\Services\M06\M06LiquidacionAvanceService;
 use App\Services\M06\M06LiquidacionBonosService;
+use App\Services\M06\M06LiquidacionDespachoService;
 use Illuminate\Http\Request;
 
 class DirectorioBonosMasivosController extends Controller
@@ -111,6 +113,26 @@ class DirectorioBonosMasivosController extends Controller
                 (int) $data['evidencia_acuerdo_id'],
                 trim($clave),
             );
+        } catch (M11ConflictoException $e) {
+            return response()->json(['message' => $e->getMessage(), 'code' => $e->codigo], 409);
+        }
+
+        return response()->json($res['body'], $res['status']);
+    }
+
+    public function avance(Request $request, int $id, M06LiquidacionAvanceService $avance)
+    {
+        return response()->json($avance->avance($request->user(), $id));
+    }
+
+    public function procesar(Request $request, int $id, M06LiquidacionDespachoService $despacho)
+    {
+        $clave = $request->header('Idempotency-Key');
+        if (! is_string($clave) || trim($clave) === '') {
+            return response()->json(['message' => 'Idempotency-Key es obligatoria.'], 422);
+        }
+        try {
+            $res = $despacho->procesar($request->user(), $id, trim($clave));
         } catch (M11ConflictoException $e) {
             return response()->json(['message' => $e->getMessage(), 'code' => $e->codigo], 409);
         }

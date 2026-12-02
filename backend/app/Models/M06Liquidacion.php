@@ -21,6 +21,8 @@ class M06Liquidacion extends Model
         'origen_candidatos',
         'revision_activa_id',
         'revision_confirmada_id',
+        'evidencia_acuerdo_id',
+        'importe_acreditado_clp',
         'creado_por',
         'candidatos_generados_at',
     ];

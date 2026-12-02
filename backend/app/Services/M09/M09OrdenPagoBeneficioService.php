@@ -15,6 +15,8 @@ use App\Models\CuentaCaja;
 use App\Models\MovimientoFinanciero;
 use App\Models\ComprobanteFinancieroPrivado;
 use App\Services\Finanzas\ComprobantePrivadoService;
+use App\Models\M06LiquidacionPartida;
+use App\Services\M06\M06LiquidacionAvanceService;
 use App\Support\ReferenciaBancariaNormalizador;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -36,6 +38,7 @@ final class M09OrdenPagoBeneficioService
         private readonly M09FinanzasAccesoM11 $acceso,
         private readonly M09FinanzasAuditoriaRegistro $auditoria,
         private readonly ComprobantePrivadoService $comprobantes,
+        private readonly M06LiquidacionAvanceService $m06Avance,
     ) {}
 
     /**
@@ -110,6 +113,10 @@ final class M09OrdenPagoBeneficioService
             throw new M11ConflictoException('ESTADO_INVALIDO', 'La entrega no está pendiente de recepción.');
         }
 
+        if ($entrega->origen_modulo === 'M06' || $entrega->liquidacion_partida_id !== null) {
+            return $this->recibirEntregaM06($actor, $entrega, $clave, $entregaId);
+        }
+
         $solicitud = BeneficioSolicitud::query()->find($entrega->beneficio_solicitud_id);
         if ($solicitud === null || $solicitud->estado !== 'APROBADA') {
             throw new HttpException(422, 'Solicitud de beneficio no aprobada.');
@@ -120,6 +127,7 @@ final class M09OrdenPagoBeneficioService
                 $orden = M09OrdenPago::query()->create([
                     'entrega_beneficio_id' => $entrega->id,
                     'beneficio_solicitud_id' => $solicitud->id,
+                    'liquidacion_partida_id' => null,
                     'socio_id' => $entrega->socio_id,
                     'folio_origen' => (string) $solicitud->folio,
                     'concepto' => 'Beneficio '.$solicitud->beneficio_codigo,
@@ -140,6 +148,55 @@ final class M09OrdenPagoBeneficioService
                 'orden_id' => $orden->id,
                 'importe_clp' => $orden->importe_clp,
                 'folio_origen' => $orden->folio_origen,
+            ], (string) $orden->id, $operacionId);
+
+            $body = ['data' => $this->proyectarOrden($orden->fresh('socio.user'))];
+            $this->persistirIdempotencia($actor, $clave, self::ACCION_RECIBIR, self::RECURSO_ENTREGA, $entregaId, 201, $body);
+
+            return ['status' => 201, 'body' => $body];
+        });
+    }
+
+    /**
+     * @return array{status: int, body: array<string, mixed>}
+     */
+    private function recibirEntregaM06(User $actor, M09EntregaBeneficio $entrega, string $clave, int $entregaId): array
+    {
+        $payload = $entrega->payload ?? [];
+        $partidaId = (int) ($entrega->liquidacion_partida_id ?? 0);
+        if ($partidaId < 1) {
+            throw new HttpException(422, 'Entrega M06 sin partida vinculada.');
+        }
+
+        return DB::transaction(function () use ($actor, $entrega, $clave, $entregaId, $payload, $partidaId) {
+            try {
+                $orden = M09OrdenPago::query()->create([
+                    'entrega_beneficio_id' => $entrega->id,
+                    'beneficio_solicitud_id' => null,
+                    'liquidacion_partida_id' => $partidaId,
+                    'socio_id' => $entrega->socio_id,
+                    'folio_origen' => $entrega->origen_folio,
+                    'concepto' => 'Bono '.($payload['beneficio_codigo'] ?? 'MASIVO').' '.($payload['periodo_clave'] ?? ''),
+                    'importe_clp' => (int) $entrega->importe_clp,
+                    'revision' => 1,
+                    'evidencia_acta_id' => $payload['evidencia_acta_id'] ?? null,
+                    'estado' => 'PENDIENTE_VISACION',
+                ]);
+            } catch (\Illuminate\Database\QueryException) {
+                $orden = M09OrdenPago::query()->where('entrega_beneficio_id', $entrega->id)->firstOrFail();
+            }
+
+            M06LiquidacionPartida::query()->where('id', $partidaId)->update(['m09_orden_id' => $orden->id]);
+
+            $entrega->estado = 'CONFIRMADO_M09';
+            $entrega->save();
+
+            $operacionId = hash('sha256', 'M09|RECIBIR_M06|'.$entrega->id);
+            $this->auditoria->registrar('ORDEN_RECIBIDA', $actor->id, [
+                'orden_id' => $orden->id,
+                'origen_modulo' => 'M06',
+                'liquidacion_partida_id' => $partidaId,
+                'importe_clp' => $orden->importe_clp,
             ], (string) $orden->id, $operacionId);
 
             $body = ['data' => $this->proyectarOrden($orden->fresh('socio.user'))];
@@ -241,6 +298,7 @@ final class M09OrdenPagoBeneficioService
         }
         if ($orden->estado === 'PAGADO_ACREDITADO') {
             $body = ['data' => $this->proyectarOrden($orden)];
+            $this->m06Avance->trasOrdenAcreditada($orden);
 
             return ['status' => 200, 'body' => $body];
         }
@@ -264,6 +322,7 @@ final class M09OrdenPagoBeneficioService
             if ($orden->movimiento_financiero_id !== null) {
                 $body = ['data' => $this->proyectarOrden($orden->fresh('socio.user'))];
                 $this->persistirIdempotencia($actor, $clave, self::ACCION_REGISTRAR, self::RECURSO_ORDEN, $ordenId, 200, $body);
+                $this->m06Avance->trasOrdenAcreditada($orden);
 
                 return ['status' => 200, 'body' => $body];
             }
@@ -316,6 +375,9 @@ final class M09OrdenPagoBeneficioService
             $body = ['data' => $this->proyectarOrden($orden->fresh('socio.user'))];
             $this->persistirIdempotencia($actor, $clave, self::ACCION_REGISTRAR, self::RECURSO_ORDEN, $ordenId, 200, $body);
 
+            $ordenFresh = $orden->fresh('socio.user');
+            $this->m06Avance->trasOrdenAcreditada($ordenFresh);
+
             return ['status' => 200, 'body' => $body];
         });
     }
@@ -332,7 +394,9 @@ final class M09OrdenPagoBeneficioService
             ->get()
             ->map(fn (M09EntregaBeneficio $e) => [
                 'entrega_id' => (int) $e->id,
-                'beneficio_solicitud_id' => (int) $e->beneficio_solicitud_id,
+                'beneficio_solicitud_id' => $e->beneficio_solicitud_id !== null ? (int) $e->beneficio_solicitud_id : null,
+                'liquidacion_partida_id' => $e->liquidacion_partida_id !== null ? (int) $e->liquidacion_partida_id : null,
+                'origen_modulo' => $e->origen_modulo,
                 'importe_clp' => (int) $e->importe_clp,
                 'origen_folio' => $e->origen_folio,
                 'estado' => $e->estado,
@@ -360,7 +424,8 @@ final class M09OrdenPagoBeneficioService
         return [
             'orden_id' => (int) $o->id,
             'entrega_id' => (int) $o->entrega_beneficio_id,
-            'beneficio_solicitud_id' => (int) $o->beneficio_solicitud_id,
+            'beneficio_solicitud_id' => $o->beneficio_solicitud_id !== null ? (int) $o->beneficio_solicitud_id : null,
+            'liquidacion_partida_id' => $o->liquidacion_partida_id !== null ? (int) $o->liquidacion_partida_id : null,
             'folio_origen' => $o->folio_origen,
             'concepto' => $o->concepto,
             'importe_clp' => (int) $o->importe_clp,

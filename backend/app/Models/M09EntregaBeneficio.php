@@ -13,6 +13,7 @@ class M09EntregaBeneficio extends Model
 
     protected $fillable = [
         'beneficio_solicitud_id',
+        'liquidacion_partida_id',
         'socio_id',
         'origen_modulo',
         'origen_folio',

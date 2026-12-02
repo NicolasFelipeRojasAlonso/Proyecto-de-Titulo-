@@ -22,6 +22,9 @@ class M06LiquidacionPartida extends Model
         'importe_clp',
         'incidencia_bloqueante',
         'congelada',
+        'm09_entrega_id',
+        'm09_orden_id',
+        'acreditado_at',
     ];
 
     protected function casts(): array
@@ -30,6 +33,7 @@ class M06LiquidacionPartida extends Model
             'hechos_m02' => 'array',
             'incidencia_bloqueante' => 'boolean',
             'congelada' => 'boolean',
+            'acreditado_at' => 'datetime',
         ];
     }
 
