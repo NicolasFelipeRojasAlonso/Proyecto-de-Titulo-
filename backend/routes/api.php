@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\DirectorioSocioController;
 use App\Http\Controllers\Api\DirectorioSeguridadCuposController;
 use App\Http\Controllers\Api\DirectorioSeguridadDelegacionesController;
 use App\Http\Controllers\Api\DirectorioAuditoriaController;
+use App\Http\Controllers\Api\DirectorioConfiguracionController;
 use App\Http\Controllers\Api\DirectorioSeguridadPoliticasController;
 use App\Http\Controllers\Api\DirectorioSeguridadPresidenciaController;
 use App\Http\Controllers\Api\DirectorioSeguridadUsuariosController;
@@ -82,6 +83,25 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/eventos', [DirectorioAuditoriaController::class, 'index']);
             Route::get('/eventos/{id}', [DirectorioAuditoriaController::class, 'show'])
                 ->whereUuid('id');
+        });
+
+        Route::prefix('configuracion')->group(function () {
+            Route::get('/reglas', [DirectorioConfiguracionController::class, 'indexReglas']);
+            Route::post('/reglas', [DirectorioConfiguracionController::class, 'storeRegla']);
+            Route::get('/reglas/{regla}', [DirectorioConfiguracionController::class, 'showRegla'])->whereNumber('regla');
+            Route::post('/reglas/{regla}/versiones', [DirectorioConfiguracionController::class, 'storeVersion'])->whereNumber('regla');
+            Route::patch('/reglas/{regla}/versiones/{version}', [DirectorioConfiguracionController::class, 'patchVersion'])
+                ->whereNumber(['regla', 'version']);
+            Route::post('/reglas/{regla}/versiones/{version}/descartar', [DirectorioConfiguracionController::class, 'descartarVersion'])
+                ->whereNumber(['regla', 'version']);
+            Route::post('/reglas/{regla}/versiones/{version}/simular', [DirectorioConfiguracionController::class, 'simular'])
+                ->whereNumber(['regla', 'version']);
+            Route::post('/reglas/{regla}/versiones/{version}/publicar', [DirectorioConfiguracionController::class, 'publicar'])
+                ->whereNumber(['regla', 'version']);
+            Route::get('/reglas/{regla}/programaciones', [DirectorioConfiguracionController::class, 'indexProgramaciones'])
+                ->whereNumber('regla');
+            Route::post('/reglas/{regla}/programaciones/{hito}/cancelar', [DirectorioConfiguracionController::class, 'cancelarProgramacion'])
+                ->whereNumber(['regla', 'hito']);
         });
 
         Route::prefix('aportes')->group(function () {

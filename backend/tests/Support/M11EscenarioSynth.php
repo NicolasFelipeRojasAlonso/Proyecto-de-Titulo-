@@ -151,6 +151,19 @@ final class M11EscenarioSynth
         );
     }
 
+    public static function matrizConfiguracionAdmin(int $politicaId): void
+    {
+        foreach ([
+            'configuracion.regla.consultar',
+            'configuracion.regla.editar',
+            'configuracion.regla.simular',
+            'configuracion.regla.publicar',
+            'configuracion.regla.evidencia_consultar',
+        ] as $codigo) {
+            self::concederRolPermiso($politicaId, 'ADMIN_COMITE', $codigo, 'GLOBAL');
+        }
+    }
+
     public static function matrizSeguridadAdmin(int $politicaId): void
     {
         self::vincularRolCupo($politicaId, 1, 'ADMIN_COMITE');
@@ -173,6 +186,7 @@ final class M11EscenarioSynth
         ] as $codigo) {
             self::concederRolPermiso($politicaId, 'ADMIN_COMITE', $codigo, 'GLOBAL');
         }
+        self::matrizConfiguracionAdmin($politicaId);
         self::concederRolPermiso($politicaId, 'ADMIN_COMITE', 'reembolsos.solicitud.revisar', 'COMITE');
     }
 

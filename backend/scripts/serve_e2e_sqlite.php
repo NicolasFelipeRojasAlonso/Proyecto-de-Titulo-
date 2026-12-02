@@ -1,0 +1,26 @@
+<?php
+
+declare(strict_types=1);
+
+if ($argc < 3) {
+    fwrite(STDERR, "Uso: php serve_e2e_sqlite.php <ruta.sqlite> <puerto>\n");
+    exit(2);
+}
+
+[, $sqlite, $port] = $argv;
+$root = dirname(__DIR__);
+
+putenv('DB_CONNECTION=sqlite');
+putenv('DB_DATABASE='.$sqlite);
+putenv('APP_ENV=local');
+
+$_ENV['DB_CONNECTION'] = 'sqlite';
+$_ENV['DB_DATABASE'] = $sqlite;
+$_SERVER['DB_CONNECTION'] = 'sqlite';
+$_SERVER['DB_DATABASE'] = $sqlite;
+
+chdir($root);
+passthru('php artisan config:clear', $_);
+$cmd = 'php artisan serve --host=127.0.0.1 --port='.escapeshellarg($port);
+passthru($cmd, $code);
+exit($code);

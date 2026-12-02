@@ -141,7 +141,11 @@ class M11CatalogoSeeder extends Seeder
         foreach ([
             'auditoria.evento.consultar' => 'Consultar eventos de auditoría',
             'reportes.reporte.exportar' => 'Exportar reporte',
+            'configuracion.regla.consultar' => 'Consultar reglas de configuración',
+            'configuracion.regla.editar' => 'Editar borrador de configuración',
+            'configuracion.regla.simular' => 'Simular configuración',
             'configuracion.regla.publicar' => 'Publicar regla de configuración',
+            'configuracion.regla.evidencia_consultar' => 'Consultar evidencia de configuración',
         ] as $codigo => $nombre) {
             $agregar($codigo, $nombre, $ctxDom, false, false, ['GLOBAL', 'COMITE']);
         }

@@ -118,11 +118,10 @@ const directorio: RouteRecordRaw[] = [
   {
     path: 'directorio/configuracion',
     name: 'dir-configuracion',
-    component: PlaceholderView,
+    component: () => import('../views/directorio/ConfiguracionView.vue'),
     meta: {
       titulo: 'Configuración',
       rol: 'directorio',
-      detalle: 'Parámetros generales del comité. Esta pantalla se detallará en una siguiente iteración.',
     },
   },
 ]

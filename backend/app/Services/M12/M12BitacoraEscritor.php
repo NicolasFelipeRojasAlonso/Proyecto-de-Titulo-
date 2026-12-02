@@ -204,6 +204,35 @@ final class M12BitacoraEscritor
         );
     }
 
+  /**
+   * @param  array<string, mixed>  $cambio
+   */
+    public function agregarDesdeM14(
+        string $accion,
+        int $actorId,
+        array $cambio,
+        ?string $tipoEntidad = null,
+        ?string $entidadId = null,
+        ?string $operacionId = null,
+        int $secuencia = 1,
+        ?string $correlacionId = null,
+        ?string $eventoRef = null,
+    ): M12BitacoraEvento {
+        return $this->agregar(
+            'M14_CONFIG',
+            'M14',
+            $accion,
+            $actorId,
+            $cambio,
+            $tipoEntidad,
+            $entidadId,
+            $operacionId,
+            $secuencia,
+            $correlacionId,
+            $eventoRef,
+        );
+    }
+
     /**
      * @param  array<string, mixed>  $cambio
      */
