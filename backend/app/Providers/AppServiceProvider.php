@@ -7,10 +7,12 @@ use App\Models\ImportacionDescuento;
 use App\Models\PeriodoAporte;
 use App\Models\RegularizacionAporte;
 use App\Models\Socio;
+use App\Models\MovimientoFinanciero;
 use App\Models\Solicitud;
 use App\Models\SolicitudIncorporacion;
 use App\Policies\AbonoAportePolicy;
 use App\Policies\ImportacionDescuentoPolicy;
+use App\Policies\MovimientoFinancieroPolicy;
 use App\Policies\RegularizacionAportePolicy;
 use App\Policies\PeriodoAportePolicy;
 use App\Policies\IncorporacionPolicy;
@@ -88,5 +90,6 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(PeriodoAporte::class, PeriodoAportePolicy::class);
         Gate::policy(AbonoAporte::class, AbonoAportePolicy::class);
         Gate::policy(RegularizacionAporte::class, RegularizacionAportePolicy::class);
+        Gate::policy(MovimientoFinanciero::class, MovimientoFinancieroPolicy::class);
     }
 }

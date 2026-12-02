@@ -61,16 +61,18 @@ final class GenerarXlsxCartolaSocioService
         $hoja->setCellValue('B6', (int) $resumen['disponible_clp']);
 
         $movimientos = $this->cartolaM10->movimientosSaludParaExport($socio, $anio, $mes);
-        $subtotal = array_sum(array_column($movimientos, 'importe_clp'));
+        $subtotalHistorial = array_sum(array_column($movimientos, 'importe_clp'));
 
-        $hoja->setCellValue('A8', $mes !== null ? 'Subtotal movimientos filtrados CLP' : 'Subtotal movimientos del año CLP');
-        $hoja->setCellValue('B8', $subtotal);
+        $hoja->setCellValue('A8', 'Consumo neto anual CLP (M04)');
+        $hoja->setCellValue('B8', (int) $resumen['consumo_neto_clp']);
+        $hoja->setCellValue('A9', $mes !== null ? 'Suma visible movimientos filtrados CLP' : 'Suma visible movimientos del año CLP');
+        $hoja->setCellValue('B9', $subtotalHistorial);
 
         $hoja->fromArray([
             ['Fecha', 'Concepto', 'Medio', 'Referencia', 'Monto CLP', 'Saldo tras pago CLP', 'Recepción'],
-        ], null, 'A10');
+        ], null, 'A11');
 
-        $fila = 11;
+        $fila = 12;
         foreach ($movimientos as $mov) {
             $hoja->setCellValue('A'.$fila, $mov['fecha_efectiva'] ?? '');
             $hoja->setCellValue('B'.$fila, $mov['concepto'] ?? '');

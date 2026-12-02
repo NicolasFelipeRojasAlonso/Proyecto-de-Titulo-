@@ -43,6 +43,7 @@ class SocioCartolaController extends Controller
                 'saldo_historico_etiqueta' => $saldo['saldo_historico_etiqueta'],
                 'folio' => $p['folio'],
                 'recepcion' => $p['recepcion']['estado_etiqueta'],
+                'estado_pago' => $p['estado_pago'] ?? 'VIGENTE',
             ];
         })->values()->all();
 

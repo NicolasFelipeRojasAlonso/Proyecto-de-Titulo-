@@ -8,4 +8,5 @@ enum EstadoRecepcionPago: string
     case Pendiente = 'PENDIENTE';
     case Confirmada = 'CONFIRMADA';
     case Invalidada = 'INVALIDADA';
+    case Revertida = 'REVERTIDA';
 }

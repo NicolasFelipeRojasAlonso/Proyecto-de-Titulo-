@@ -47,12 +47,13 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M15 escalaciones persistentes + portal dir. | `81cf1d3` | 316 passed | OK | `M15EscalacionAntiguedadTest` CP02/CP16; `m15:evaluar-escalaciones-antiguedad`; E2E `E2E_M15_ESCALACION_OK` |
 | M15 correo de prueba (transporte simulado) | `f1a5064` | 320 passed | OK | `M15CorreoEntregaTest`; `m15:procesar-entregas-correo`; **productivo pendiente** |
 | M04 reserva cupo salud + RN-07 | `fc02dd9` | 325 passed | OK (`index-CIh3YZzs.js`) | `M04SaludCupoReservaTest` CP RN-07; `VERIFY_M04_RESERVA_HTTP_OK` + `E2E_M04_RESERVA_CUPO_OK` (`prepare_e2e_m04_reserva_cupo.php`); **reenvío productivo PV-10 pendiente** |
+| M09 rectificación reembolso salud (M04 restitución + contramovimiento) | *(commit local)* | 331 passed | OK (`index-CIh3YZzs.js` · `f6179c899dd4f26958bd83e08e84b6e2cf3dfb65005e5d3f9146298b8a887c17`) | `POST .../finanzas/movimientos/{id}/rectificaciones` (`finanzas.movimiento.revertir`); `M09RectificacionReembolsoSaludTest`; E2E `VERIFY_M09_RECTIFICACION_HTTP_OK` + `E2E_M09_RECTIFICACION_REEMBOLSO_OK`; **UI Finanzas (formulario) pendiente**; **PV-10 sin cambios** |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    325 passed (2414 assertions)
-Duration: ~20s
+Tests:    331 passed (2460 assertions)
+Duration: ~28s
 ```
 
 ### Playwright (entregas 2026-12-02)
@@ -76,6 +77,7 @@ Duration: ~20s
 | Bandeja antigüedad M15 (`prepare_e2e_m15_antiguedad.php`, `e2e-m15-antiguedad.mjs`) | `VERIFY_M15_ANTIGUEDAD_HTTP_OK` + `E2E_M15_ANTIGUEDAD_OK folio=SAL-E2E-ANTIG nivel=SEGUIMIENTO` |
 | Escalación M15 (`prepare_e2e_m15_escalacion.php`, `e2e-m15-escalacion.mjs`) | `E2E_M15_ESCALACION_OK folio=SAL-E2E-ANTIG` (avisos `ESCALACION_ANTIGUEDAD` en `/directorio/notificaciones`) |
 | Reserva cupo M04 RN-07 (`prepare_e2e_m04_reserva_cupo.php`, `verify_e2e_http_m04_reserva.php`, `e2e-m04-reserva-cupo.mjs`) | `VERIFY_M04_RESERVA_HTTP_OK disponible=7000` + `E2E_M04_RESERVA_CUPO_OK consumo=143000 reservado=0` |
+| Rectificación reembolso salud M09 (`prepare_e2e_m09_rectificacion_reembolso.php`, `verify_e2e_http_m09_rectificacion.php`, `e2e-m09-rectificacion-reembolso.mjs`) | `VERIFY_M09_RECTIFICACION_HTTP_OK consumo=120000` + `E2E_M09_RECTIFICACION_REEMBOLSO_OK consumo=120000 disponible=30000 estado=REVERTIDO` |
 
 ### M15 · avisos portal (flujo 1 · pp. 4, 9, 17, 22)
 
@@ -114,6 +116,12 @@ Duration: ~20s
 ```bash
 cd backend && php artisan test
 cd frontend && npm run build
+# M09 rectificación reembolso salud
+cd backend && php scripts/prepare_e2e_m09_rectificacion_reembolso.php
+php backend/scripts/serve_e2e_sqlite.php backend/database/m09_rectificacion_reembolso_e2e.sqlite 8001
+php backend/scripts/verify_e2e_http_m09_rectificacion.php http://127.0.0.1:8001
+cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --port=5173
+E2E_API_BASE=http://127.0.0.1:8001 node scripts/e2e-m09-rectificacion-reembolso.mjs
 # M04 reserva cupo RN-07
 cd backend && php scripts/prepare_e2e_m04_reserva_cupo.php
 php backend/scripts/serve_e2e_sqlite.php backend/database/m04_reserva_cupo_e2e.sqlite 8001

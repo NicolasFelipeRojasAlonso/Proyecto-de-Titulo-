@@ -10,5 +10,6 @@ enum EstadoSolicitud: string
     case Aprobada = 'aprobada';
     case PagoPendiente = 'pago_pendiente';
     case Pagada = 'pagada';
+    case PagoRevertido = 'pago_revertido';
     case Rechazada = 'rechazada';
 }

@@ -48,6 +48,20 @@ final class M09FinanzasAccesoM11
         throw new HttpException(403);
     }
 
+    public function puedeRevertirMovimiento(User $user): void
+    {
+        $this->operativo();
+        if ($this->tieneRevertirMovimiento($user)) {
+            return;
+        }
+        throw new HttpException(403);
+    }
+
+    public function tieneRevertirMovimiento(User $user): bool
+    {
+        return $this->autorizar($user, 'finanzas.movimiento.revertir');
+    }
+
     private function autorizar(User $user, string $codigo): bool
     {
         return $this->autorizacion->autorizar($user, $codigo, AlcanceM11::Comite)

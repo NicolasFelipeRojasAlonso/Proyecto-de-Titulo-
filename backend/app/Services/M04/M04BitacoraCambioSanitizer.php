@@ -9,6 +9,7 @@ final class M04BitacoraCambioSanitizer
         'CUPO_CONSUMIDO' => ['anio', 'monto_clp', 'saldo_resultante', 'solicitud_folio', 'pago_id', 'cupo_movimiento_id'],
         'CUPO_RESERVADO' => ['anio', 'gasto_declarado_clp', 'monto_reservado_clp', 'recorte_rn07', 'solicitud_folio', 'reserva_id'],
         'CUPO_RESERVA_LIBERADA' => ['anio', 'monto_liberado_clp', 'solicitud_folio', 'reserva_id', 'motivo'],
+        'CUPO_RESTITUIDO' => ['anio', 'monto_clp', 'solicitud_folio', 'cupo_movimiento_id', 'rectificacion_id'],
     ];
 
     /**

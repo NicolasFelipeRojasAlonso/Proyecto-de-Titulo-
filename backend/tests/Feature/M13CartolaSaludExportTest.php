@@ -59,9 +59,10 @@ class M13CartolaSaludExportTest extends TestCase
         $ruta = Storage::disk('local')->path($solicitud->archivo_ruta);
         $hoja = IOFactory::load($ruta)->getSheetByName('Salud');
         $this->assertSame(150000, (int) $hoja->getCell('B3')->getValue());
-        $this->assertSame('000765', $hoja->getCell('D11')->getValue());
-        $this->assertSame(18000, (int) $hoja->getCell('E11')->getValue());
+        $this->assertSame('000765', $hoja->getCell('D12')->getValue());
+        $this->assertSame(18000, (int) $hoja->getCell('E12')->getValue());
         $this->assertSame(18000, (int) $hoja->getCell('B8')->getValue());
+        $this->assertSame(18000, (int) $hoja->getCell('B9')->getValue());
 
         $this->assertSame(1, M12BitacoraEvento::query()->where('accion', 'REPORTE_CARTOLA_SOLICITADO')->count());
         $this->assertSame(1, M12BitacoraEvento::query()->where('accion', 'REPORTE_CARTOLA_GENERADO')->count());

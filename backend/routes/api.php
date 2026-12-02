@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\DirectorioSeguridadDelegacionesController;
 use App\Http\Controllers\Api\DirectorioAuditoriaController;
 use App\Http\Controllers\Api\DirectorioBeneficiosController;
 use App\Http\Controllers\Api\DirectorioFinanzasController;
+use App\Http\Controllers\Api\DirectorioFinanzasRectificacionController;
 use App\Http\Controllers\Api\DirectorioBonosMasivosController;
 use App\Http\Controllers\Api\DirectorioConfiguracionController;
 use App\Http\Controllers\Api\DirectorioSeguridadPoliticasController;
@@ -127,6 +128,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/ordenes/{ordenId}', [DirectorioFinanzasController::class, 'showOrden'])->whereNumber('ordenId');
             Route::post('/ordenes/{ordenId}/visar', [DirectorioFinanzasController::class, 'visarOrden'])->whereNumber('ordenId');
             Route::post('/ordenes/{ordenId}/registrar', [DirectorioFinanzasController::class, 'registrarOrden'])->whereNumber('ordenId');
+            Route::post('/movimientos/{id}/rectificaciones', [DirectorioFinanzasRectificacionController::class, 'rectificarReembolsoSalud'])
+                ->whereNumber('id');
         });
 
         Route::prefix('configuracion')->group(function () {

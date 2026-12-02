@@ -22,6 +22,10 @@ $_SERVER['DB_DATABASE'] = $sqlite;
 
 chdir($root);
 passthru('php artisan config:clear', $_);
-$cmd = 'php artisan serve --host=127.0.0.1 --port='.escapeshellarg($port);
+$env = 'DB_CONNECTION=sqlite'
+    .' DB_DATABASE='.escapeshellarg($sqlite)
+    .' APP_ENV=local'
+    .' QUEUE_CONNECTION=sync';
+$cmd = $env.' php artisan serve --host=127.0.0.1 --port='.escapeshellarg($port);
 passthru($cmd, $code);
 exit($code);
