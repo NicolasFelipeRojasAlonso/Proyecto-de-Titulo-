@@ -3,16 +3,21 @@
 namespace Tests\Feature;
 
 use App\Models\AbonoAporte;
+use App\Models\AporteIdempotencia;
 use App\Models\ComprobanteFinancieroPrivado;
 use App\Models\MovimientoFinanciero;
 use App\Models\User;
 use App\Services\Aportes\Fuentes\FuenteBaseAporteSynth;
 use App\Services\Aportes\TipoDocumentoAporteDescargable;
+use App\Support\ComprobanteCargaSolicitudHuella;
 use Database\Seeders\DemoBienestarSeeder;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
+use Mockery;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\BaseAporteRespaldoFactory;
 use Tests\Support\ComprobanteFinancieroPdfFactory;
@@ -103,14 +108,19 @@ class AportesComprobanteCargaTest extends TestCase
         return ['version_vigente' => $version];
     }
 
-    private function subirComprobante(string $mes, string $tipo, ?UploadedFile $archivo = null): int
-    {
+    private function subirComprobante(
+        string $mes,
+        string $tipo,
+        ?UploadedFile $archivo = null,
+        string $idempotencyKey = '',
+    ): int {
         Sanctum::actingAs($this->directorio());
+        $clave = $idempotencyKey !== '' ? $idempotencyKey : 'up-'.$tipo.'-'.uniqid('', true);
         $res = $this->post('/api/directorio/documentos', [
             'periodo' => $mes,
             'tipo' => $tipo,
             'archivo' => $archivo ?? ComprobanteFinancieroPdfFactory::archivo(),
-        ], ['Idempotency-Key' => 'up-'.$tipo.'-'.uniqid('', true)])->assertCreated();
+        ], ['Idempotency-Key' => $clave])->assertCreated();
 
         $data = $res->json('data');
         $this->assertArrayHasKey('documento_id', $data);
@@ -213,5 +223,146 @@ class AportesComprobanteCargaTest extends TestCase
         $this->getJson('/api/directorio/aportes/periodos/2025-12')
             ->assertOk()
             ->assertJsonPath('data.acciones.cargar_comprobante', true);
+    }
+
+    #[Test]
+    public function reintento_idempotente_misma_clave_devuelve_mismo_documento(): void
+    {
+        $this->periodoConNominaYBase();
+        Sanctum::actingAs($this->directorio());
+        $archivo = ComprobanteFinancieroPdfFactory::archivo();
+        $clave = 'idem-carga-retry';
+
+        $r1 = $this->post('/api/directorio/documentos', [
+            'periodo' => '2025-12',
+            'tipo' => TipoDocumentoAporteDescargable::COMPROBANTE_ABONO,
+            'archivo' => $archivo,
+        ], ['Idempotency-Key' => $clave])->assertCreated()->json('data.documento_id');
+
+        $r2 = $this->post('/api/directorio/documentos', [
+            'periodo' => '2025-12',
+            'tipo' => TipoDocumentoAporteDescargable::COMPROBANTE_ABONO,
+            'archivo' => ComprobanteFinancieroPdfFactory::archivo(),
+        ], ['Idempotency-Key' => $clave])->assertCreated()->json('data.documento_id');
+
+        $this->assertSame((int) $r1, (int) $r2);
+        $this->assertSame(1, ComprobanteFinancieroPrivado::query()->count());
+        $this->assertSame(
+            1,
+            AporteIdempotencia::query()->where('accion', ComprobanteCargaSolicitudHuella::ACCION_IDEMPOTENCIA)->count(),
+        );
+    }
+
+    #[Test]
+    public function idempotencia_devuelve_mismo_id_tras_consumir_en_operacion(): void
+    {
+        $ctx = $this->periodoConNominaYBase();
+        $clave = 'idem-carga-consumido';
+        $docId = $this->subirComprobante(
+            '2025-12',
+            TipoDocumentoAporteDescargable::COMPROBANTE_ABONO,
+            null,
+            $clave,
+        );
+        Sanctum::actingAs($this->directorio());
+
+        $this->postJson('/api/directorio/aportes/periodos/2025-12/abonos', [
+            'version_esperada' => $ctx['version_vigente'],
+            'documento_id' => $docId,
+            'cuenta_id' => 1,
+            'medio' => 'TRANSFERENCIA',
+            'fecha_efectiva' => '2025-12-10',
+            'monto_clp' => 10_000,
+            'referencia' => 'IDEM-CONSUMIDO',
+        ], ['Idempotency-Key' => 'abono-idem-cons'])->assertCreated();
+
+        $this->assertNotNull(ComprobanteFinancieroPrivado::query()->find($docId)?->consumido_at);
+
+        $reintento = $this->post('/api/directorio/documentos', [
+            'periodo' => '2025-12',
+            'tipo' => TipoDocumentoAporteDescargable::COMPROBANTE_ABONO,
+            'archivo' => ComprobanteFinancieroPdfFactory::archivo(),
+        ], ['Idempotency-Key' => $clave])->assertCreated()->json('data.documento_id');
+
+        $this->assertSame($docId, (int) $reintento);
+        $this->assertSame(1, ComprobanteFinancieroPrivado::query()->count());
+    }
+
+    #[Test]
+    public function misma_clave_otro_archivo_rechaza_409(): void
+    {
+        $this->periodoConNominaYBase();
+        Sanctum::actingAs($this->directorio());
+        $clave = 'idem-conf-archivo';
+
+        $this->post('/api/directorio/documentos', [
+            'periodo' => '2025-12',
+            'tipo' => TipoDocumentoAporteDescargable::COMPROBANTE_ABONO,
+            'archivo' => ComprobanteFinancieroPdfFactory::archivo(),
+        ], ['Idempotency-Key' => $clave])->assertCreated();
+
+        $otro = UploadedFile::fake()->createWithContent(
+            'otro.pdf',
+            ComprobanteFinancieroPdfFactory::contenidoPdf().'-distinto',
+        );
+
+        $this->post('/api/directorio/documentos', [
+            'periodo' => '2025-12',
+            'tipo' => TipoDocumentoAporteDescargable::COMPROBANTE_ABONO,
+            'archivo' => $otro,
+        ], ['Idempotency-Key' => $clave])
+            ->assertStatus(409)
+            ->assertJsonPath('code', 'IDEMPOTENCIA_CONFLICTO');
+
+        $this->assertSame(1, ComprobanteFinancieroPrivado::query()->count());
+    }
+
+    #[Test]
+    public function fallo_almacenamiento_no_deja_comprobante_ni_archivo(): void
+    {
+        $this->periodoConNominaYBase();
+        Sanctum::actingAs($this->directorio());
+
+        $mock = Mockery::mock(Filesystem::class);
+        $mock->shouldReceive('put')->andReturn(false);
+        $mock->shouldReceive('exists')->andReturn(false);
+        $mock->shouldReceive('delete')->andReturn(true);
+
+        Storage::shouldReceive('disk')->with('local')->andReturn($mock);
+
+        $this->post('/api/directorio/documentos', [
+            'periodo' => '2025-12',
+            'tipo' => TipoDocumentoAporteDescargable::COMPROBANTE_ABONO,
+            'archivo' => ComprobanteFinancieroPdfFactory::archivo(),
+        ], ['Idempotency-Key' => 'fallo-storage'])->assertStatus(422);
+
+        $this->assertSame(0, ComprobanteFinancieroPrivado::query()->count());
+    }
+
+    #[Test]
+    public function produccion_con_flag_true_bloquea_carga_y_consulta(): void
+    {
+        $this->periodoConNominaYBase();
+        Config::set('bienestar.aportes.carga_comprobantes_habilitada', true);
+        Config::set('bienestar.aportes.habilitado', true);
+        $this->app['env'] = 'production';
+
+        Sanctum::actingAs($this->directorio());
+
+        $this->post('/api/directorio/documentos', [
+            'periodo' => '2025-12',
+            'tipo' => TipoDocumentoAporteDescargable::COMPROBANTE_ABONO,
+            'archivo' => ComprobanteFinancieroPdfFactory::archivo(),
+        ], ['Idempotency-Key' => 'prod-bloq'])->assertForbidden();
+
+        $this->getJson('/api/directorio/aportes/periodos/2025-12')
+            ->assertOk()
+            ->assertJsonPath('data.acciones.cargar_comprobante', false);
+    }
+
+    protected function tearDown(): void
+    {
+        Mockery::close();
+        parent::tearDown();
     }
 }

@@ -463,6 +463,35 @@ export interface ConciliacionHistorialDetalle extends ConciliacionHistorialFila 
   }>
 }
 
+function contextoArchivoCargaComprobante(
+  periodo: string,
+  tipo: TipoComprobanteFinancieroCarga,
+  archivo: File,
+): string {
+  return [periodo, tipo, archivo.name, String(archivo.size), String(archivo.lastModified)].join('|')
+}
+
+export function claveIdempotenciaCargaComprobante(
+  periodo: string,
+  tipo: TipoComprobanteFinancieroCarga,
+  archivo: File,
+): string {
+  const storageKey = `aportes-carga-comp-${contextoArchivoCargaComprobante(periodo, tipo, archivo)}`
+  const previa = sessionStorage.getItem(storageKey)
+  if (previa) return previa
+  const nueva = crypto.randomUUID()
+  sessionStorage.setItem(storageKey, nueva)
+  return nueva
+}
+
+export function reiniciarClaveIdempotenciaCargaComprobante(
+  periodo: string,
+  tipo: TipoComprobanteFinancieroCarga,
+  archivo: File,
+): void {
+  sessionStorage.removeItem(`aportes-carga-comp-${contextoArchivoCargaComprobante(periodo, tipo, archivo)}`)
+}
+
 export async function subirComprobanteFinanciero(
   periodo: string,
   tipo: TipoComprobanteFinancieroCarga,

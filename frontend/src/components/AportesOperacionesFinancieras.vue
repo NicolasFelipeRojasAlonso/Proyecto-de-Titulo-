@@ -15,6 +15,8 @@ import {
   revertirAbonoPeriodo,
   revertirRegularizacionPeriodo,
   MAX_COMPROBANTE_BYTES,
+  claveIdempotenciaCargaComprobante,
+  reiniciarClaveIdempotenciaCargaComprobante,
   subirComprobanteFinanciero,
   type ConciliacionPrevisualizacion,
   type PeriodoAporteEstado,
@@ -80,10 +82,6 @@ const reversoArchivoNombre = ref('')
 const reversoCargandoComprobante = ref(false)
 const reversoErrorComprobante = ref('')
 
-function claveIdempotenciaCarga(mes: string, contexto: string): string {
-  return `carga-comp-${mes}-${contexto}-${crypto.randomUUID()}`
-}
-
 function extensionComprobantePermitida(nombre: string): boolean {
   const ext = nombre.split('.').pop()?.toLowerCase() ?? ''
   return ['pdf', 'jpg', 'jpeg', 'png'].includes(ext)
@@ -115,15 +113,12 @@ async function adjuntarComprobante(
   }
   destino.nombre.value = file.name
   destino.cargando.value = true
+  const idempotencyKey = claveIdempotenciaCargaComprobante(props.mes, tipo, file)
   try {
-    const subido = await subirComprobanteFinanciero(
-      props.mes,
-      tipo,
-      file,
-      claveIdempotenciaCarga(props.mes, tipo),
-    )
+    const subido = await subirComprobanteFinanciero(props.mes, tipo, file, idempotencyKey)
     destino.documentoId.value = subido.documento_id
     destino.nombre.value = subido.nombre_original
+    reiniciarClaveIdempotenciaCargaComprobante(props.mes, tipo, file)
   } catch (err) {
     destino.nombre.value = ''
     destino.error.value = err instanceof ApiError ? err.message : 'No se pudo cargar el comprobante.'

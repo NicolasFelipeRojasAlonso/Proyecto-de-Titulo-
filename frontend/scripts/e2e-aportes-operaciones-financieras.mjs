@@ -1,6 +1,7 @@
 /**
  * CU-05/07/08 E2E desde UI. Preparar: php backend/scripts/prepare_e2e_operaciones_financieras.php
  */
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,15 +10,38 @@ import { chromium } from 'playwright'
 const here = dirname(fileURLToPath(import.meta.url))
 const meta = JSON.parse(readFileSync(join(here, '../../backend/database/.e2e_operaciones_meta.json'), 'utf8'))
 const pdfComprobante = join(here, '../test-fixtures/comprobante-e2e.pdf')
+const pdfSha = createHash('sha256').update(readFileSync(pdfComprobante)).digest('hex')
+
+const TIPO_POR_TEST_ID = {
+  'aportes-abono-adjuntar': 'COMPROBANTE_ABONO',
+  'aportes-reg-adjuntar': 'COMPROBANTE_REGULARIZACION',
+  'aportes-reverso-adjuntar': 'COMPROBANTE_REVERSO',
+}
 
 async function adjuntarSiVisible(page, testId) {
   const input = page.getByTestId(testId)
-  if ((await input.count()) === 0) return
-  await Promise.all([
+  if ((await input.count()) === 0) return null
+  const [up] = await Promise.all([
     page.waitForResponse((r) => r.url().includes('/directorio/documentos') && r.request().method() === 'POST'),
     input.setInputFiles(pdfComprobante),
   ])
+  if (!up.ok()) throw new Error(`Carga comprobante ${testId}: ${up.status()} ${await up.text()}`)
+  const body = await up.json()
   await page.getByText('Comprobante:').last().waitFor({ timeout: 15_000 })
+  const docId = body?.data?.documento_id
+  if (!docId) throw new Error(`Sin documento_id tras carga (${testId})`)
+  return { documento_id: docId, tipo: TIPO_POR_TEST_ID[testId] }
+}
+
+async function verificarDescargaComprobante(page, docId, tipo) {
+  const token = await page.evaluate(() => localStorage.getItem('bienestar_token'))
+  const res = await page.request.get(
+    `http://127.0.0.1:8001/api/directorio/documentos/${docId}/descarga?tipo=${tipo}`,
+    { headers: { Authorization: `Bearer ${token}`, Accept: 'application/octet-stream' } },
+  )
+  if (!res.ok()) throw new Error(`Descarga ${tipo} #${docId}: ${res.status()}`)
+  const sha = createHash('sha256').update(await res.body()).digest('hex')
+  if (sha !== pdfSha) throw new Error(`Hash comprobante ${docId} no coincide`)
 }
 
 async function login(page) {
@@ -97,7 +121,7 @@ async function abrirBrechasParaRegularizar(page, run) {
 async function regularizarDesdeEvaluacion(page, run, monto, referencia) {
   await abrirBrechasParaRegularizar(page, run)
   await page.getByTestId('aportes-regularizacion-formulario').waitFor({ state: 'visible', timeout: 15_000 })
-  await adjuntarSiVisible(page, 'aportes-reg-adjuntar')
+  const carga = await adjuntarSiVisible(page, 'aportes-reg-adjuntar')
   await page.getByTestId('aportes-reg-monto').fill(String(monto))
   await page.getByTestId('aportes-reg-referencia').fill(referencia)
   const [regResp] = await Promise.all([
@@ -105,17 +129,21 @@ async function regularizarDesdeEvaluacion(page, run, monto, referencia) {
     page.getByTestId('aportes-reg-confirmar').click(),
   ])
   if (!regResp.ok()) throw new Error(`Regularización ${run}: ${regResp.status()} ${await regResp.text()}`)
+  return carga
 }
 
 const browser = await chromium.launch({ headless: true })
 const page = await browser.newPage()
+
+const comprobantesVinculados = []
 
 try {
   await login(page)
   await abrirPeriodo(page, meta.periodo)
 
   await page.getByTestId('aportes-abono-panel').waitFor({ timeout: 15_000 })
-  await adjuntarSiVisible(page, 'aportes-abono-adjuntar')
+  const cAbono = await adjuntarSiVisible(page, 'aportes-abono-adjuntar')
+  if (cAbono) comprobantesVinculados.push(cAbono)
   await page.getByTestId('aportes-abono-monto').fill('75000')
   const [abonoResp] = await Promise.all([
     page.waitForResponse((r) => r.url().includes('/abonos') && r.request().method() === 'POST'),
@@ -127,19 +155,22 @@ try {
   await esperarRecargaPeriodo(page)
   await page.getByTestId('aportes-eval-count').waitFor({ state: 'attached', timeout: 30_000 })
 
-  await regularizarDesdeEvaluacion(page, '15.678.901-1', 1000, 'REG-E2E-S02-A')
+  const cRegA = await regularizarDesdeEvaluacion(page, '15.678.901-1', 1000, 'REG-E2E-S02-A')
+  if (cRegA) comprobantesVinculados.push(cRegA)
   await esperarRecargaPeriodo(page)
   await previsualizarYConfirmar(page)
   await esperarRecargaPeriodo(page)
 
-  await regularizarDesdeEvaluacion(page, '18.765.432-7', 32000, 'REG-E2E-S03-B')
+  const cRegB = await regularizarDesdeEvaluacion(page, '18.765.432-7', 32000, 'REG-E2E-S03-B')
+  if (cRegB) comprobantesVinculados.push(cRegB)
   await esperarRecargaPeriodo(page)
   await previsualizarYConfirmar(page)
 
   const regS02 = page.getByTestId('aportes-movimientos-panel').locator('li', { hasText: '15.678.901-1' })
   await regS02.getByTestId('aportes-revertir-regularizacion').click()
   await page.getByTestId('aportes-reverso-motivo').fill('Reverso S-02 E2E')
-  await adjuntarSiVisible(page, 'aportes-reverso-adjuntar')
+  const cRev = await adjuntarSiVisible(page, 'aportes-reverso-adjuntar')
+  if (cRev) comprobantesVinculados.push(cRev)
   await Promise.all([
     page.waitForResponse((r) => r.url().includes('/revertir') && r.request().method() === 'POST'),
     page.getByTestId('aportes-reverso-confirmar').click(),
@@ -167,8 +198,14 @@ try {
   const hist = await page.getByTestId('aportes-historial-detalle').innerText()
   if (!hist.includes('$33.000')) throw new Error('Snapshot REGULARIZADA histórico alterado')
 
+  for (const c of comprobantesVinculados) {
+    await verificarDescargaComprobante(page, c.documento_id, c.tipo)
+  }
+
   console.log('E2E_APORTES_OPERACIONES_OK')
   console.log(`huella_conciliacion_tras_abono=${hashConc}`)
+  console.log(`comprobantes_vinculados=${comprobantesVinculados.length}`)
+  console.log(`sha256_comprobante_fixture=${pdfSha}`)
 } finally {
   await browser.close()
 }

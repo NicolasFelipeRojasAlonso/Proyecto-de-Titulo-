@@ -9,6 +9,7 @@ use App\Models\PeriodoAporte;
 use App\Services\Aportes\AutorizarDescargaDocumentoAporteService;
 use App\Services\Aportes\DocumentoPrivadoAporteResolver;
 use App\Services\Aportes\TipoDocumentoAporteDescargable;
+use App\Exceptions\AporteConflictoException;
 use App\Services\Finanzas\CargarComprobanteFinancieroPrivadoService;
 use App\Support\ComprobanteCargaOperativo;
 use Illuminate\Http\Request;
@@ -73,6 +74,8 @@ class DirectorioDocumentoAporteController extends Controller
                 $request->file('archivo'),
                 trim($clave),
             );
+        } catch (AporteConflictoException $e) {
+            return response()->json(['message' => $e->getMessage(), 'code' => $e->codigo], 409);
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
