@@ -12,6 +12,7 @@ class SolicitudWorkflowService
 {
     public function __construct(
         private readonly CupoSaludService $cupo,
+        private readonly ReembolsoPagoBitacoraRegistro $bitacora,
     ) {}
 
     public function observar(Solicitud $solicitud, User $actor, string $observacion): Solicitud
@@ -105,7 +106,7 @@ class SolicitudWorkflowService
             ]);
 
             $anio = (int) $solicitud->fecha_prestacion->year;
-            $this->cupo->registrarCargoPorPago(
+            $cupoMovimiento = $this->cupo->registrarCargoPorPago(
                 $solicitud->socio,
                 $anio,
                 $monto,
@@ -119,6 +120,8 @@ class SolicitudWorkflowService
             $solicitud->estado = EstadoSolicitud::Pagada;
             $solicitud->save();
             $this->registrar($solicitud, $actor, 'pagada', "{$medio} {$referencia}");
+
+            $this->bitacora->registrarPagoAcreditadoYCupo($solicitud, $pago, $cupoMovimiento, $actor);
 
             return $solicitud->fresh(['documentos', 'historial', 'socio.user', 'pago']);
         });

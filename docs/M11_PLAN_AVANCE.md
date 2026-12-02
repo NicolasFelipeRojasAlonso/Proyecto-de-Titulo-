@@ -19,12 +19,13 @@ Base: `efa444582e3a31ea9d66f413a8eb2a3b267f2d9d`. Datos sintéticos en local/tes
 | M11 → M07 Piloto | `40e235db1c3195e2940fe4fe7d080d2ed03a8705` | 197 passed | OK | `APORTES_PILOTO_PERMISOS_M11`, `E2E_APORTES_HISTORIAL_DESCARGA_OK` |
 | M07 piloto verificado (E2E) | `09b6bc2` | (véase cierre) | OK | `E2E_M07_PILOTO_PERMISOS_OK`; legado: `E2E_APORTES_HISTORIAL_DESCARGA_OK` sin piloto |
 | M12 consulta bitácora (lectura) | `dadd8f4` | (véase cierre) | OK | `E2E_M12_AUDITORIA_OK`, API `directorio/auditoria/eventos` |
+| M07 → M12 Bitácora | `5416cc7` | 205 passed | OK | `E2E_M07_M12_AUDITORIA_ABONO_OK`, piloto `E2E_M07_PILOTO_PERMISOS_OK` |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    200 passed (1204 assertions)
-Duration: ~10s
+Tests:    205 passed (1216 assertions)
+Duration: ~12s
 ```
 
 ### Playwright (entregas 2026-12-01)
@@ -32,6 +33,7 @@ Duration: ~10s
 | Escenario | Salida clave |
 |-----------|----------------|
 | Piloto M07 (`prepare_e2e_m07_piloto_m11.php`, `APORTES_PILOTO_PERMISOS_M11=true`) | `E2E_M07_PILOTO_PERMISOS_OK`, `E2E_M07_REVOKE_DESCARGA_OK` |
+| M07 abono + auditoría M12 (`prepare_e2e_m07_m12_auditoria_abono.php`) | `E2E_M07_M12_AUDITORIA_ABONO_OK` |
 | Legado descarga (sin piloto, `aportes_e2e_historial_descarga.sqlite`) | `E2E_APORTES_HISTORIAL_DESCARGA_OK` |
 | Auditoría M12 (`prepare_e2e_m12_auditoria.php`) | `E2E_M12_AUDITORIA_OK` |
 
@@ -50,7 +52,19 @@ cd frontend && node scripts/e2e-aportes-historial-descarga.mjs
 # M12 auditoría
 cd backend && php scripts/prepare_e2e_m12_auditoria.php
 cd frontend && node scripts/e2e-m12-auditoria.mjs
+# M07 → M12 (abono/reverso en auditoría)
+cd backend && php scripts/prepare_e2e_m07_m12_auditoria_abono.php
+DB_DATABASE=.../m07_m12_auditoria_abono.sqlite APORTES_PILOTO_PERMISOS_M11=true php artisan serve --port=8001
+cd frontend && M11_E2E_SKIP_PREPARE=1 node scripts/e2e-m07-m12-auditoria-abono.mjs
 ```
+
+## Matriz de cierre M04 / M09 / M10 (etapa 4 · productores)
+
+| Módulo | Estado | Notas |
+|--------|--------|-------|
+| M04 cupo salud | entregado (pago reembolso) | `CUPO_CONSUMIDO` · commit local tras `5416cc7` |
+| M09 finanzas / pago | entregado (pago reembolso) | `PAGO_ACREDITADO` misma operación / correlación que M04 |
+| M10 cartola | pendiente | consulta propia; eventos de exportación/descarga según M12 p.5 |
 
 ## Pendiente siguiente (independiente del bloque anterior)
 
