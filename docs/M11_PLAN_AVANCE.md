@@ -35,8 +35,8 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M05→M09 recibir y visar orden | `b3c57ef` | 250 passed | OK | `M09BeneficioFinanzasFlujoTest` |
 | M09→M10 acreditar egreso / cartola ayudas | `dd2b3b2` | 252 passed | OK | `M09BeneficioCartolaAcreditacionTest`, `E2E_M09_M10_BENEFICIO_PAGO_OK` |
 | M06 bonos Invierno (flujo 1) | `dd13991` | 258 passed | OK | `M06BonosInviernoFlujoTest`, `E2E_M06_BONOS_INVIERNO_OK`, base demo 334.173 → 50.126 CLP |
-| M06 → M09 despacho (LIQ-06/07) | _(commit 1)_ | 263 passed | OK | `M06BonosDespachoAcreditacionTest` (despacho, 2 órdenes) |
-| M06 acreditación / cartola (LIQ-09) | _(commit 2)_ | 263 passed | OK | avance parcial, `PROCESADA`, `E2E_M06_FINANZAS_CARTOLA_OK` |
+| M06 → M09 despacho (LIQ-06/07) | `c6a546c` | 263 passed | OK | `M06BonosDespachoAcreditacionTest` (despacho, 2 órdenes) |
+| M06 acreditación / cartola (LIQ-09) | `d0b9db3` | 263 passed | OK | avance parcial, `PROCESADA`, `E2E_M06_FINANZAS_CARTOLA_OK` |
 
 ### Última salida PHPUnit
 
