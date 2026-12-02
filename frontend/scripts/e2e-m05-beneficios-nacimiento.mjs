@@ -42,8 +42,9 @@ try {
   if (!items.some((i) => i.codigo === 'NACIMIENTO')) throw new Error('Catálogo sin NACIMIENTO')
 
   const cargas = (await (await page.request.get(`${apiBase}/api/socio/cargas-familiares`, { headers })).json()).cargas
-  const cargaId = cargas[0]?.id
-  if (!cargaId) throw new Error('Sin carga vigente')
+  const cargaNac = cargas.find((c) => c.run === '22.222.222-2' && c.estado === 'vigente')
+  const cargaId = cargaNac?.id
+  if (!cargaId) throw new Error('Sin carga vigente para nacimiento E2E')
 
   const borrador = (
     await (

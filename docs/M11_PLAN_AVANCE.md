@@ -52,12 +52,14 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | Matriz cierre INT-01…12 + E2E M02 | *(commit local)* | 333 passed | OK | [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md): **10 V / 1 P / 0 Pen** (sintético); `E2E_M02_INCORPORACION_OK`; controles permisos/duplicidad/saldos **V** |
 | M10 cartola directorio (ficha socio) | `55ccd66` | 343 passed | OK (`index-U0zZ0ZEB.js`) | `M10DirectorioCartolaTest`; API `GET /api/directorio/socios/{id}/cartola/*`; Playwright cierre (ver fila Playwright) |
 | M13 export cartola directorio (`CARTOLA_SOCIO`) | `be63253` + cierre E2E | 343 passed | OK | `M13DirectorioCartolaExportTest`; Playwright: revocación matriz + 403 descarga sin bytes + lectura cartola |
+| M05 escolaridad BEN-04 (flujo socio + directorio) | `7cbf641` | 349 passed | OK (`index-D9b6BM7q.js`) | `M05BeneficioEscolaridadFlujoTest` (8 %, rechazo sin certificado, edad 24 inclusiva con `fecha_evaluacion_edad`); `PERIODO_ESCOLAR` duplicados; `E2E_M05_ESCOLARIDAD_OK folio=BEN-2026-001 importe=32000` |
+| M05 fallecimiento familiar BEN-06 | `e5b1218` | 349 passed | OK | `M05BeneficioFallecimientoFlujoTest` (25 %, M03 histórico al evento, sin inferir ficha); `E2E_M05_FALLECIMIENTO_OK folio=BEN-2026-002 importe=100000`; regresión `E2E_M05_BENEFICIOS_NACIMIENTO_OK` (`prepare_e2e_m05_beneficios.php`, SQLite `8001`) |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    343 passed (2536 assertions)
-Duration: ~21s
+Tests:    349 passed (2604 assertions)
+Duration: ~25s
 ```
 
 ### Playwright (entregas 2026-12-02)
@@ -85,6 +87,9 @@ Duration: ~21s
 | Cartola directorio M10 + export M13 (`prepare_e2e_m10_m13_directorio_cartola.php`, `e2e-m10-m13-directorio-cartola.mjs`) | **`E2E_M10_M13_DIRECTORIO_CARTOLA_OK socio=1 reporte=af81f6ba-e17e-461e-8f97-38cdd959bdf9 descarga_revocada=403 lectura_cartola=200`** — filtros Salud/Ayudas; 404 ajeno; export hasta `LISTO`; admin `admin.pol@synth` publica matriz sin `reportes.reporte.exportar` (FUNCIONAL_REF); revisor **sin re-login** recibe 403 sin bytes; lectura cartola 200 |
 | P06 Finanzas rectificación UI (`prepare_e2e_m09_p06_rectificacion.php`, `e2e-m09-p06-rectificacion.mjs`) | `E2E_M09_P06_RECTIFICACION_OK consumo=120000 disponible=30000 contramovimiento=2` (formulario pantalla; 403 socio; cartola REVERTIDO) |
 | M02 incorporación UI (`prepare_e2e_m02_incorporacion.php`, `e2e-m02-incorporacion.mjs`) | `E2E_M02_INCORPORACION_OK` (aprobación única → socio + 2 cargas) |
+| M05 escolaridad BEN-04 (`prepare_e2e_m05_beneficios.php`, `e2e-m05-escolaridad.mjs`, `M05_E2E_SKIP_PREPARE` opcional) | `E2E_M05_ESCOLARIDAD_OK folio=BEN-2026-001 importe=32000` |
+| M05 fallecimiento BEN-06 (mismo prepare + `e2e-m05-fallecimiento.mjs`) | `E2E_M05_FALLECIMIENTO_OK folio=BEN-2026-002 importe=100000` |
+| M05 nacimiento regresión (mismo prepare; carga `22.222.222-2` vigente) | `E2E_M05_BENEFICIOS_NACIMIENTO_OK folio=BEN-2026-001` |
 
 ### M15 · avisos portal (flujo 1 · pp. 4, 9, 17, 22)
 
@@ -286,6 +291,8 @@ NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m06-finanzas-cart
 - **PV-06** confirmación productiva de recepción conforme (cartola socio: solo lectura / PENDIENTE).
 - **PV-09** *(mantener decisión productiva pendiente según plan maestro)*.
 - **PV-10** subsanación socio tras observación.
+- **BEN-04 escolaridad:** ventana de postulación municipal (decisión separada de la 1.ª quincena de abril como referencia de devengo/pago); calendario y criterio de edad 24 años / `fecha_evaluacion_edad` productivos; homologación `PERIODO_ESCOLAR` y categoría de estudio ([`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md)).
+- **BEN-06 fallecimiento:** vigencia histórica M03 en producción (fuentes distintas de `M03_SYNTH` E2E); unidad de otorgamiento `EVENTO` y parentesco acreditable.
 
 ## Matriz de cierre M04 / M09 / M10 (etapa 4 · productores)
 
