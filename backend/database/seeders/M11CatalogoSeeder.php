@@ -106,6 +106,10 @@ class M11CatalogoSeeder extends Seeder
 
         foreach ([
             'socios.ficha.consultar' => 'Consultar ficha de socio',
+            'cartola.cartola.consultar' => 'Consultar cartola individual de socio',
+            'cartola.movimiento.consultar' => 'Consultar movimiento de cartola',
+            'cartola.recepcion.consultar' => 'Consultar recepción de pago en cartola',
+            'cartola.colilla.descargar' => 'Descargar colilla de pago desde cartola',
             'incorporaciones.solicitud.consultar' => 'Consultar incorporaciones',
             'incorporaciones.solicitud.revisar' => 'Revisar solicitud de incorporación',
             'incorporaciones.solicitud.resolver' => 'Resolver incorporación',

@@ -3,6 +3,7 @@ import { ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import EmptyState from '../../components/EmptyState.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
+import SocioFichaCartolaPanel from '../../components/SocioFichaCartolaPanel.vue'
 import { fetchSocioDirectorio, type SocioDirectorio } from '../../api/socios'
 import { etiquetaSocio, fechaCorta, tonoSocio } from '../../utils/formato'
 
@@ -94,5 +95,7 @@ function etiquetaCalidad(valor?: string | null) {
         <p v-else class="muted">Sin cargas familiares registradas.</p>
       </div>
     </section>
+
+    <SocioFichaCartolaPanel v-if="socio.id" :socio-id="socio.id" />
   </template>
 </template>
