@@ -38,13 +38,13 @@ Política vigencia directorio en piloto: `M03_PV01_VIGENCIA_SYNTH=1` (`bienestar
 | VIG-01 | `IncorporacionM03CargaTest::vig01…`; **`E2E_M02_M03_INCORPORACION_UI_OK`** (`fecha_efectiva` UI, `programada` / vigente por fecha) | — |
 | VIG-02 | PHPUnit + `E2E_M03_VIGENCIA_OK` + **`E2E_M03_VIGENCIA_UI_OK`** | — |
 | VIG-03 | Igual que VIG-02 (UI + API) | — |
-| VIG-04 | **`M03AltaCargaDirectorioTest`**; **`VERIFY_M03_ALTA_CONCURRENTE_OK`** (`curl+dual_background+sqlite`) | — |
+| VIG-04 | **`M03AltaCargaDirectorioTest`**; **`VERIFY_M03_ALTA_CONCURRENTE_OK`** | Concurrencia **no acreditada** como dos procesos `artisan serve` sobre la misma SQLite: se usaron **dos clientes HTTP** (`curl` en paralelo) contra **un** servidor; el solapamiento de escritura concurrente en fichero SQLite **no quedó demostrado** |
 | VIG-05 | **`M03AltaCargaDirectorioTest`** (revisión 202 / bloqueo 409 política validada) | Producción sin sintético (PV-M03-02) |
 | VIG-06 | 409 `VERSION_OBSOLETA` en API; UI refresca revisión y conserva causal | Rectificación RUN con evidencia (flujo completo) |
 | VIG-07 | `M03VigenciaDirectorioTest::rechazo_cambio…` | UI rechazo (solo API hoy) |
 | VIG-08 | `M05BeneficioFallecimientoFlujoTest` (regresión BEN-06 conservada) | Fuentes no sintéticas (PV-M03-01) |
 | VIG-09 | `M03VigenciaDirectorioTest` ficha ajena; permisos M11 en UI consultor | Descarga documental carga ajena |
-| VIG-10 | — | **Entrega separada:** migración legados duplicados |
+| VIG-10 | **`M03Vig10BackfillLegadoTest`**; **`VERIFY_M03_VIG10_OK`** (`sqlite+artisan+m03:backfill-cargas-legado`, 2 pasadas) | Producción: **PV-11/PV-13** datos y motor municipales |
 | VIG-11 | **`E2E_M03_VIGENCIA_UI_OK`** (validación HTML5 móvil, foco, escritorio baja/reactivación) | Auditoría a11y ampliada |
 
 ## Reproducción
@@ -80,6 +80,19 @@ cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB
   NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m03-vigencia-ui.mjs
 ```
 
+### Backfill legado VIG-10 (PV-M03-10 sintético)
+
+```bash
+cd backend && M03_PV10_BACKFILL_SYNTH=1 php scripts/prepare_e2e_m03_vig10_legado.php
+M03_PV10_BACKFILL_SYNTH=1 php scripts/verify_m03_vig10_backfill.php
+# o pasadas explícitas:
+M03_PV10_BACKFILL_SYNTH=1 php artisan m03:backfill-cargas-legado --inventario
+M03_PV10_BACKFILL_SYNTH=1 php artisan m03:backfill-cargas-legado --pasada=1
+M03_PV10_BACKFILL_SYNTH=1 php artisan m03:backfill-cargas-legado --pasada=2
+```
+
+Salida verificada (dic 2026): `VERIFY_M03_VIG10_OK` — inventario 7 cargas / 2 grupos RUN equivalente / 1 ambiguo previsto; pasada 1 `intervalos_certificados=1`, `revision_pendiente=2`, `sombra=1`; pasada 2 conserva huella (IDs, vigencias, revisiones).
+
 ### Alta concurrente VIG-04 (PV-M03-02)
 
 ```bash
@@ -96,4 +109,4 @@ Salida esperada: `VERIFY_M03_ALTA_CONCURRENTE_OK carga=… motor=curl+dual_backg
 cd backend && php artisan test
 ```
 
-Cierre verificado: **378** tests; `M03AltaCargaDirectorioTest`, `IncorporacionM03CargaTest`, regresión BEN-06 / baja-reactivación.
+Cierre verificado: **382** tests; `M03Vig10BackfillLegadoTest`, `M03AltaCargaDirectorioTest`, regresión BEN-06 / baja-reactivación. Build `index-DoWnvmKa.js`.
