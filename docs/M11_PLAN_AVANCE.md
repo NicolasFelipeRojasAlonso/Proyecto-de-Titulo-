@@ -27,9 +27,9 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M13 export cartola salud | `a6dbc1b` | 221 passed | OK | `E2E_M13_CARTOLA_EXPORT_SALUD_OK`, `M13CartolaSaludExportTest` |
 | M13 export cartola aportes | `8df39dd` | 223 passed | OK | `M13CartolaAportesExportTest` |
 | M13 export CON-09 (cierre) | `4d5525a` | 230 passed | OK | `M13CartolaExportCon09Test` |
-| M13 Playwright CON-09 | *(commit M13 E2E)* | — | OK | `E2E_M13_CARTOLA_EXPORT_CON09_OK`, `verify_e2e_http_m13.php` + `verify_e2e_m13_export_con09_xlsx.php` |
+| M13 Playwright CON-09 | `eaf0094` | — | OK | `E2E_M13_CARTOLA_EXPORT_CON09_OK`, `verify_e2e_http_m13.php` + `verify_e2e_m13_export_con09_xlsx.php` |
 | M14 configuración (flujo 1) | `ddcb517` | 233 passed | OK | `M14ConfiguracionFlujoTest` |
-| M14 agenda/cierres VER-01–03 | *(commit M14 agenda)* | 233 passed | OK | `M14ConfiguracionAgendaVerTest`, `POST .../cierres`, `E2E_M14_CONFIGURACION_OK` |
+| M14 agenda/cierres VER-01–03 | `b08c9bc` | 233 passed | OK | `M14ConfiguracionAgendaVerTest`, `POST .../cierres`, `E2E_M14_CONFIGURACION_OK` |
 
 ### Última salida PHPUnit
 
