@@ -92,6 +92,44 @@ final class CartolaSaludConsultaService
             ->first();
     }
 
+    public function revisionCartolaSalud(Socio $socio, int $anio): string
+    {
+        return $this->revisionCartola($socio, $anio);
+    }
+
+    /**
+     * Movimientos salud del año (opcional mes) para exportación M13.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function movimientosSaludParaExport(Socio $socio, int $anio, ?int $mes = null): array
+    {
+        $query = Pago::query()
+            ->whereHas('solicitud', function ($q) use ($socio, $anio, $mes) {
+                $q->where('socio_id', $socio->id)
+                    ->whereYear('fecha_prestacion', $anio);
+                if ($mes !== null && $mes >= 1 && $mes <= 12) {
+                    $q->whereMonth('fecha_prestacion', $mes);
+                }
+            })
+            ->orderByDesc('fecha_pago')
+            ->orderByDesc('id');
+
+        return $query->get()
+            ->map(function (Pago $p) use ($socio) {
+                $fila = $this->pagoM09->mapearPagoSalud($p);
+                $cupo = $this->cupoM04->cupoMovimientoPorPago((int) $p->id);
+                $saldo = $this->cupoM04->saldoHistorico($cupo);
+                $fila['saldo_resultante_clp'] = $saldo['saldo_resultante_clp'];
+                $fila['saldo_historico_etiqueta'] = $saldo['saldo_historico_etiqueta'];
+                $fila['recepcion_etiqueta'] = $this->pagoM09->recepcion($p)['estado_etiqueta'];
+
+                return $fila;
+            })
+            ->values()
+            ->all();
+    }
+
     private function revisionCartola(Socio $socio, int $anio): string
     {
         $ultimo = DB::table('pagos')

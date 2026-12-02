@@ -5,8 +5,10 @@ import StatStrip from '../../components/StatStrip.vue'
 import {
   fetchCartola,
   fetchCartolaAportes,
+  fetchCartolaResumen,
   type CartolaAporteFila,
 } from '../../api/reembolso'
+import { consultarReporteSocio, descargarReporteSocio, solicitarCartolaSocio } from '../../api/reportes'
 import { ApiError } from '../../api/client'
 import { beneficiosCartola } from '../../mocks/cartola'
 import StatusBadge from '../../components/StatusBadge.vue'
@@ -40,6 +42,9 @@ const aportesError = ref('')
 const aportesIntegracion = ref<'DISPONIBLE' | 'INTEGRACION_DESHABILITADA' | 'DESCONOCIDO'>('DESCONOCIDO')
 const filasAportes = ref<CartolaAporteFila[]>([])
 const revisionAportes = ref<string | null>(null)
+const revisionSaludExport = ref<string | null>(null)
+const exportando = ref(false)
+const exportEstado = ref('')
 
 function etiquetaMontoAporte(fila: CartolaAporteFila): string {
   if (fila.estado_cartola === 'EN_REVISION' && fila.monto_ultimo_publicado_clp != null) {
@@ -87,9 +92,72 @@ async function cargarAportes(page = 1, revision?: string | null) {
   }
 }
 
+async function esperarReporteListo(reporteId: string) {
+  for (let intento = 0; intento < 40; intento += 1) {
+    const st = await consultarReporteSocio(reporteId)
+    exportEstado.value = st.data.estado_etiqueta
+    if (st.data.resultado_codigo === 'CAMBIO_DATOS') {
+      exportEstado.value = 'Los datos cambiaron; exporte de nuevo.'
+      return
+    }
+    if (st.data.descarga_disponible) {
+      await descargarReporteSocio(reporteId, `cartola-socio-${anioCartola}.xlsx`)
+      exportEstado.value = 'Archivo descargado.'
+      return
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250))
+  }
+  exportEstado.value = 'La generación está tardando; intente más tarde.'
+}
+
+async function exportarExcel() {
+  if (!revisionSaludExport.value) {
+    exportEstado.value = 'No hay revisión de cartola para exportar.'
+    return
+  }
+  exportando.value = true
+  exportEstado.value = 'Solicitando exportación…'
+  try {
+    const secciones = ['salud'] as string[]
+    const payload: {
+      anio: number
+      secciones: string[]
+      revision_cartola: string
+      revision_cartola_aportes?: string
+    } = {
+      anio: anioCartola,
+      secciones,
+      revision_cartola: revisionSaludExport.value,
+    }
+    if (aportesIntegracion.value === 'DISPONIBLE' && revisionAportes.value) {
+      secciones.push('aportes')
+      payload.revision_cartola_aportes = revisionAportes.value
+    }
+    const res = await solicitarCartolaSocio(
+      payload,
+      `cartola-export-${anioCartola}-${revisionSaludExport.value.slice(0, 8)}`,
+    )
+    await esperarReporteListo(res.data.reporte_id)
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 409) {
+      exportEstado.value = 'La cartola se actualizó; recargue la página e intente de nuevo.'
+    } else if (e instanceof ApiError && e.status === 503) {
+      exportEstado.value = 'Exportación no habilitada en este entorno.'
+    } else {
+      exportEstado.value = 'No fue posible exportar la cartola.'
+    }
+  } finally {
+    exportando.value = false
+  }
+}
+
 onMounted(async () => {
   try {
-    const data = await fetchCartola(anioCartola)
+    const [data, resumen] = await Promise.all([
+      fetchCartola(anioCartola),
+      fetchCartolaResumen(anioCartola),
+    ])
+    revisionSaludExport.value = resumen.data.revision_cartola
     anual.value = data.anual
     utilizado.value = data.utilizado
     disponible.value = data.disponible
@@ -124,6 +192,19 @@ function etiquetaMedio(medio: string, referencia?: string) {
         { label: 'Disponible', value: clp(disponible) },
       ]"
     />
+
+    <div class="cartola-export panel" data-testid="cartola-export-panel">
+      <button
+        type="button"
+        class="btn"
+        data-testid="cartola-exportar-excel"
+        :disabled="exportando || !revisionSaludExport"
+        @click="exportarExcel"
+      >
+        Exportar Excel
+      </button>
+      <p v-if="exportEstado" class="muted" data-testid="cartola-export-estado">{{ exportEstado }}</p>
+    </div>
 
     <div class="section-head" data-testid="cartola-salud-section"><h2>Movimientos salud</h2></div>
     <p v-if="movimientos.length === 0" class="muted">Aún no hay movimientos registrados en el año en curso.</p>
@@ -276,5 +357,12 @@ function etiquetaMedio(medio: string, referencia?: string) {
 }
 .cartola-aportes {
   margin-top: 1.25rem;
+}
+.cartola-export {
+  margin: 0.75rem 0 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
 }
 </style>

@@ -59,4 +59,8 @@ return [
             ],
         ],
     ],
+
+    'reportes' => [
+        'cartola_socio_habilitada' => env('REPORTES_CARTOLA_SOCIO_HABILITADA', true),
+    ],
 ];
