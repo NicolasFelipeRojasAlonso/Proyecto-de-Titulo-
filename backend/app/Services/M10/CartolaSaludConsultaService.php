@@ -7,6 +7,7 @@ use App\Models\Pago;
 use App\Models\Socio;
 use App\Services\M04\SaludCupoProyeccionService;
 use App\Services\M07\AporteIndividualCartolaProyeccionService;
+use App\Services\M09\BeneficioAyudaProyeccionService;
 use App\Services\M09\SaludPagoProyeccionService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,7 @@ final class CartolaSaludConsultaService
         private readonly SaludCupoProyeccionService $cupoM04,
         private readonly SaludPagoProyeccionService $pagoM09,
         private readonly AporteIndividualCartolaProyeccionService $aportesM07,
+        private readonly BeneficioAyudaProyeccionService $ayudasM09,
     ) {}
 
     /**
@@ -30,7 +32,7 @@ final class CartolaSaludConsultaService
             'revision_cartola' => $this->revisionCartola($socio, $anio),
             'consultada_at' => now('UTC')->toIso8601String(),
             'salud' => array_merge(['estado' => 'DISPONIBLE'], $salud),
-            'ayudas' => ['estado' => 'PENDIENTE_INTEGRACION', 'total_clp' => null],
+            'ayudas' => $this->ayudasM09->resumenSeccion($socio, $anio),
             'aportes' => $this->aportesM07->resumenSeccion($socio, $anio),
         ];
     }
@@ -38,6 +40,27 @@ final class CartolaSaludConsultaService
     /**
      * @return array{data: list<array<string, mixed>>, meta: array<string, mixed>}
      */
+    /**
+     * @return array{data: list<array<string, mixed>>, meta: array<string, mixed>}
+     */
+    public function ayudasBeneficio(Socio $socio, int $anio, int $page, int $perPage): array
+    {
+        return $this->ayudasM09->listarAcreditados($socio, $anio, $page, $perPage);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function detalleAyuda(Socio $socio, string $movimientoId): ?array
+    {
+        return $this->ayudasM09->detalleAyuda($socio, $movimientoId);
+    }
+
+    public function ayudaPropia(Socio $socio, string $movimientoId): ?\App\Models\M09OrdenPago
+    {
+        return $this->ayudasM09->ayudaPropia($socio, $movimientoId);
+    }
+
     public function pagosSalud(Socio $socio, int $anioCupo, int $page, int $perPage): array
     {
         $query = Pago::query()

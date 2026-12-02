@@ -71,12 +71,15 @@ class SocioCartolaController extends Controller
         abort_unless($socio, 403);
         $anio = (int) $request->integer('anio', now()->year);
         $seccion = $request->string('seccion', 'salud')->toString();
+        $page = max(1, (int) $request->integer('page', 1));
+        $perPage = min(100, max(1, (int) $request->integer('per_page', 20)));
+
+        if ($seccion === 'ayudas') {
+            return response()->json($cartola->ayudasBeneficio($socio, $anio, $page, $perPage));
+        }
         if ($seccion !== 'salud') {
             return response()->json(['data' => [], 'meta' => ['total' => 0]]);
         }
-
-        $page = max(1, (int) $request->integer('page', 1));
-        $perPage = min(100, max(1, (int) $request->integer('per_page', 20)));
 
         return response()->json($cartola->pagosSalud($socio, $anio, $page, $perPage));
     }
@@ -90,6 +93,9 @@ class SocioCartolaController extends Controller
         abort_unless($socio, 403);
 
         $detalle = $cartola->detalleSalud($socio, $movimientoId);
+        if ($detalle === null) {
+            $detalle = $cartola->detalleAyuda($socio, $movimientoId);
+        }
         abort_if($detalle === null, 404);
 
         return response()->json(['data' => $detalle]);

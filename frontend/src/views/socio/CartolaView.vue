@@ -5,12 +5,13 @@ import StatStrip from '../../components/StatStrip.vue'
 import {
   fetchCartola,
   fetchCartolaAportes,
+  fetchCartolaAyudas,
   fetchCartolaResumen,
   type CartolaAporteFila,
+  type CartolaAyudaFila,
 } from '../../api/reembolso'
 import { consultarReporteSocio, descargarReporteSocio, solicitarCartolaSocio } from '../../api/reportes'
 import { ApiError } from '../../api/client'
-import { beneficiosCartola } from '../../mocks/cartola'
 import StatusBadge from '../../components/StatusBadge.vue'
 import type { Tono } from '../../types'
 import { clp, fechaCorta } from '../../utils/formato'
@@ -45,6 +46,9 @@ const revisionAportes = ref<string | null>(null)
 const revisionSaludExport = ref<string | null>(null)
 const exportando = ref(false)
 const exportEstado = ref('')
+const ayudasCargando = ref(true)
+const ayudasError = ref('')
+const filasAyudas = ref<CartolaAyudaFila[]>([])
 
 function etiquetaMontoAporte(fila: CartolaAporteFila): string {
   if (fila.estado_cartola === 'EN_REVISION' && fila.monto_ultimo_publicado_clp != null) {
@@ -58,6 +62,19 @@ function tonoAporte(estado: CartolaAporteFila['estado_cartola']): Tono {
   if (estado === 'PUBLICADO') return 'naturaleza'
   if (estado === 'EN_REVISION') return 'energia'
   return 'neutral'
+}
+
+async function cargarAyudas() {
+  ayudasCargando.value = true
+  ayudasError.value = ''
+  try {
+    const res = await fetchCartolaAyudas(anioCartola)
+    filasAyudas.value = res.data
+  } catch {
+    ayudasError.value = 'No fue posible cargar las ayudas acreditadas.'
+  } finally {
+    ayudasCargando.value = false
+  }
 }
 
 async function cargarAportes(page = 1, revision?: string | null) {
@@ -169,6 +186,7 @@ onMounted(async () => {
     cargando.value = false
   }
   void cargarAportes(1)
+  void cargarAyudas()
 })
 
 function etiquetaMedio(medio: string, referencia?: string) {
@@ -325,24 +343,30 @@ function etiquetaMedio(medio: string, referencia?: string) {
       </template>
     </section>
 
-    <div class="section-head"><h2>Beneficios sociales</h2></div>
-    <p class="muted note-proto">Los beneficios sociales de esta sección permanecen en diseño (fuera del núcleo EA2).</p>
-    <div class="table-wrap">
-      <table class="data">
+    <div class="section-head"><h2>Ayudas (beneficios acreditados)</h2></div>
+    <p v-if="ayudasCargando" class="muted">Cargando ayudas…</p>
+    <p v-else-if="ayudasError" class="form-error">{{ ayudasError }}</p>
+    <div v-else class="table-wrap">
+      <table class="data" data-testid="cartola-ayudas">
         <thead>
           <tr>
-            <th>Beneficio</th>
-            <th>Periodo</th>
+            <th>Concepto</th>
+            <th>Folio</th>
+            <th>Fecha</th>
             <th>Estado</th>
             <th>Monto</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="beneficio in beneficiosCartola" :key="beneficio.nombre">
-            <td>{{ beneficio.nombre }}</td>
-            <td>{{ beneficio.periodo }}</td>
-            <td><StatusBadge :texto="beneficio.estado" :tono="beneficio.tono" /></td>
-            <td>{{ beneficio.monto }}</td>
+          <tr v-if="filasAyudas.length === 0">
+            <td colspan="5" class="muted">Sin pagos acreditados en este año.</td>
+          </tr>
+          <tr v-for="fila in filasAyudas" :key="fila.movimiento_id" data-testid="cartola-ayuda-fila">
+            <td>{{ fila.concepto }}</td>
+            <td>{{ fila.folio_origen }}</td>
+            <td>{{ fechaCorta(fila.fecha_efectiva) }}</td>
+            <td><StatusBadge :texto="fila.estado_etiqueta" tono="naturaleza" /></td>
+            <td>{{ clp(fila.importe_clp) }}</td>
           </tr>
         </tbody>
       </table>

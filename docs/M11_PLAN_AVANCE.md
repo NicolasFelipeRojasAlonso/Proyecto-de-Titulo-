@@ -32,12 +32,14 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M14 agenda/cierres VER-01–03 | `b08c9bc` | 233 passed | OK | `M14ConfiguracionAgendaVerTest`, `POST .../cierres`, `E2E_M14_CONFIGURACION_OK` |
 | M05 nacimiento (flujo 1) | `2a152cf` | 239 passed | OK | `M05BeneficioNacimientoFlujoTest`, `E2E_M05_BENEFICIOS_NACIMIENTO_OK` |
 | M05 directorio revisión (flujo 2) | `6d122cf` | 246 passed | OK | `M05BeneficioDirectorioFlujoTest`, `E2E_M05_DIRECTORIO_REVISION_OK` |
+| M05→M09 recibir y visar orden | `b3c57ef` | 250 passed | OK | `M09BeneficioFinanzasFlujoTest` |
+| M09→M10 acreditar egreso / cartola ayudas | `80710d9` | 252 passed | OK | `M09BeneficioCartolaAcreditacionTest`, `E2E_M09_M10_BENEFICIO_PAGO_OK` |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    246 passed (1625 assertions)
-Duration: ~14s
+Tests:    252 passed (1710 assertions)
+Duration: ~20s
 ```
 
 ### Playwright (entregas 2026-12-02)
@@ -131,11 +133,39 @@ NODE_PATH=../docs/evidencias-ea2/node_modules E2E_API_BASE=http://127.0.0.1:8001
 
 - Playwright: `E2E_M05_DIRECTORIO_REVISION_OK folio=BEN-2026-001`.
 
-### Pendientes M05
+### M09 · recibir y visar orden (M05→M09)
 
+- Tabla **`m09_ordenes_pago`**, recepción idempotente de **`m09_entregas_beneficio`** → `CONFIRMADO_M09`, orden **$80.000** demo.
+- API: `GET/POST /api/directorio/finanzas/entregas/{id}/recibir`, `GET /ordenes`, `POST /ordenes/{id}/visar` (revisión esperada + `Idempotency-Key`).
+- Permisos M11: `finanzas.pago.consultar` y `finanzas.pago.visar` por separado; eventos M12 `ORDEN_RECIBIDA` / `ORDEN_VISADA`.
+- UI: `FinanzasView.vue` (entregas pendientes + visación). Recibir/visar no alteran caja ni cupo salud.
+
+```bash
+php artisan test --filter=M09BeneficioFinanzasFlujoTest
+cd frontend && npm run build
+```
+
+### M09→M10 · acreditar egreso y cartola ayudas
+
+- `POST /api/directorio/finanzas/ordenes/{id}/registrar` (`finanzas.pago.registrar`): cuenta, referencia, fecha, comprobante privado, egreso `BENEFICIO_SOCIO`, `PAGADO_ACREDITADO`, M12 `PAGO_BENEFICIO_ACREDITADO`.
+- Cartola socio: `GET /api/socio/cartola/movimientos?seccion=ayudas`; resumen `ayudas` en `/cartola/resumen`; UI `CartolaView.vue`.
+
+```bash
+php scripts/prepare_e2e_m09_beneficio_pago.php && php artisan optimize:clear
+php artisan serve --host=127.0.0.1 --port=8001   # database.sqlite del prepare
+cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --port=5173
+php scripts/verify_e2e_http_m09_beneficio.php http://127.0.0.1:8001
+NODE_PATH=../docs/evidencias-ea2/node_modules E2E_API_BASE=http://127.0.0.1:8001 node scripts/e2e-m09-m10-beneficio-pago.mjs
+```
+
+- Playwright: `E2E_M09_M10_BENEFICIO_PAGO_OK` — aprobación → orden → visación → transferencia → cartola; aislamiento por socio.
+
+### Pendientes M05 / productivos
+
+- **PV-03** acta productiva (evidencia sintética 100 en local/testing).
+- **PV-06** confirmación productiva de recepción conforme (cartola socio: solo lectura / PENDIENTE).
+- **PV-09** *(mantener decisión productiva pendiente según plan maestro)*.
 - **PV-10** subsanación socio tras observación.
-- **M09** confirmar traspaso financiero desde entrega pendiente.
-- **PV-03** acta productiva (reemplazar evidencia sintética 100).
 
 ## Matriz de cierre M04 / M09 / M10 (etapa 4 · productores)
 

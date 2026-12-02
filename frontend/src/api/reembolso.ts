@@ -183,6 +183,22 @@ export async function fetchCartolaResumen(anio?: number): Promise<CartolaResumen
   return apiFetch<CartolaResumenM10>(`/socio/cartola/resumen${q}`)
 }
 
+export interface CartolaAyudaFila {
+  movimiento_id: string
+  concepto: string
+  importe_clp: number
+  fecha_efectiva: string
+  estado_etiqueta: string
+  folio_origen: string
+}
+
+export async function fetchCartolaAyudas(anio: number, page = 1): Promise<{
+  data: CartolaAyudaFila[]
+  meta: { total: number }
+}> {
+  return apiFetch(`/socio/cartola/movimientos?seccion=ayudas&anio=${anio}&page=${page}`)
+}
+
 export async function fetchCartolaAportes(params: {
   anio?: number
   mes?: number
