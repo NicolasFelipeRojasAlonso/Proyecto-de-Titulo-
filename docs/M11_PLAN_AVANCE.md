@@ -25,7 +25,7 @@ Base: `efa444582e3a31ea9d66f413a8eb2a3b267f2d9d`. Datos sintéticos en local/tes
 | M10 cartola salud (socio) | `773ed25` | 212 passed | OK | `E2E_M10_CARTOLA_SALUD_OK`, `M10CartolaSaludTest` |
 | M10 cartola aportes (socio) | `cd30e6c` | 216 passed | OK | `E2E_M10_CARTOLA_APORTES_OK`, `M10CartolaAportesTest` |
 | M13 export cartola salud | `a6dbc1b` | 221 passed | OK | `E2E_M13_CARTOLA_EXPORT_SALUD_OK`, `M13CartolaSaludExportTest` |
-| M13 export cartola aportes | *(este commit)* | 223 passed | OK | `M13CartolaAportesExportTest` |
+| M13 export cartola aportes | `8df39dd` | 223 passed | OK | `M13CartolaAportesExportTest` |
 
 ### Última salida PHPUnit
 
