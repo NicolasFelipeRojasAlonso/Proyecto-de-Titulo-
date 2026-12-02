@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Services\M09\SaludPagoProyeccionService;
 use App\Services\M10\CartolaSaludConsultaService;
+use App\Services\M07\AporteIndividualCartolaProyeccionService;
+use App\Services\M07\CartolaRevisionObsoletaException;
 use App\Services\M10\EntregarColillaPagoSaludService;
 use App\Services\M04\SaludCupoProyeccionService;
 use App\Services\Reembolso\CupoSaludService;
@@ -106,6 +108,39 @@ class SocioCartolaController extends Controller
         abort_if($pago === null, 404);
 
         return response()->json(['data' => $pagoM09->recepcion($pago)]);
+    }
+
+    public function aportes(Request $request, AporteIndividualCartolaProyeccionService $aportes): JsonResponse
+    {
+        $socio = $request->user()->socio;
+        abort_unless($socio, 403);
+
+        if (! $aportes->integracionDisponible()) {
+            return response()->json([
+                'data' => [],
+                'meta' => ['estado' => 'INTEGRACION_DESHABILITADA', 'total' => 0],
+            ], 503);
+        }
+
+        $anio = (int) $request->integer('anio', now()->year);
+        $mes = $request->has('mes') ? (int) $request->integer('mes') : null;
+        $estado = $request->string('estado')->toString() ?: null;
+        $page = max(1, (int) $request->integer('page', 1));
+        $perPage = min(100, max(1, (int) $request->integer('per_page', 20)));
+        $revision = $request->query('revision_cartola');
+        $revision = is_string($revision) && $revision !== '' ? $revision : null;
+
+        try {
+            $payload = $aportes->listar($socio, $anio, $mes, $estado, $page, $perPage, $revision);
+        } catch (CartolaRevisionObsoletaException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'code' => 'CARTOLA_ACTUALIZADA',
+                'revision_cartola' => $e->revisionActual,
+            ], 409);
+        }
+
+        return response()->json($payload);
     }
 
     public function colilla(

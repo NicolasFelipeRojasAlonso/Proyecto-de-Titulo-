@@ -35,4 +35,9 @@ class ConciliacionDetalleSocio extends Model
     {
         return $this->belongsTo(Socio::class);
     }
+
+    public function conciliacion(): BelongsTo
+    {
+        return $this->belongsTo(ConciliacionAporte::class, 'conciliacion_aporte_id');
+    }
 }

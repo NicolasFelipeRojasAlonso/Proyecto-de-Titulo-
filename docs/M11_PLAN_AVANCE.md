@@ -23,12 +23,13 @@ Base: `efa444582e3a31ea9d66f413a8eb2a3b267f2d9d`. Datos sintéticos en local/tes
 | M04/M09 → M12 (pago reembolso) | `3873eeb` | 208 passed | — | `M12M04M09BitacoraIntegracionTest`, correlación única operación |
 | M04/M09 fuente salud (cartola) | `39183a1` | 212 passed | — | egreso `REEMBOLSO_SALUD`, proyecciones cupo/pago |
 | M10 cartola salud (socio) | `773ed25` | 212 passed | OK | `E2E_M10_CARTOLA_SALUD_OK`, `M10CartolaSaludTest` |
+| M10 cartola aportes (socio) | `b5e4694` | 216 passed | OK | `E2E_M10_CARTOLA_APORTES_OK`, `M10CartolaAportesTest` |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    212 passed (1266 assertions)
-Duration: ~10s
+Tests:    216 passed (1326 assertions)
+Duration: ~11s
 ```
 
 ### Playwright (entregas 2026-12-02)
@@ -36,6 +37,7 @@ Duration: ~10s
 | Escenario | Salida clave |
 |-----------|----------------|
 | Cartola salud M10 (`prepare_e2e_m10_cartola_salud.php`) | `E2E_M10_CARTOLA_SALUD_OK` |
+| Cartola aportes M10 (`prepare_e2e_m10_cartola_aportes.php`, CON-09) | `E2E_M10_CARTOLA_APORTES_OK` |
 | Piloto M07 | `E2E_M07_PILOTO_PERMISOS_OK` |
 | M07 abono + auditoría M12 | `E2E_M07_M12_AUDITORIA_ABONO_OK` |
 | Auditoría M12 | `E2E_M12_AUDITORIA_OK` |
@@ -50,6 +52,11 @@ cd backend && php scripts/prepare_e2e_m10_cartola_salud.php
 DB_DATABASE=.../m10_cartola_salud_e2e.sqlite php artisan serve --port=8001
 cd frontend && npm run dev -- --port=5173
 node scripts/e2e-m10-cartola-salud.mjs
+# M10 cartola aportes
+cd backend && php scripts/prepare_e2e_m10_cartola_aportes.php
+DB_CONNECTION=sqlite DB_DATABASE=.../m10_cartola_aportes_e2e.sqlite php artisan serve --port=8001
+cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --port=5173
+node scripts/e2e-m10-cartola-aportes.mjs
 ```
 
 ## Matriz de cierre M04 / M09 / M10 (etapa 4 · productores)
@@ -59,10 +66,11 @@ node scripts/e2e-m10-cartola-salud.mjs
 | M04 cupo salud | `39183a1` | Proyección cupo + `CUPO_CONSUMIDO` M12 (`3873eeb`) |
 | M09 finanzas / pago | `39183a1` | Egreso acreditado, recepción en `pagos`, bitácora M12 |
 | M10 cartola salud | `773ed25` | API resumen/movimientos/detalle/recepción/colilla; `GET /cartola` compatible |
+| M10 cartola aportes | `b5e4694` | `GET /socio/cartola/aportes`, proyección M07, UI socio, 409 `revision_cartola` |
 
 ## Pendiente siguiente (independiente del bloque anterior)
 
 - **PV-06:** confirmación productiva de recepción conforme (solo lectura / PENDIENTE en esta entrega).
-- Sección **aportes** en cartola (contrato M07) y **ayudas/bonos** (M05/M06).
+- Sección **ayudas/bonos** (M05/M06) en cartola.
 - Cartola directiva `GET /directorio/socios/{id}/cartola` y exportación M13.
 - Activación productiva piloto M07 (`APORTES_PILOTO_PERMISOS_M11`) — aprobación municipal.

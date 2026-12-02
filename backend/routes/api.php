@@ -120,5 +120,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/cartola/movimientos/{movimientoId}', [SocioCartolaController::class, 'movimientoDetalle']);
         Route::get('/cartola/movimientos/{movimientoId}/recepcion', [SocioCartolaController::class, 'recepcion']);
         Route::get('/cartola/movimientos/{movimientoId}/colilla', [SocioCartolaController::class, 'colilla']);
+        Route::get('/cartola/aportes', [SocioCartolaController::class, 'aportes']);
     });
 });

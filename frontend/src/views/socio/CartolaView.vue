@@ -2,10 +2,18 @@
 import { onMounted, ref } from 'vue'
 import PageHeader from '../../components/PageHeader.vue'
 import StatStrip from '../../components/StatStrip.vue'
-import { fetchCartola } from '../../api/reembolso'
+import {
+  fetchCartola,
+  fetchCartolaAportes,
+  type CartolaAporteFila,
+} from '../../api/reembolso'
+import { ApiError } from '../../api/client'
 import { beneficiosCartola } from '../../mocks/cartola'
 import StatusBadge from '../../components/StatusBadge.vue'
+import type { Tono } from '../../types'
 import { clp, fechaCorta } from '../../utils/formato'
+
+const anioCartola = new Date().getFullYear()
 
 const cargando = ref(true)
 const error = ref('')
@@ -27,9 +35,61 @@ const movimientos = ref<
   }[]
 >([])
 
+const aportesCargando = ref(true)
+const aportesError = ref('')
+const aportesIntegracion = ref<'DISPONIBLE' | 'INTEGRACION_DESHABILITADA' | 'DESCONOCIDO'>('DESCONOCIDO')
+const filasAportes = ref<CartolaAporteFila[]>([])
+const revisionAportes = ref<string | null>(null)
+
+function etiquetaMontoAporte(fila: CartolaAporteFila): string {
+  if (fila.estado_cartola === 'EN_REVISION' && fila.monto_ultimo_publicado_clp != null) {
+    return `${clp(fila.monto_ultimo_publicado_clp)} (último publicado)`
+  }
+  if (fila.monto_propio_clp != null) return clp(fila.monto_propio_clp)
+  return '—'
+}
+
+function tonoAporte(estado: CartolaAporteFila['estado_cartola']): Tono {
+  if (estado === 'PUBLICADO') return 'naturaleza'
+  if (estado === 'EN_REVISION') return 'energia'
+  return 'neutral'
+}
+
+async function cargarAportes(page = 1, revision?: string | null) {
+  aportesCargando.value = true
+  aportesError.value = ''
+  try {
+    const res = await fetchCartolaAportes({
+      anio: anioCartola,
+      page,
+      per_page: 24,
+      revision_cartola: revision ?? revisionAportes.value ?? undefined,
+    })
+    aportesIntegracion.value = res.meta.estado
+    revisionAportes.value = res.meta.revision_cartola
+    if (page === 1) {
+      filasAportes.value = res.data
+    } else {
+      filasAportes.value = [...filasAportes.value, ...res.data]
+    }
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 503) {
+      aportesIntegracion.value = 'INTEGRACION_DESHABILITADA'
+      filasAportes.value = []
+    } else if (e instanceof ApiError && e.status === 409 && e.code === 'CARTOLA_ACTUALIZADA') {
+      await cargarAportes(1, null)
+      return
+    } else {
+      aportesError.value = 'No fue posible cargar los aportes.'
+    }
+  } finally {
+    aportesCargando.value = false
+  }
+}
+
 onMounted(async () => {
   try {
-    const data = await fetchCartola()
+    const data = await fetchCartola(anioCartola)
     anual.value = data.anual
     utilizado.value = data.utilizado
     disponible.value = data.disponible
@@ -40,6 +100,7 @@ onMounted(async () => {
   } finally {
     cargando.value = false
   }
+  void cargarAportes(1)
 })
 
 function etiquetaMedio(medio: string, referencia?: string) {
@@ -64,7 +125,7 @@ function etiquetaMedio(medio: string, referencia?: string) {
       ]"
     />
 
-    <div class="section-head"><h2>Movimientos salud</h2></div>
+    <div class="section-head" data-testid="cartola-salud-section"><h2>Movimientos salud</h2></div>
     <p v-if="movimientos.length === 0" class="muted">Aún no hay movimientos registrados en el año en curso.</p>
 
     <template v-else>
@@ -131,6 +192,58 @@ function etiquetaMedio(medio: string, referencia?: string) {
       </div>
     </template>
 
+    <section class="cartola-aportes" data-testid="cartola-aportes-section">
+      <div class="section-head"><h2>Aportes</h2></div>
+      <p v-if="aportesCargando" class="muted">Cargando aportes…</p>
+      <p v-else-if="aportesError" class="form-error">{{ aportesError }}</p>
+      <p
+        v-else-if="aportesIntegracion === 'INTEGRACION_DESHABILITADA'"
+        class="muted"
+        data-testid="cartola-aportes-integracion-off"
+      >
+        La consulta de aportes no está habilitada en este entorno.
+      </p>
+      <p v-else-if="filasAportes.length === 0" class="muted" data-testid="cartola-aportes-vacio">
+        No hay períodos de aportes para el año consultado.
+      </p>
+      <template v-else>
+        <div class="table-wrap solo-tabla">
+          <table class="data" data-testid="cartola-aportes-tabla">
+            <thead>
+              <tr>
+                <th>Período</th>
+                <th>Monto propio</th>
+                <th>Estado</th>
+                <th>Detalle individual</th>
+                <th>Versión</th>
+                <th>Publicado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="fila in filasAportes"
+                :key="fila.periodo"
+                data-testid="cartola-aporte-fila"
+              >
+                <td>{{ fila.periodo }}</td>
+                <td data-testid="cartola-aporte-monto">{{ etiquetaMontoAporte(fila) }}</td>
+                <td>
+                  <StatusBadge
+                    :texto="fila.estado_etiqueta"
+                    :tono="tonoAporte(fila.estado_cartola)"
+                    data-testid="cartola-aporte-estado"
+                  />
+                </td>
+                <td>{{ fila.estado_individual ?? '—' }}</td>
+                <td>{{ fila.version_publicada ?? '—' }}</td>
+                <td>{{ fila.publicado_at ? fechaCorta(fila.publicado_at) : '—' }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+    </section>
+
     <div class="section-head"><h2>Beneficios sociales</h2></div>
     <p class="muted note-proto">Los beneficios sociales de esta sección permanecen en diseño (fuera del núcleo EA2).</p>
     <div class="table-wrap">
@@ -160,5 +273,8 @@ function etiquetaMedio(medio: string, referencia?: string) {
 .note-proto {
   font-size: 12px;
   margin-bottom: 0.75rem;
+}
+.cartola-aportes {
+  margin-top: 1.25rem;
 }
 </style>

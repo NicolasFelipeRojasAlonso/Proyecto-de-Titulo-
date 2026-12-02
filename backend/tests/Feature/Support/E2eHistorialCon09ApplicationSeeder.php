@@ -113,6 +113,26 @@ final class E2eHistorialCon09ApplicationSeeder extends TestCase
         ], ['Idempotency-Key' => 'e2e-conc-08'])->assertCreated();
     }
 
+    /**
+     * CON-09 publicado (sin reverso) para cartola M10 E2E.
+     *
+     * @return array<string, mixed>
+     */
+    public function sembrarCon09PublicadoParaCartola(): array
+    {
+        $ctx = $this->periodoCon06Regularizada();
+
+        return array_merge($ctx, [
+            'anio' => 2026,
+            's02_email' => 'maria.rechazo@ejemplo.cl',
+            's02_password' => 'socio123',
+            's01_email' => 'elena.vargas@ejemplo.cl',
+            's01_password' => 'socio123',
+            'monto_s02_clp' => 35_000,
+            'monto_s01_clp' => 40_000,
+        ]);
+    }
+
     public function sembrarCon09ConReverso(): array
     {
         $ctx = $this->periodoCon06Regularizada();

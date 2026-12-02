@@ -27,6 +27,7 @@ use App\Services\M12\ConsultaBitacoraM12Service;
 use App\Services\M12\M12BitacoraEscritor;
 use App\Services\Aportes\AportesAccesoM11;
 use App\Services\M04\M04BitacoraCambioSanitizer;
+use App\Services\M07\AporteIndividualCartolaProyeccionService;
 use App\Services\M07\M07BitacoraCambioSanitizer;
 use App\Services\M07\M07EventoAuditoriaRegistro;
 use App\Services\M09\M09BitacoraCambioSanitizer;
@@ -58,6 +59,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(M11EventoAuditoriaRegistro::class);
         $this->app->singleton(M07BitacoraCambioSanitizer::class);
         $this->app->singleton(M07EventoAuditoriaRegistro::class);
+        $this->app->singleton(AporteIndividualCartolaProyeccionService::class);
         $this->app->singleton(AportesAccesoM11::class);
         $this->app->singleton(ReembolsoAccesoM11::class);
         $this->app->singleton(M09BitacoraCambioSanitizer::class);

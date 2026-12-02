@@ -6,6 +6,7 @@ use App\Models\CupoMovimiento;
 use App\Models\Pago;
 use App\Models\Socio;
 use App\Services\M04\SaludCupoProyeccionService;
+use App\Services\M07\AporteIndividualCartolaProyeccionService;
 use App\Services\M09\SaludPagoProyeccionService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +15,7 @@ final class CartolaSaludConsultaService
     public function __construct(
         private readonly SaludCupoProyeccionService $cupoM04,
         private readonly SaludPagoProyeccionService $pagoM09,
+        private readonly AporteIndividualCartolaProyeccionService $aportesM07,
     ) {}
 
     /**
@@ -29,7 +31,7 @@ final class CartolaSaludConsultaService
             'consultada_at' => now('UTC')->toIso8601String(),
             'salud' => array_merge(['estado' => 'DISPONIBLE'], $salud),
             'ayudas' => ['estado' => 'PENDIENTE_INTEGRACION', 'total_clp' => null],
-            'aportes' => ['estado' => 'PENDIENTE_INTEGRACION'],
+            'aportes' => $this->aportesM07->resumenSeccion($socio, $anio),
         ];
     }
 

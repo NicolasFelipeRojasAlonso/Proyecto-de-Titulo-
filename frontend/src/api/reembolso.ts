@@ -43,6 +43,33 @@ export interface CartolaResumenM10 {
       consumo_neto_clp: number
       disponible_clp: number
     }
+    aportes?: {
+      estado: string
+      revision_cartola: string | null
+    }
+  }
+}
+
+export interface CartolaAporteFila {
+  periodo: string
+  estado_cartola: 'PUBLICADO' | 'EN_REVISION' | 'SIN_PUBLICACION'
+  estado_etiqueta: string
+  monto_propio_clp: number | null
+  monto_ultimo_publicado_clp: number | null
+  estado_individual: string | null
+  version_publicada: number | null
+  publicado_at: string | null
+  en_revision: boolean
+}
+
+export interface CartolaAportesResponse {
+  data: CartolaAporteFila[]
+  meta: {
+    current_page: number
+    per_page: number
+    total: number
+    revision_cartola: string
+    estado: 'DISPONIBLE' | 'INTEGRACION_DESHABILITADA'
   }
 }
 
@@ -154,6 +181,24 @@ export async function fetchCartola(anio?: number): Promise<CartolaResponse> {
 export async function fetchCartolaResumen(anio?: number): Promise<CartolaResumenM10> {
   const q = anio ? `?anio=${anio}` : ''
   return apiFetch<CartolaResumenM10>(`/socio/cartola/resumen${q}`)
+}
+
+export async function fetchCartolaAportes(params: {
+  anio?: number
+  mes?: number
+  estado?: string
+  page?: number
+  per_page?: number
+  revision_cartola?: string
+}): Promise<CartolaAportesResponse> {
+  const q = new URLSearchParams()
+  q.set('anio', String(params.anio ?? new Date().getFullYear()))
+  if (params.mes != null) q.set('mes', String(params.mes))
+  if (params.estado) q.set('estado', params.estado)
+  if (params.page != null) q.set('page', String(params.page))
+  if (params.per_page != null) q.set('per_page', String(params.per_page))
+  if (params.revision_cartola) q.set('revision_cartola', params.revision_cartola)
+  return apiFetch<CartolaAportesResponse>(`/socio/cartola/aportes?${q.toString()}`)
 }
 
 export async function fetchSolicitudesDirectorio(): Promise<Solicitud[]> {
