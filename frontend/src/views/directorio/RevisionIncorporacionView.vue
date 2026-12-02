@@ -17,6 +17,7 @@ const item = ref<Incorporacion | null>(null)
 const cargando = ref(false)
 const panel = ref<'ninguno' | 'rechazo'>('ninguno')
 const observacion = ref('')
+const fechaEfectivaAfiliacion = ref('')
 const causal = ref('')
 const mensaje = ref('')
 const error = ref('')
@@ -27,6 +28,7 @@ async function cargar(folio: string) {
   item.value = null
   panel.value = 'ninguno'
   observacion.value = ''
+  fechaEfectivaAfiliacion.value = ''
   causal.value = ''
   mensaje.value = ''
   error.value = ''
@@ -52,7 +54,10 @@ async function aprobar() {
   procesando.value = true
   error.value = ''
   try {
-    item.value = await aprobarIncorporacion(item.value.id, observacion.value.trim() || undefined)
+    item.value = await aprobarIncorporacion(item.value.id, {
+      observacion: observacion.value.trim() || undefined,
+      fecha_efectiva: fechaEfectivaAfiliacion.value || undefined,
+    })
     mensaje.value = 'Incorporación aprobada. El socio queda activo con periodo de carencia.'
   } catch (e) {
     error.value = e instanceof ApiError ? e.message : 'No fue posible aprobar.'
@@ -111,7 +116,9 @@ async function rechazar() {
           <dt>Aceptación 4%</dt>
           <dd>{{ item.acepta_descuento_4 ? 'Sí' : 'No' }}</dd>
           <dt>Fecha solicitud</dt>
-          <dd>{{ fechaCorta(item.fecha) }}</dd>
+          <dd>{{ fechaCorta(item.fecha_solicitud ?? item.fecha) }}</dd>
+          <dt v-if="item.fecha_resolucion_sesion">Fecha sesión / resolución</dt>
+          <dd v-if="item.fecha_resolucion_sesion">{{ fechaCorta(item.fecha_resolucion_sesion) }}</dd>
         </dl>
 
         <div v-if="item.cargas.length">
@@ -140,6 +147,11 @@ async function rechazar() {
     </section>
 
     <div v-if="puedeResolver" class="stack" style="margin-top: 1rem">
+      <label class="field">
+        <span>Fecha efectiva de afiliación</span>
+        <input v-model="fechaEfectivaAfiliacion" type="date" data-testid="inc-fecha-efectiva-afiliacion" />
+        <span class="muted">Primer día de vigencia del socio y cargas (distinto de la fecha de sesión al aprobar).</span>
+      </label>
       <label class="field">
         <span>Observación (opcional, al aprobar)</span>
         <textarea v-model="observacion" rows="2" />

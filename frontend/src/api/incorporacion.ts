@@ -16,6 +16,8 @@ export interface Incorporacion {
   acepta_descuento_4: boolean
   estado: EstadoIncorporacion
   fecha: string
+  fecha_solicitud?: string
+  fecha_resolucion_sesion?: string | null
   observacion_resolucion?: string | null
   cargas: CargaIncorporacion[]
   timeline: { titulo: string; fecha: string; detalle?: string }[]
@@ -78,10 +80,16 @@ export async function fetchIncorporacionDirectorio(folio: string): Promise<Incor
   return unwrapOne(res)
 }
 
-export async function aprobarIncorporacion(folio: string, observacion?: string): Promise<Incorporacion> {
+export async function aprobarIncorporacion(
+  folio: string,
+  payload?: { observacion?: string; fecha_efectiva?: string },
+): Promise<Incorporacion> {
   const res = await apiFetch<{ data: Incorporacion } | Incorporacion>(`/directorio/incorporaciones/${folio}/aprobar`, {
     method: 'POST',
-    body: JSON.stringify({ observacion: observacion ?? null }),
+    body: JSON.stringify({
+      observacion: payload?.observacion ?? null,
+      fecha_efectiva: payload?.fecha_efectiva ?? null,
+    }),
   })
   return unwrapOne(res)
 }

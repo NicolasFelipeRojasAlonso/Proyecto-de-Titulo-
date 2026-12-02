@@ -40,8 +40,8 @@ class SocioIncorporacionController extends Controller
             'calidad_contractual' => ['required', 'string', 'in:planta,contrata'],
             'acepta_descuento_4' => ['required', 'boolean'],
             'cargas' => ['present', 'array'],
-            'cargas.*.nombre' => ['required_with:cargas.*.run', 'string', 'max:120'],
-            'cargas.*.run' => ['required_with:cargas.*.nombre', 'string', 'max:20'],
+            'cargas.*.nombre' => ['required', 'string', 'min:3', 'max:120'],
+            'cargas.*.run' => ['required', 'string', 'max:20'],
         ]);
 
         try {
