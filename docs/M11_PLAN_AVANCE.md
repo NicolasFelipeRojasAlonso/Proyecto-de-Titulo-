@@ -14,9 +14,9 @@ Base: `efa444582e3a31ea9d66f413a8eb2a3b267f2d9d`. Datos sintéticos en local/tes
 
 | Entrega | Commit | PHPUnit (cierre) | Build | Playwright / notas |
 |---------|--------|------------------|-------|---------------------|
-| M01 ↔ M11 Sesión | *(commit 1)* | 197 passed | OK | `refrescarCapacidadesSesion`, nav por M11, test suspensión + cartola |
-| M11 → M12 Bitácora | *(commit 2)* | 197 passed | — | `m12_bitacora_eventos`, unicidad operación, rollback |
-| M11 → M07 Piloto | *(commit 3)* | 197 passed | OK | `APORTES_PILOTO_PERMISOS_M11`, regresión `E2E_APORTES_HISTORIAL_DESCARGA_OK` |
+| M01 ↔ M11 Sesión | `29f06116d0b88251da687db33f6aa1ac8765bff3` | 197 passed | OK | `refrescarCapacidadesSesion`, nav por M11, test suspensión + cartola |
+| M11 → M12 Bitácora | `c8749302fd713605ccb162908b1ff1fc842a21da` | 197 passed | — | `m12_bitacora_eventos`, unicidad operación, rollback |
+| M11 → M07 Piloto | `40e235db1c3195e2940fe4fe7d080d2ed03a8705` | 197 passed | OK | `APORTES_PILOTO_PERMISOS_M11`, `E2E_APORTES_HISTORIAL_DESCARGA_OK` |
 
 ### Última salida PHPUnit
 
