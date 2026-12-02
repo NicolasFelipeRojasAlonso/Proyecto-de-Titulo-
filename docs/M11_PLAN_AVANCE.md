@@ -57,13 +57,14 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M05 enfermedad catastrófica BEN-08 | `19191bb` | 355 passed | OK (`index-8zZHTUnJ.js`) | `M05BeneficioEnfermedadCatastroficaFlujoTest` (100 %, doc. clínico privado, bitácora sin contenido clínico); `E2E_M05_ENFERMEDAD_OK importe=400000` |
 | M05 catástrofe/siniestro BEN-09 | `a7e492d` | 355 passed | OK | `M05BeneficioCatastrofeFlujoTest` (50 %, FIBE/DIDECO, fuente no admitida); `E2E_M05_CATASTROFE_OK importe=200000` |
 | M05 fallecimiento afiliado BEN-07 | `ee95687` | 356 passed | OK | `M05BeneficioFallecimientoAfiliadoFlujoTest` + `prepare_e2e_m05_ben07_cierre.php` → `E2E_M05_BEN07_CIERRE_OK`; base backend `8030217` |
-| M05 subsanación beneficio BEN-10 · PV-10 sintética | `7fa31d6` | 356 passed | OK (`index-DHebbwyd.js`) | `M05BeneficioSubsanacionFlujoTest` (M14 congelada en reenvío escolaridad); API/UI socio; `prepare_e2e_m05_subsanacion.php` → `E2E_M05_SUBSANACION_OK`; **PV-10 productiva pendiente** |
+| M05 subsanación beneficio BEN-10 · PV-10 sintética | `37ea319` | 356 passed | OK (`index-DHebbwyd.js`) | `M05BeneficioSubsanacionFlujoTest` (M14 congelada en reenvío escolaridad); API/UI socio; `prepare_e2e_m05_subsanacion.php` → `E2E_M05_SUBSANACION_OK`; **PV-10 productiva pendiente** |
+| M05 votación colegiada BEN-11 · PV-03 sintética | `b0b5dfe` | 359 passed | OK (`index-BQCKLJrP.js`) | `M05BeneficioVotacionColegiadaTest` (duplicado, 403, rev. obsoleta); API `POST .../votar` (`beneficios.solicitud.votar`); resolución con quórum/evidencia en transacción; `M05_PV03_COLEGIADA_SYNTH=1` al servir E2E; **PV-03 productivo (quórum/roles/visación) pendiente** |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    356 passed (2637 assertions)
-Duration: ~23s
+Tests:    359 passed (2661 assertions)
+Duration: ~22s
 ```
 
 ### Playwright (entregas 2026-12-02)
@@ -99,6 +100,7 @@ Duration: ~23s
 | M05 regresión nacimiento/escolaridad/fallecimiento (`e2e-m05-beneficios-regresion.mjs`) | `E2E_M05_REGRESION_OK` |
 | M05 BEN-07 cierre fallecimiento afiliado (`prepare_e2e_m05_ben07_cierre.php`, `e2e-m05-fallecimiento-afiliado-cierre.mjs`, SQLite aislada) | **`E2E_M05_BEN07_CIERRE_OK sin_verificar=1 motivo=DESTINATARIO_SIN_VERIFICAR con_verificado=2 entrega=1 M09_LIMITE=registrarTransferencia_no_consume_m09_entrega_destinatario_privado`** |
 | M05 BEN-10 subsanación beneficio (`prepare_e2e_m05_subsanacion.php`, `e2e-m05-subsanacion.mjs`, socio → observación → reenvío UI) | **`E2E_M05_SUBSANACION_OK folio=BEN-2026-001 revision_expediente=2 importe=32000`** |
+| M05 BEN-11 votación colegiada (`prepare_e2e_m05_ben11.php`, `e2e-m05-ben11-votacion.mjs`, SQLite `8001`, `M05_PV03_COLEGIADA_SYNTH=1`) | **`E2E_M05_BEN11_OK folio=BEN-2026-001 revision=2 votos_r1=2 entrega=1`** — reproducción: `cd backend && php scripts/prepare_e2e_m05_ben11.php && M05_PV03_COLEGIADA_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001` (otra terminal: Vite `5174`) → `cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB_BASE=http://127.0.0.1:5174 node scripts/e2e-m05-ben11-votacion.mjs` |
 
 ### M15 · avisos portal (flujo 1 · pp. 4, 9, 17, 22)
 
@@ -315,7 +317,7 @@ NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m06-finanzas-cart
 
 ## Pendiente siguiente (independiente del bloque anterior)
 
-- **M05 BEN-11 · PV-03:** siguiente caso de prueba — aislamiento de votos/acuerdos entre revisiones de expediente (p.1448 M05; no reutilizar acuerdos de subsanación anterior).
+- **M05 BEN-11 · PV-03 productivo:** quórum, roles colegiados y visación municipal (piloto cubierto en `b0b5dfe` con `M05_PV03_COLEGIADA_SYNTH` solo testing).
 - **M06 flujo 3+:** importación Excel masiva, otros beneficios masivos.
 - **M14 → M06 (tandas futuras):** ampliar catálogo de reglas masivas productivas (PV-04/05).
 - **PV-04 / PV-05:** bases y redondeo productivos (marcados pendientes en UI y plantillas).

@@ -24,6 +24,7 @@ final class M05BeneficiosSolicitudService
   private const ACCION_ENVIAR = 'BENEFICIO_ENVIAR';
 
     public function __construct(
+        private readonly M05Pv03ColegiadaSinteticaPolicy $politicaColegiada,
         private readonly M05BeneficiosAccesoM11 $acceso,
         private readonly M05ElegibilidadService $elegibilidad,
         private readonly M05BeneficioReglaDatosService $reglaDatos,
@@ -236,6 +237,7 @@ final class M05BeneficiosSolicitudService
 
             $solicitud->estado = 'PENDIENTE';
             $solicitud->revision_expediente = 1;
+            $solicitud->modalidad_resolucion = $this->politicaColegiada->modalidadParaBeneficio((string) $solicitud->beneficio_codigo);
             $solicitud->regla_version_id = (int) $preview['regla_version_id'];
             $solicitud->base_version_id = $preview['base_version_id'] !== null ? (int) $preview['base_version_id'] : null;
             $solicitud->base_clp = (int) $calculo['base_clp'];

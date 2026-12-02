@@ -134,7 +134,7 @@ class M15NotificacionFlujoTest extends TestCase
     public function cp12_dedup_proyeccion_doble(): void
     {
         $ctx = $this->resolverYAprobar();
-        $eventoId = hash('sha256', 'M15|BENEFICIO_RESUELTO|solicitud:'.$ctx['solicitud_id']);
+        $eventoId = hash('sha256', 'M15|BENEFICIO_RESUELTO|solicitud:'.$ctx['solicitud_id'].'|rev:'.$ctx['revision_expediente']);
         $proy = app(M15ProyeccionNotificacionService::class);
         $proy->procesarEvento($eventoId);
         $proy->procesarEvento($eventoId);

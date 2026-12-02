@@ -27,6 +27,7 @@ final class M05DirectorioBeneficiosService
         private readonly M05BeneficiosAuditoriaRegistro $auditoria,
         private readonly RegistrarEntregaBeneficioPendienteService $entregaM09,
         private readonly M15EventoConfirmacionService $m15Eventos,
+        private readonly M05BeneficioVotacionService $votacion,
     ) {}
 
     /**
@@ -154,6 +155,8 @@ final class M05DirectorioBeneficiosService
             if ($solicitud->importe_calculado_clp === null || $solicitud->importe_calculado_clp <= 0) {
                 throw new HttpException(422, 'Importe congelado inválido.');
             }
+            $solicitud->loadMissing('votos');
+            $this->votacion->asegurarQuorumAprobacion($solicitud, (int) $evidenciaId);
         }
 
         $operacionId = hash('sha256', 'M05|RESOLVER|'.$actor->id.'|'.$id.'|'.$decision.'|'.Str::uuid());
@@ -199,7 +202,7 @@ final class M05DirectorioBeneficiosService
             $solicitud->loadMissing('socio.user');
             $titularUserId = $solicitud->socio?->user_id;
             if ($titularUserId !== null) {
-                $eventoId = hash('sha256', 'M15|BENEFICIO_RESUELTO|solicitud:'.$solicitud->id);
+                $eventoId = hash('sha256', 'M15|BENEFICIO_RESUELTO|solicitud:'.$solicitud->id.'|rev:'.$solicitud->revision_expediente);
                 $this->m15Eventos->confirmarEnTransaccion(
                     productor: 'M05',
                     tipoEvento: 'BENEFICIO_RESUELTO',
@@ -300,7 +303,7 @@ final class M05DirectorioBeneficiosService
     private function obligarExpediente(int $id): BeneficioSolicitud
     {
         $solicitud = BeneficioSolicitud::query()
-            ->with(['socio.user', 'documentos', 'historial', 'entregaM09'])
+            ->with(['socio.user', 'documentos', 'historial', 'entregaM09', 'votos.votante'])
             ->find($id);
         if ($solicitud === null || $solicitud->estado === 'BORRADOR') {
             throw new HttpException(404);
@@ -458,6 +461,14 @@ final class M05DirectorioBeneficiosService
                     'created_at' => $h->created_at?->toIso8601String(),
                 ])->all()
                 : [],
+            'votacion' => $this->votacion->proyectarVotacion($s),
+            'entrega_m09' => $s->relationLoaded('entregaM09') && $s->entregaM09
+                ? [
+                    'entrega_id' => (int) $s->entregaM09->id,
+                    'estado' => $s->entregaM09->estado,
+                    'importe_clp' => (int) $s->entregaM09->importe_clp,
+                ]
+                : null,
         ];
     }
 

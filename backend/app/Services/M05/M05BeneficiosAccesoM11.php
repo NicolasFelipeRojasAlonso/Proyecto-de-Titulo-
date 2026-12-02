@@ -105,6 +105,18 @@ final class M05BeneficiosAccesoM11
         throw new HttpException(403);
     }
 
+    public function puedeVotarDirectorio(User $user): void
+    {
+        $this->operativo();
+        if ($this->autorizacion->autorizar($user, 'beneficios.solicitud.votar', AlcanceM11::Comite)) {
+            return;
+        }
+        if ($this->autorizacion->autorizar($user, 'beneficios.solicitud.votar', AlcanceM11::Global)) {
+            return;
+        }
+        throw new HttpException(403);
+    }
+
     public function puedeDescargarDocumento(User $user): void
     {
         $this->operativo();

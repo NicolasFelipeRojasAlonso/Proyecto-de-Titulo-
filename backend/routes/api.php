@@ -115,6 +115,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/solicitudes', [DirectorioBeneficiosController::class, 'indexSolicitudes']);
             Route::get('/solicitudes/{id}', [DirectorioBeneficiosController::class, 'showSolicitud'])->whereNumber('id');
             Route::post('/solicitudes/{id}/tomar', [DirectorioBeneficiosController::class, 'tomar'])->whereNumber('id');
+            Route::post('/solicitudes/{id}/votar', [DirectorioBeneficiosController::class, 'votar'])->whereNumber('id');
             Route::post('/solicitudes/{id}/resolver', [DirectorioBeneficiosController::class, 'resolver'])->whereNumber('id');
             Route::get('/solicitudes/{id}/documentos/{documento}/descarga', [DirectorioBeneficiosController::class, 'descargarDocumento'])
                 ->whereNumber(['id', 'documento']);

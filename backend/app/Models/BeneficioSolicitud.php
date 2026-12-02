@@ -48,6 +48,7 @@ class BeneficioSolicitud extends Model
         'evidencia_acta_id',
         'decision_at',
         'decision',
+        'modalidad_resolucion',
     ];
 
     protected function casts(): array
@@ -82,5 +83,10 @@ class BeneficioSolicitud extends Model
     public function entregaM09(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
         return $this->hasOne(M09EntregaBeneficio::class, 'beneficio_solicitud_id');
+    }
+
+    public function votos(): HasMany
+    {
+        return $this->hasMany(BeneficioSolicitudVoto::class, 'solicitud_id');
     }
 }

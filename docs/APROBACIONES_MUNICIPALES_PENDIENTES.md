@@ -16,5 +16,5 @@ No bloquean el piloto local con matriz sintética.
 | M05 BEN-09 · fuentes de informe (Bomberos/DIDECO/etc.) | Pendiente | Lista `fuentes_informe_admitidas` en M14 sintética; homologación municipal de certificados |
 | M05 BEN-07 · destinatario de pago y visación PV-03 | Pendiente | Entrega piloto verificada en E2E; **`M09OrdenPagoBeneficioService` aún no consume `m09_entrega_destinatario_privado`**; pago a tercero productivo y roles Administrador/Secretario |
 | M05 BEN-10 · subsanación PV-10 productiva | Pendiente | Flujo socio/API habilitado solo con `M05_PV10_SUBSANACION_SYNTH`; activación municipal pendiente |
-| M05 BEN-11 · aislamiento de votos entre revisiones (PV-03) | Pendiente | **Siguiente caso de prueba:** acuerdos de revisión N no deben autorizar revisión N+1; documentado M05 p.1448 |
+| M05 BEN-11 · votación colegiada PV-03 productiva | Pendiente | Caso de prueba BEN-11 cerrado en piloto (`M05_PV03_COLEGIADA_SYNTH`); quórum/roles/visación y acta municipal fuera del sintético (M05 p.1448) |
 | M05 BEN-07 · consulta M02 productiva | Pendiente | `M05ConsultaAfiliacionM02Service` usa fechas de ficha demo; evidencia certificada M02 fuera del sintético |

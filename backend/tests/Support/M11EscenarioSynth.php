@@ -198,6 +198,7 @@ final class M11EscenarioSynth
             'aportes.municipal.registrar_recepcion',
             'beneficios.solicitud.revisar',
             'beneficios.solicitud.resolver',
+            'beneficios.solicitud.votar',
             'beneficios.solicitud.consultar',
             'beneficios.documento.descargar',
             'finanzas.pago.consultar',

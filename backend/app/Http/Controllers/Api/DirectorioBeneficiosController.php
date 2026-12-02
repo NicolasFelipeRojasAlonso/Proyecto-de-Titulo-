@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\M11ConflictoException;
 use App\Http\Controllers\Controller;
 use App\Services\M05\M05BeneficiosSolicitudService;
+use App\Services\M05\M05BeneficioVotacionService;
 use App\Services\M05\M05DirectorioBeneficiosService;
 use App\Services\M05\M05DirectorioVacacionesActoService;
 use Illuminate\Http\Request;
@@ -29,6 +30,33 @@ class DirectorioBeneficiosController extends Controller
         }
 
         return response()->json($body);
+    }
+
+    public function votar(Request $request, int $id, M05BeneficioVotacionService $votacion)
+    {
+        $data = $request->validate([
+            'revision_expediente_esperada' => ['required', 'integer', 'min:1'],
+            'posicion' => ['required', 'in:favor,contra,FAVOR,CONTRA'],
+            'evidencia_acta_id' => ['required', 'integer', 'min:1'],
+        ]);
+        $clave = $request->header('Idempotency-Key');
+        if (! is_string($clave) || trim($clave) === '') {
+            return response()->json(['message' => 'Idempotency-Key es obligatoria.'], 422);
+        }
+        try {
+            $res = $votacion->votar(
+                $request->user(),
+                $id,
+                (int) $data['revision_expediente_esperada'],
+                (string) $data['posicion'],
+                (int) $data['evidencia_acta_id'],
+                trim($clave),
+            );
+        } catch (M11ConflictoException $e) {
+            return response()->json(['message' => $e->getMessage(), 'code' => $e->codigo], 409);
+        }
+
+        return response()->json($res['body'], $res['status']);
     }
 
     public function tomar(Request $request, int $id, M05DirectorioBeneficiosService $service)

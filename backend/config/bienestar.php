@@ -17,6 +17,11 @@ return [
         'pv10_subsanacion_productiva_pendiente' => true,
         'pv10_dias_ventana_subsanacion' => (int) env('M05_PV10_DIAS_VENTANA', 60),
         'pv10_evidencia_declaracion_id' => (int) env('M05_PV10_EVIDENCIA_ID', 1041),
+        'pv03_colegiada_sintetica' => env('M05_PV03_COLEGIADA_SYNTH', false),
+        'pv03_colegiada_productiva_pendiente' => true,
+        'pv03_quorum_favorables_synth' => (int) env('M05_PV03_QUORUM_FAVOR', 2),
+        'pv03_evidencia_acta_id' => (int) env('M05_PV03_EVIDENCIA_ACTA', 100),
+        'pv03_beneficios_colegiados_synth' => ['ESCOLARIDAD'],
     ],
 
     'm04' => [

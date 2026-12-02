@@ -27,6 +27,19 @@ export interface BeneficioExpediente {
   socio: { id: number; nombre?: string; run?: string }
   documentos: { id: number; proposito: string; nombre_original: string | null; descarga_autorizada?: boolean }[]
   entrega_m09?: { entrega_id: number; estado: string; importe_clp: number } | null
+  votacion?: {
+    modalidad_resolucion: string
+    revision_vigente: number
+    quorum_favorables_requerido: number
+    favorables_revision_vigente: number
+    votos_revision_vigente: {
+      id: number
+      revision_expediente: number
+      posicion: string
+      votante?: { id: number; nombre?: string }
+    }[]
+    historial_por_revision: { revision_expediente: number; votos: unknown[] }[]
+  }
 }
 
 export async function listarBeneficiosDirectorio(page = 1): Promise<{ data: BeneficioBandejaItem[]; meta: Record<string, unknown> }> {
@@ -70,6 +83,26 @@ export async function confirmarVacacionesActo(
     headers: { 'Idempotency-Key': idempotencyKey },
     body: JSON.stringify(payload),
   })
+}
+
+export async function votarBeneficio(
+  id: number,
+  payload: {
+    revision_expediente_esperada: number
+    posicion: 'favor' | 'contra'
+    evidencia_acta_id: number
+  },
+  idempotencyKey: string,
+): Promise<BeneficioExpediente['votacion']> {
+  const res = await apiFetch<{ data: { votacion: BeneficioExpediente['votacion'] } }>(
+    `/directorio/beneficios/solicitudes/${id}/votar`,
+    {
+      method: 'POST',
+      headers: { 'Idempotency-Key': idempotencyKey },
+      body: JSON.stringify(payload),
+    },
+  )
+  return res.data.votacion
 }
 
 export async function resolverBeneficio(
