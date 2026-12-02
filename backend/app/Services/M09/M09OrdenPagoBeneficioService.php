@@ -17,6 +17,7 @@ use App\Models\ComprobanteFinancieroPrivado;
 use App\Services\Finanzas\ComprobantePrivadoService;
 use App\Models\M06LiquidacionPartida;
 use App\Services\M06\M06LiquidacionAvanceService;
+use App\Services\M15\M15EventoConfirmacionService;
 use App\Support\ReferenciaBancariaNormalizador;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -39,6 +40,7 @@ final class M09OrdenPagoBeneficioService
         private readonly M09FinanzasAuditoriaRegistro $auditoria,
         private readonly ComprobantePrivadoService $comprobantes,
         private readonly M06LiquidacionAvanceService $m06Avance,
+        private readonly M15EventoConfirmacionService $m15Eventos,
     ) {}
 
     /**
@@ -371,6 +373,27 @@ final class M09OrdenPagoBeneficioService
                 'importe_clp' => $orden->importe_clp,
                 'socio_id' => $orden->socio_id,
             ], (string) $orden->id, $operacionId);
+
+            $orden->loadMissing('socio.user');
+            $titularUserId = $orden->socio?->user_id;
+            if ($titularUserId !== null) {
+                $eventoId = hash('sha256', 'M15|PAGO_ACREDITADO|orden:'.$orden->id);
+                $this->m15Eventos->confirmarEnTransaccion(
+                    productor: 'M09',
+                    tipoEvento: 'PAGO_ACREDITADO',
+                    eventoId: $eventoId,
+                    entidadTipo: 'm09_orden_pago',
+                    entidadRef: (string) $orden->id,
+                    payload: [
+                        'destinatario_user_id' => (int) $titularUserId,
+                        'contexto' => 'socio',
+                        'orden_id' => (int) $orden->id,
+                        'cartola_movimiento_id' => (string) $orden->cartola_movimiento_id,
+                        'importe_clp' => (int) $orden->importe_clp,
+                    ],
+                    correlacionId: $operacionId,
+                );
+            }
 
             $body = ['data' => $this->proyectarOrden($orden->fresh('socio.user'))];
             $this->persistirIdempotencia($actor, $clave, self::ACCION_REGISTRAR, self::RECURSO_ORDEN, $ordenId, 200, $body);

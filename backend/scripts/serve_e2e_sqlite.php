@@ -13,6 +13,7 @@ $root = dirname(__DIR__);
 putenv('DB_CONNECTION=sqlite');
 putenv('DB_DATABASE='.$sqlite);
 putenv('APP_ENV=local');
+putenv('QUEUE_CONNECTION=sync');
 
 $_ENV['DB_CONNECTION'] = 'sqlite';
 $_ENV['DB_DATABASE'] = $sqlite;

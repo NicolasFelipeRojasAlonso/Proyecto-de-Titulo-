@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\SocioCargaFamiliarController;
 use App\Http\Controllers\Api\SocioIncorporacionController;
 use App\Http\Controllers\Api\SocioBeneficiosController;
 use App\Http\Controllers\Api\SocioCartolaController;
+use App\Http\Controllers\Api\SocioNotificacionesController;
 use App\Http\Controllers\Api\SocioReportesController;
 use App\Http\Controllers\Api\SocioReembolsoController;
 use App\Http\Middleware\EnsureRolDirectorio;
@@ -209,6 +210,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/cartola/movimientos/{movimientoId}/recepcion', [SocioCartolaController::class, 'recepcion']);
         Route::get('/cartola/movimientos/{movimientoId}/colilla', [SocioCartolaController::class, 'colilla']);
         Route::get('/cartola/aportes', [SocioCartolaController::class, 'aportes']);
+
+        Route::get('/notificaciones', [SocioNotificacionesController::class, 'index']);
+        Route::patch('/notificaciones/{id}/lectura', [SocioNotificacionesController::class, 'marcarLectura']);
+        Route::post('/notificaciones/lecturas', [SocioNotificacionesController::class, 'marcarLecturas']);
 
         Route::post('/reportes', [SocioReportesController::class, 'store']);
         Route::get('/reportes/{reporteId}', [SocioReportesController::class, 'show']);

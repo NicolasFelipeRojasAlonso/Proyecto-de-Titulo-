@@ -41,13 +41,14 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M05/M06 Vacaciones UI + E2E (LOT-06/07/10) | `8469e11` | 277 passed | OK | `M05M06VacacionesOtorgamientoTest`, E2E `E2E_M05_M06_VACACIONES_OK` importe=60151 |
 | M08 aporte municipal flujo 1 (CU-02–CU-04) | `ff0abb7` | 289 passed | OK | `M08PadronAporteTest` + `M08CalculoAporteMunicipalTest` (CP01–CP10); E2E flujo padrón/simulación |
 | M08 confirmación cálculo anual (guardar/confirmar) | *(commit local 1)* | 297 passed | — | `M08ConfirmacionAporteTest` (CP13, CP18); POST guardar/confirmar; caja intacta en confirmación; padrón/UTM congelados |
-| M08 recepciones M09 + UI (CU-05–CU-06) | *(commit local 2)* | 297 passed | OK | `M08TransferenciaAporteTest` (CP11–CP15, CP17); UI listado/detalle/recepciones; E2E extendido abajo |
+| M08 recepciones M09 + UI (CU-05–CU-06) | `9db6586` | 297 passed | OK | `M08TransferenciaAporteTest` (CP11–CP15, CP17); UI listado/detalle/recepciones; E2E extendido abajo |
+| M15 avisos portal flujo 1 (M05/M09) | *(commit local)* | 304 passed | OK | `M15NotificacionFlujoTest` CP08/10–12/14/15; API socio + UI contador; E2E `E2E_M15_NOTIFICACIONES_OK` |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    297 passed (2254 assertions)
-Duration: ~20s
+Tests:    304 passed (2326 assertions)
+Duration: ~27s
 ```
 
 ### Playwright (entregas 2026-12-02)
@@ -67,6 +68,15 @@ Duration: ~20s
 | Navidad importación M06 (`prepare_e2e_m06_navidad_importacion.php`) | `VERIFY_M06_NAVIDAD_HTTP_OK` + `E2E_M06_NAVIDAD_IMPORTACION_OK` (errores bloquean confirmar; válido 100.252 CLP; caja en PHPUnit) |
 | Vacaciones M05/M06 (`prepare_e2e_m05_m06_vacaciones.php`, `e2e-m05-m06-vacaciones.mjs`) | `VERIFY_M05_M06_VACACIONES_HTTP_OK` + `E2E_M05_M06_VACACIONES_OK hash_xlsx_elena=c02af2fec46e628109c3a317e34bb632aee44af583abda8526c38f2b8d71861b importe=60151` |
 | Aporte municipal M08 (`prepare_e2e_m08_aporte_municipal.php`, `e2e-m08-aporte-municipal.mjs`) | `VERIFY_M08_APORTE_MUNICIPAL_HTTP_OK` + `E2E_M08_APORTE_MUNICIPAL_OK socios=54 importe=15120000 recibido=15000000 utm_sintetica=70000` (2 recepciones $8M+$7M; idempotencia; caja +2 ingresos) |
+| Notificaciones M15 (`prepare_e2e_m15_notificaciones.php`, `e2e-m15-notificaciones.mjs`) | `E2E_M15_NOTIFICACIONES_OK avisos=2 contador_antes=2` (beneficio resuelto + pago acreditado; lectura y aislamiento titular) |
+
+### M15 · avisos portal (flujo 1 · pp. 4, 9, 17, 22)
+
+- Eventos **BENEFICIO_RESUELTO** (M05) y **PAGO_ACREDITADO** (M09): registro durable `m15_eventos_pendientes` en la misma transacción; proyección post-commit + `m15:recuperar-eventos-pendientes`.
+- API socio: `GET/PATCH/POST .../notificaciones`; enlaces revalidados contra expediente/cartola; lectura con corte en “marcar todas”.
+- UI: centro de notificaciones y contador en barra lateral (`useNotificacionesSocio`).
+- Build: `index-Dzu2LfeA.js` (vite build 2026-12-02).
+- **Pendiente:** correo institucional (p. 11), alertas RF-20/antigüedad (p. 6–7), bandeja directorio A01, entregas por canal.
 
 ### M08 · confirmación y recepción (2026-12-02)
 

@@ -1,0 +1,100 @@
+<?php
+
+namespace App\Services\M15;
+
+use App\Models\BeneficioSolicitud;
+use App\Models\M09OrdenPago;
+use App\Models\MovimientoFinanciero;
+use App\Models\Socio;
+use App\Models\User;
+
+final class M15DestinoAutorizadoResolver
+{
+    /**
+     * @return array{ruta: string, ref: string, path: string|null, disponible: bool}
+     */
+    public function resolver(User $user, string $destinoRuta, string $destinoRef): array
+    {
+        $socio = Socio::query()->where('user_id', $user->id)->first();
+        if ($socio === null) {
+            return ['ruta' => $destinoRuta, 'ref' => $destinoRef, 'path' => null, 'disponible' => false];
+        }
+
+        return match ($destinoRuta) {
+            'socio.beneficios.expediente' => $this->expedienteBeneficio($socio, $destinoRef),
+            'socio.cartola.movimiento' => $this->cartolaMovimiento($socio, $destinoRef),
+            default => ['ruta' => $destinoRuta, 'ref' => $destinoRef, 'path' => null, 'disponible' => false],
+        };
+    }
+
+    /**
+     * @return array{ruta: string, ref: string, path: string|null, disponible: bool}
+     */
+    private function expedienteBeneficio(Socio $socio, string $ref): array
+    {
+        $id = (int) $ref;
+        $solicitud = BeneficioSolicitud::query()->where('id', $id)->where('socio_id', $socio->id)->first();
+        if ($solicitud === null || $solicitud->estado === 'BORRADOR') {
+            return [
+                'ruta' => 'socio.beneficios.expediente',
+                'ref' => $ref,
+                'path' => null,
+                'disponible' => false,
+            ];
+        }
+
+        return [
+            'ruta' => 'socio.beneficios.expediente',
+            'ref' => $ref,
+            'path' => '/socio/beneficios',
+            'disponible' => true,
+        ];
+    }
+
+    /**
+     * @return array{ruta: string, ref: string, path: string|null, disponible: bool}
+     */
+    private function cartolaMovimiento(Socio $socio, string $ref): array
+    {
+        if ($ref === '') {
+            return [
+                'ruta' => 'socio.cartola.movimiento',
+                'ref' => $ref,
+                'path' => null,
+                'disponible' => false,
+            ];
+        }
+
+        $orden = M09OrdenPago::query()
+            ->where('socio_id', $socio->id)
+            ->where('cartola_movimiento_id', $ref)
+            ->first();
+        if ($orden === null) {
+            return [
+                'ruta' => 'socio.cartola.movimiento',
+                'ref' => $ref,
+                'path' => null,
+                'disponible' => false,
+            ];
+        }
+
+        if ($orden->movimiento_financiero_id !== null) {
+            $mov = MovimientoFinanciero::query()->find($orden->movimiento_financiero_id);
+            if ($mov === null || $mov->estado !== 'ACREDITADO') {
+                return [
+                    'ruta' => 'socio.cartola.movimiento',
+                    'ref' => $ref,
+                    'path' => null,
+                    'disponible' => false,
+                ];
+            }
+        }
+
+        return [
+            'ruta' => 'socio.cartola.movimiento',
+            'ref' => $ref,
+            'path' => '/socio/cartola',
+            'disponible' => true,
+        ];
+    }
+}

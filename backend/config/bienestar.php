@@ -131,4 +131,12 @@ return [
         'utm_oficial_pendiente' => true,
         'rectificaciones_pendientes' => true,
     ],
+
+    /** M15 avisos portal — correo y antigüedad en entregas posteriores (RF-20, p. 11). */
+    'm15' => [
+        'despachar_tras_commit' => env('M15_DESPACHAR_TRAS_COMMIT', true),
+        'correo_institucional_pendiente' => true,
+        'alertas_antiguedad_pendientes' => true,
+        'umbrales_rf20_pendientes' => true,
+    ],
 ];

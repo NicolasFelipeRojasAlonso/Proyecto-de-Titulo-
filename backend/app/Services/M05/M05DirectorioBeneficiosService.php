@@ -9,6 +9,7 @@ use App\Models\BeneficioSolicitudHistorial;
 use App\Models\M11MutacionIdempotencia;
 use App\Models\User;
 use App\Services\M09\RegistrarEntregaBeneficioPendienteService;
+use App\Services\M15\M15EventoConfirmacionService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -25,6 +26,7 @@ final class M05DirectorioBeneficiosService
         private readonly M05BeneficiosAccesoM11 $acceso,
         private readonly M05BeneficiosAuditoriaRegistro $auditoria,
         private readonly RegistrarEntregaBeneficioPendienteService $entregaM09,
+        private readonly M15EventoConfirmacionService $m15Eventos,
     ) {}
 
     /**
@@ -193,6 +195,27 @@ final class M05DirectorioBeneficiosService
                 'evidencia_acta_id' => $solicitud->evidencia_acta_id,
             ];
             $this->auditoria->resolucion($accionM12, $actor->id, (int) $solicitud->id, $detalleM12, $operacionId);
+
+            $solicitud->loadMissing('socio.user');
+            $titularUserId = $solicitud->socio?->user_id;
+            if ($titularUserId !== null) {
+                $eventoId = hash('sha256', 'M15|BENEFICIO_RESUELTO|solicitud:'.$solicitud->id);
+                $this->m15Eventos->confirmarEnTransaccion(
+                    productor: 'M05',
+                    tipoEvento: 'BENEFICIO_RESUELTO',
+                    eventoId: $eventoId,
+                    entidadTipo: 'beneficio_solicitud',
+                    entidadRef: (string) $solicitud->id,
+                    payload: [
+                        'destinatario_user_id' => (int) $titularUserId,
+                        'contexto' => 'socio',
+                        'solicitud_id' => (int) $solicitud->id,
+                        'folio' => $solicitud->folio,
+                        'decision' => $solicitud->estado,
+                    ],
+                    correlacionId: $operacionId,
+                );
+            }
 
             $entrega = null;
             if ($decision === 'aprobar') {

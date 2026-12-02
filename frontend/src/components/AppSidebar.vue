@@ -4,7 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import AppLogo from './AppLogo.vue'
 import NavIcon from './NavIcon.vue'
 import { menuDirectorioGrupos, menuSocioGrupos } from '../mocks/navegacion'
-import { notificaciones } from '../mocks/notificaciones'
+import { useNotificacionesSocio } from '../composables/useNotificacionesSocio'
 import { useSession } from '../composables/useSession'
 import { useCapacidadesM11 } from '../composables/useCapacidadesM11'
 import type { NavGroup, NavItem } from '../types'
@@ -25,10 +25,11 @@ function filtrarGrupos(origen: NavGroup[]): NavGroup[] {
     .filter((g) => g.items.length > 0)
 }
 
+const { sinLeer } = useNotificacionesSocio()
+
 const grupos = computed(() =>
   rol.value === 'socio' ? menuSocioGrupos : filtrarGrupos(menuDirectorioGrupos),
 )
-const sinLeer = computed(() => notificaciones.filter((item) => !item.leida).length)
 
 function activo(item: NavItem) {
   if (item.exact) return route.path === item.to
@@ -70,6 +71,7 @@ function activo(item: NavItem) {
             <span
               v-if="!compacto && item.to === '/socio/notificaciones' && sinLeer > 0"
               class="nav-link__cuenta"
+              data-testid="m15-contador-sidebar"
             >
               {{ sinLeer }}
             </span>
