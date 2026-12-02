@@ -4,6 +4,8 @@ import PageHeader from '../../components/PageHeader.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
 import EmptyState from '../../components/EmptyState.vue'
 import DelegacionesSeguridad from '../../components/DelegacionesSeguridad.vue'
+import PoliticasMatriz from '../../components/PoliticasMatriz.vue'
+import FichaUsuarioSeguridad from '../../components/FichaUsuarioSeguridad.vue'
 import { meApi } from '../../api/auth'
 import {
   EVIDENCIA_DEMO_ID,
@@ -39,6 +41,9 @@ const usuariosBusqueda = ref<{ id: number; nombre: string; email: string }[]>([]
 const usuarioSeleccionado = ref<number | null>(null)
 const rolesSeleccionados = ref<string[]>([])
 const procesando = ref(false)
+const usuarioFichaId = ref<number | null>(null)
+const busquedaFicha = ref('')
+const usuariosFicha = ref<{ id: number; nombre: string; email: string }[]>([])
 
 const PERMISOS = {
   consultar: 'seguridad.cupo.consultar',
@@ -152,6 +157,13 @@ function abrir(tipo: typeof modal.value, c: CupoDirectivo) {
 function cerrarModal() {
   modal.value = null
   cupoActivo.value = null
+}
+
+async function buscarUsuariosFicha() {
+  if (!tienePermiso(PERMISOS.buscarUsuario)) return
+  const resp = await buscarUsuariosSeguridad(busquedaFicha.value)
+  usuariosFicha.value = resp.data
+  if (resp.data.length === 1) usuarioFichaId.value = resp.data[0].id
 }
 
 async function buscarUsuarios() {
@@ -351,6 +363,31 @@ const resumenContadores = computed(() => {
         </tbody>
       </table>
     </div>
+
+    <div class="card stack" data-testid="panel-busqueda-ficha">
+      <h2 class="h-section">Consultar ficha</h2>
+      <div class="filters filters--wrap">
+        <label class="field">
+          <span>Usuario</span>
+          <input v-model="busquedaFicha" type="search" data-testid="input-buscar-ficha" @keyup.enter.prevent="buscarUsuariosFicha" />
+        </label>
+        <button type="button" class="btn-secondary" @click="buscarUsuariosFicha">Buscar</button>
+        <label v-if="usuariosFicha.length" class="field">
+          <span>Seleccionar</span>
+          <select v-model="usuarioFichaId" data-testid="select-usuario-ficha">
+            <option :value="null">—</option>
+            <option v-for="u in usuariosFicha" :key="u.id" :value="u.id">{{ u.nombre }}</option>
+          </select>
+        </label>
+      </div>
+      <FichaUsuarioSeguridad :usuario-id="usuarioFichaId" />
+    </div>
+
+    <PoliticasMatriz
+      :version-control="versionControl"
+      @version="versionControl = $event"
+      @conflicto="avisoConflicto = $event"
+    />
 
     <DelegacionesSeguridad
       :version-control="versionControl"

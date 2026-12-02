@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\DirectorioIncorporacionController;
 use App\Http\Controllers\Api\DirectorioSocioController;
 use App\Http\Controllers\Api\DirectorioSeguridadCuposController;
 use App\Http\Controllers\Api\DirectorioSeguridadDelegacionesController;
+use App\Http\Controllers\Api\DirectorioSeguridadPoliticasController;
 use App\Http\Controllers\Api\DirectorioSeguridadPresidenciaController;
 use App\Http\Controllers\Api\DirectorioSeguridadUsuariosController;
 use App\Http\Controllers\Api\DirectorioSolicitudController;
@@ -56,11 +57,22 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/cupos/{numero}/revocar', [DirectorioSeguridadCuposController::class, 'revocar'])
                 ->whereNumber('numero');
             Route::get('/usuarios', [DirectorioSeguridadUsuariosController::class, 'index']);
+            Route::get('/usuarios/{id}', [DirectorioSeguridadUsuariosController::class, 'show'])->whereNumber('id');
+            Route::get('/usuarios/{id}/historial', [DirectorioSeguridadUsuariosController::class, 'historial'])
+                ->whereNumber('id');
             Route::post('/presidencia/transferir', [DirectorioSeguridadPresidenciaController::class, 'transferir']);
             Route::get('/delegaciones/elegibles', [DirectorioSeguridadDelegacionesController::class, 'elegibles']);
             Route::get('/delegaciones', [DirectorioSeguridadDelegacionesController::class, 'index']);
             Route::post('/delegaciones', [DirectorioSeguridadDelegacionesController::class, 'store']);
             Route::post('/delegaciones/{id}/revocar', [DirectorioSeguridadDelegacionesController::class, 'revocar'])
+                ->whereNumber('id');
+            Route::get('/politicas', [DirectorioSeguridadPoliticasController::class, 'index']);
+            Route::post('/politicas', [DirectorioSeguridadPoliticasController::class, 'store']);
+            Route::get('/politicas/{id}', [DirectorioSeguridadPoliticasController::class, 'show'])->whereNumber('id');
+            Route::get('/politicas/{id}/previsualizar', [DirectorioSeguridadPoliticasController::class, 'previsualizar'])
+                ->whereNumber('id');
+            Route::patch('/politicas/{id}', [DirectorioSeguridadPoliticasController::class, 'update'])->whereNumber('id');
+            Route::post('/politicas/{id}/publicar', [DirectorioSeguridadPoliticasController::class, 'publicar'])
                 ->whereNumber('id');
         });
 

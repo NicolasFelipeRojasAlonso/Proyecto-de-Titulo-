@@ -26,6 +26,8 @@ final class E2eM11CuposApplicationSeeder
 
     public const EVIDENCIA_DELEGACION_ID = 91003;
 
+    public const EVIDENCIA_POLITICA_ID = 91004;
+
     private static ?Application $app = null;
 
     public static function useApplication(Application $app): void
@@ -84,6 +86,7 @@ final class E2eM11CuposApplicationSeeder
         M11EscenarioSynth::ocuparCupo(6, self::DELEGADO_EMAIL, 'DIRECTIVO_REF');
         M11EscenarioSynth::politicaDelegable($politicaId, 6, 'reembolsos.solicitud.revisar', 'ASIGNADO');
         M11EscenarioSynth::evidenciaActoDelegacion(self::EVIDENCIA_DELEGACION_ID, $delegado->id);
+        M11EscenarioSynth::evidenciaActoPolitica(self::EVIDENCIA_POLITICA_ID);
 
         return [
             'politica_id' => $politicaId,

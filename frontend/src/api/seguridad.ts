@@ -3,6 +3,41 @@ import { apiFetch, ApiError } from './client'
 export const EVIDENCIA_DEMO_ID = 91001
 export const EVIDENCIA_PRESIDENCIA_ID = 91002
 export const EVIDENCIA_DELEGACION_ID = 91003
+export const EVIDENCIA_POLITICA_ID = 91004
+
+export interface PoliticaResumen {
+  id: number
+  version: number
+  estado: string
+  revision: number
+  es_vigente: boolean
+}
+
+export interface PoliticasListadoResponse {
+  data: PoliticaResumen[]
+  meta: { version_control: number; politica_vigente_id: number | null }
+}
+
+export interface PoliticaPrevisualizacion {
+  borrador_id: number
+  politica_vigente_id: number
+  revision: number
+  diferencias: {
+    agregados: { rol_codigo: string; permiso_codigo: string; alcance: string }[]
+    quitados: { rol_codigo: string; permiso_codigo: string; alcance: string }[]
+    cambios_alcance: { rol_codigo: string; permiso_codigo: string; alcance_anterior: string; alcance_nuevo: string }[]
+  }
+  delegaciones_que_dejan_aplicar: {
+    delegacion_id: number
+    permiso_codigo: string
+    destinatario: string
+  }[]
+}
+
+export interface PoliticaPrevisualizarResponse {
+  data: PoliticaPrevisualizacion
+  meta: { version_control: number }
+}
 
 export interface DelegacionFila {
   id: number
@@ -65,6 +100,34 @@ function idempotencyHeaders(clave: string): HeadersInit {
 
 export async function fetchCuposDirectivos(): Promise<CuposListadoResponse> {
   return apiFetch<CuposListadoResponse>('/directorio/seguridad/cupos')
+}
+
+export interface UsuarioFichaResponse {
+  data: {
+    usuario: { id: number; nombre: string; email: string }
+    ocupacion: {
+      id: number
+      cupo: number
+      estado: string
+      roles: string[]
+    } | null
+    capacidades_efectivas: { codigo: string; alcance: string; origen: string }[]
+    politica_version: number | null
+  }
+  meta: { version_control: number }
+}
+
+export interface HistorialUsuarioResponse {
+  data: { id: number; codigo: string; detalle: Record<string, unknown>; registrado_at: string }[]
+  meta: { current_page: number; total: number; version_control: number }
+}
+
+export async function fetchUsuarioFicha(id: number): Promise<UsuarioFichaResponse> {
+  return apiFetch<UsuarioFichaResponse>(`/directorio/seguridad/usuarios/${id}`)
+}
+
+export async function fetchUsuarioHistorial(id: number, page = 1): Promise<HistorialUsuarioResponse> {
+  return apiFetch<HistorialUsuarioResponse>(`/directorio/seguridad/usuarios/${id}/historial?page=${page}`)
 }
 
 export async function buscarUsuariosSeguridad(q: string): Promise<UsuariosBusquedaResponse> {
@@ -175,6 +238,36 @@ export async function revocarDelegacion(
   clave: string,
 ) {
   return apiFetch<{ data: Record<string, unknown> }>(`/directorio/seguridad/delegaciones/${id}/revocar`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: idempotencyHeaders(clave),
+  })
+}
+
+export async function fetchPoliticas(): Promise<PoliticasListadoResponse> {
+  return apiFetch<PoliticasListadoResponse>('/directorio/seguridad/politicas')
+}
+
+export async function crearBorradorPolitica(
+  body: { version_control: number; motivo: string },
+  clave: string,
+) {
+  return apiFetch<{ data: { politica_id: number; revision: number; version_control: number } }>(
+    '/directorio/seguridad/politicas',
+    { method: 'POST', body: JSON.stringify(body), headers: idempotencyHeaders(clave) },
+  )
+}
+
+export async function previsualizarPolitica(id: number): Promise<PoliticaPrevisualizarResponse> {
+  return apiFetch<PoliticaPrevisualizarResponse>(`/directorio/seguridad/politicas/${id}/previsualizar`)
+}
+
+export async function publicarPolitica(
+  id: number,
+  body: { version_control: number; revision: number; evidencia_id: number; motivo: string },
+  clave: string,
+) {
+  return apiFetch<{ data: Record<string, unknown> }>(`/directorio/seguridad/politicas/${id}/publicar`, {
     method: 'POST',
     body: JSON.stringify(body),
     headers: idempotencyHeaders(clave),

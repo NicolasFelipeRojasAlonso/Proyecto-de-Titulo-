@@ -162,9 +162,13 @@ final class M11EscenarioSynth
             'seguridad.cupo.suspender',
             'seguridad.cupo.revocar',
             'seguridad.presidencia.transferir',
+            'seguridad.politica.consultar',
+            'seguridad.politica.editar',
+            'seguridad.politica.publicar',
             'seguridad.delegacion.consultar',
             'seguridad.delegacion.otorgar',
             'seguridad.delegacion.revocar',
+            'seguridad.historial.consultar',
         ] as $codigo) {
             self::concederRolPermiso($politicaId, 'ADMIN_COMITE', $codigo, 'GLOBAL');
         }
@@ -184,6 +188,20 @@ final class M11EscenarioSynth
                 'permiso_id' => self::idPermiso($permisoCodigo),
             ],
             ['alcance_maximo' => $alcanceMaximo],
+        );
+    }
+
+    public static function evidenciaActoPolitica(int $evidenciaId): void
+    {
+        DB::table('m11_evidencias_acto')->updateOrInsert(
+            ['id' => $evidenciaId],
+            [
+                'tipo_acto' => 'POLITICA_PUBLICAR',
+                'estado' => 'AUTORIZADO',
+                'usuario_sucesor_id' => null,
+                'referencia' => 'Acto sintético publicación matriz M11',
+                'registrado_at' => now('UTC'),
+            ],
         );
     }
 
