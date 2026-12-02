@@ -74,5 +74,29 @@ return [
 
     'bonos_masivos' => [
         'habilitados' => env('BONOS_MASIVOS_HABILITADOS', true),
+        'max_bytes' => 5 * 1024 * 1024,
+        'max_filas' => 10_000,
+        'perfiles_solo_desarrollo' => [
+            'NAVIDAD_LOTE_SYNTH',
+        ],
+        'perfiles' => [
+            'NAVIDAD_LOTE_SYNTH' => [
+                'version' => 1,
+                'hoja' => 'Navidad',
+                'fila_encabezado' => 1,
+                'encabezados' => [
+                    'nombre' => 'nombre',
+                    'apellidos' => 'apellidos',
+                    'run' => 'run',
+                    'importe_referencia' => 'importe_referencia',
+                ],
+                'columnas' => [
+                    'nombre' => 'A',
+                    'apellidos' => 'B',
+                    'run' => 'C',
+                    'importe_referencia' => 'D',
+                ],
+            ],
+        ],
     ],
 ];

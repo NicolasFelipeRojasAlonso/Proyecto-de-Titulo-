@@ -39,6 +39,15 @@ final class M06BonosAccesoM11
         throw new HttpException(403);
     }
 
+    public function puedeImportar(User $user): void
+    {
+        $this->operativo();
+        if ($this->autorizar($user, 'bonos.liquidacion.importar')) {
+            return;
+        }
+        throw new HttpException(403);
+    }
+
     public function puedeCalcular(User $user): void
     {
         $this->operativo();

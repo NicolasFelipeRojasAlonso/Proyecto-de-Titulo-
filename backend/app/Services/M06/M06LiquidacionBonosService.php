@@ -3,6 +3,7 @@
 namespace App\Services\M06;
 
 use App\Exceptions\M11ConflictoException;
+use App\Models\M06ImportacionBonos;
 use App\Models\M06Liquidacion;
 use App\Models\M06LiquidacionPartida;
 use App\Models\M06LiquidacionRevision;
@@ -68,8 +69,8 @@ final class M06LiquidacionBonosService
     {
         $this->acceso->puedePreparar($actor);
         $codigo = strtoupper(trim($payload['beneficio_codigo']));
-        if ($codigo !== 'INVIERNO') {
-            throw new HttpException(422, 'Solo Invierno está habilitado en esta entrega.');
+        if (! in_array($codigo, ['INVIERNO', 'NAVIDAD'], true)) {
+            throw new HttpException(422, 'Beneficio no habilitado en esta entrega.');
         }
         try {
             $this->comprobantes->validarPresente((int) $payload['respaldo_documento_id']);
@@ -85,7 +86,7 @@ final class M06LiquidacionBonosService
             'estado' => 'BORRADOR',
             'version' => 1,
             'respaldo_documento_id' => (int) $payload['respaldo_documento_id'],
-            'origen_candidatos' => 'PADRON',
+            'origen_candidatos' => $codigo === 'NAVIDAD' ? 'EXCEL' : 'PADRON',
             'creado_por' => $actor->id,
         ]);
 
@@ -99,6 +100,9 @@ final class M06LiquidacionBonosService
     {
         $this->acceso->puedePreparar($actor);
         $liquidacion = $this->obligarLiquidacion($liquidacionId);
+        if ($liquidacion->beneficio_codigo !== 'INVIERNO') {
+            throw new HttpException(422, 'El padrón M02 aplica solo a liquidaciones Invierno.');
+        }
         if ($liquidacion->estado === 'CONFIRMADA') {
             throw new M11ConflictoException('ESTADO_INVALIDO', 'La liquidación ya está confirmada.');
         }
@@ -161,7 +165,7 @@ final class M06LiquidacionBonosService
         $this->acceso->puedeCalcular($actor);
         $liquidacion = $this->obligarLiquidacion($liquidacionId);
         if ($liquidacion->candidatos_generados_at === null) {
-            throw new HttpException(422, 'Debe cargar el padrón antes de calcular.');
+            throw new HttpException(422, 'Debe cargar el padrón o importar Excel antes de calcular.');
         }
         if ($liquidacion->estado === 'CONFIRMADA') {
             throw new M11ConflictoException('ESTADO_INVALIDO', 'Liquidación confirmada.');
@@ -192,6 +196,11 @@ final class M06LiquidacionBonosService
             $incluidas = 0;
             $excluidas = 0;
             $bloqueantes = 0;
+            if ($liquidacion->importacion_activa_id !== null) {
+                $bloqueantes = (int) M06ImportacionBonos::query()
+                    ->where('id', $liquidacion->importacion_activa_id)
+                    ->value('incidencias_bloqueantes');
+            }
             $total = 0;
 
             foreach ($candidatos as $c) {
@@ -200,6 +209,7 @@ final class M06LiquidacionBonosService
                 $tasa = null;
                 $exacto = null;
                 $bloqueante = false;
+                $hechos = json_decode($c->hechos_m02, true) ?? [];
                 if ($c->decision === 'INCLUIDO') {
                     $importe = (int) $calcRegla['calculo']['importe_redondeado_clp'];
                     $base = (int) $calcRegla['calculo']['base_clp'];
@@ -207,8 +217,19 @@ final class M06LiquidacionBonosService
                     $exacto = (string) $calcRegla['calculo']['importe_exacto_clp'];
                     $total += $importe;
                     $incluidas++;
+                    $ref = $hechos['importe_referencia_clp'] ?? null;
+                    if ($ref !== null && (int) $ref !== $importe) {
+                        $hechos['contraste_importe_referencia'] = [
+                            'importe_archivo_clp' => (int) $ref,
+                            'importe_servidor_clp' => $importe,
+                            'coincide' => false,
+                        ];
+                    }
                 } else {
                     $excluidas++;
+                    if (($hechos['incidencia_bloqueante'] ?? false) === true) {
+                        $bloqueante = true;
+                    }
                 }
 
                 M06LiquidacionPartida::query()->create([
@@ -217,7 +238,7 @@ final class M06LiquidacionBonosService
                     'clave_otorgamiento' => $this->claveOtorgamiento($liquidacion->beneficio_codigo, (int) $c->socio_id, $liquidacion->periodo_clave),
                     'decision' => $c->decision,
                     'motivo' => $c->motivo,
-                    'hechos_m02' => json_decode($c->hechos_m02, true),
+                    'hechos_m02' => $hechos,
                     'base_clp' => $base,
                     'tasa_pct' => $tasa,
                     'importe_exacto_clp' => $exacto,
@@ -539,12 +560,16 @@ final class M06LiquidacionBonosService
 
     private function revalidarHuella(M06Liquidacion $liquidacion, M06LiquidacionRevision $revision): string
     {
-        $corte = Carbon::parse($liquidacion->fecha_corte->toDateString())->startOfDay();
         $calcRegla = $this->resolverCalculoBeneficio($liquidacion);
         if (isset($calcRegla['code'])) {
             return '';
         }
 
+        if ($liquidacion->origen_candidatos === 'EXCEL') {
+            return $this->calcularHuella($revision);
+        }
+
+        $corte = Carbon::parse($liquidacion->fecha_corte->toDateString())->startOfDay();
         $partidasPayload = [];
         foreach ($revision->partidas()->orderBy('socio_id')->get() as $partida) {
             $socio = Socio::query()->findOrFail($partida->socio_id);
@@ -628,6 +653,7 @@ final class M06LiquidacionBonosService
             'version' => (int) $l->version,
             'respaldo_documento_id' => $l->respaldo_documento_id,
             'origen_candidatos' => $l->origen_candidatos,
+            'importacion_activa_id' => $l->importacion_activa_id,
             'revision_activa_id' => $l->revision_activa_id,
             'revision_confirmada_id' => $l->revision_confirmada_id,
             'candidatos_generados_at' => $l->candidatos_generados_at?->toIso8601String(),

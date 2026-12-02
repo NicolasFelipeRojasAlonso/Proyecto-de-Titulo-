@@ -198,6 +198,7 @@ final class M11EscenarioSynth
             'finanzas.pago.registrar',
             'bonos.liquidacion.consultar',
             'bonos.liquidacion.preparar',
+            'bonos.liquidacion.importar',
             'bonos.liquidacion.calcular',
             'bonos.liquidacion.validar',
             'bonos.liquidacion.confirmar',

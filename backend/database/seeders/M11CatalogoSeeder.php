@@ -141,6 +141,7 @@ class M11CatalogoSeeder extends Seeder
             'finanzas.pago.registrar' => 'Registrar pago',
             'bonos.liquidacion.consultar' => 'Consultar liquidaciones de bonos',
             'bonos.liquidacion.preparar' => 'Preparar liquidación de bonos',
+            'bonos.liquidacion.importar' => 'Importar nómina Excel de bonos',
             'bonos.liquidacion.calcular' => 'Calcular nómina de bonos',
             'bonos.liquidacion.validar' => 'Validar nómina de bonos',
             'bonos.liquidacion.confirmar' => 'Confirmar liquidación de bonos',

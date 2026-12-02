@@ -98,7 +98,7 @@ final class M06InviernoEscenario
         Socio::query()->updateOrCreate(
             ['user_id' => $user->id],
             [
-                'run' => '18.765.432-1',
+                'run' => '18.765.432-7',
                 'fecha_ingreso' => '2025-02-01',
                 'unidad' => 'Salud',
                 'prevision' => 'fonasa',

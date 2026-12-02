@@ -103,6 +103,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/liquidaciones', [DirectorioBonosMasivosController::class, 'storeLiquidacion']);
             Route::get('/liquidaciones/{id}', [DirectorioBonosMasivosController::class, 'showLiquidacion'])->whereNumber('id');
             Route::post('/liquidaciones/{id}/fuentes', [DirectorioBonosMasivosController::class, 'cargarFuentes'])->whereNumber('id');
+            Route::post('/liquidaciones/{id}/importaciones', [DirectorioBonosMasivosController::class, 'importarLiquidacion'])->whereNumber('id');
+            Route::get('/liquidaciones/{id}/importaciones', [DirectorioBonosMasivosController::class, 'historialImportaciones'])->whereNumber('id');
             Route::post('/liquidaciones/{id}/calcular', [DirectorioBonosMasivosController::class, 'calcular'])->whereNumber('id');
             Route::post('/liquidaciones/{id}/validar', [DirectorioBonosMasivosController::class, 'validar'])->whereNumber('id');
             Route::get('/liquidaciones/{id}/partidas', [DirectorioBonosMasivosController::class, 'partidas'])->whereNumber('id');

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\M11ConflictoException;
 use App\Http\Controllers\Controller;
+use App\Services\M06\M06ImportacionBonosService;
 use App\Services\M06\M06LiquidacionAvanceService;
 use App\Services\M06\M06LiquidacionBonosService;
 use App\Services\M06\M06LiquidacionDespachoService;
@@ -44,6 +45,35 @@ class DirectorioBonosMasivosController extends Controller
         } catch (M11ConflictoException $e) {
             return response()->json(['message' => $e->getMessage(), 'code' => $e->codigo], 409);
         }
+
+        return response()->json($res['body'], $res['status']);
+    }
+
+    public function importarLiquidacion(Request $request, int $id, M06ImportacionBonosService $importacion)
+    {
+        $data = $request->validate([
+            'perfil_codigo' => ['required', 'string', 'max:64'],
+            'perfil_version' => ['required', 'integer', 'min:1'],
+            'archivo' => ['required', 'file', 'max:5120'],
+        ]);
+        try {
+            $res = $importacion->importar(
+                $request->user(),
+                $id,
+                trim($data['perfil_codigo']),
+                (int) $data['perfil_version'],
+                $request->file('archivo'),
+            );
+        } catch (M11ConflictoException $e) {
+            return response()->json(['message' => $e->getMessage(), 'code' => $e->codigo], 409);
+        }
+
+        return response()->json($res['body'], $res['status']);
+    }
+
+    public function historialImportaciones(Request $request, int $id, M06ImportacionBonosService $importacion)
+    {
+        $res = $importacion->historial($request->user(), $id);
 
         return response()->json($res['body'], $res['status']);
     }

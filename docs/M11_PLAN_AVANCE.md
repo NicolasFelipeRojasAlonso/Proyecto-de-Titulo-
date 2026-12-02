@@ -37,11 +37,12 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M06 bonos Invierno (flujo 1) | `dd13991` | 258 passed | OK | `M06BonosInviernoFlujoTest`, `E2E_M06_BONOS_INVIERNO_OK`, base demo 334.173 → 50.126 CLP |
 | M06 → M09 despacho (LIQ-06/07) | `c6a546c` | 263 passed | OK | `M06BonosDespachoAcreditacionTest` (despacho, 2 órdenes) |
 | M06 acreditación / cartola (LIQ-09) | `d0b9db3` | 263 passed | OK | avance parcial, `PROCESADA`, `E2E_M06_FINANZAS_CARTOLA_OK` |
+| M06 Navidad importación XLSX (LOT-03–05) | *(commit local)* | 270 passed | OK | `M06BonosNavidadImportacionTest`, `e2e-m06-navidad-importacion.mjs`; fixture SHA-256 `33ee7bf23d05ae1047004431006b2627d697c16b4ab7c6b209c0b1021b9d0af7`; **homologación Excel productivo pendiente** |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    263 passed (1959 assertions)
+Tests:    270 passed (2058 assertions)
 Duration: ~14s
 ```
 
@@ -59,6 +60,7 @@ Duration: ~14s
 | Auditoría M12 | `E2E_M12_AUDITORIA_OK` |
 | Bonos Invierno M06 (`prepare_e2e_m06_bonos_invierno.php`) | `E2E_M06_BONOS_INVIERNO_OK` / `VERIFY_M06_BONOS_HTTP_OK` |
 | Bonos → Finanzas → Cartola M06 | `E2E_M06_FINANZAS_CARTOLA_OK` (2×50.126, avance parcial, `PROCESADA`) |
+| Navidad importación M06 (`prepare_e2e_m06_navidad_importacion.php`) | `E2E_M06_NAVIDAD_IMPORTACION_OK` (errores bloquean confirmar; válido 100.252 CLP) |
 
 ### Comandos de verificación
 

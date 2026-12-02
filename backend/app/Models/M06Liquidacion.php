@@ -19,6 +19,7 @@ class M06Liquidacion extends Model
         'version',
         'respaldo_documento_id',
         'origen_candidatos',
+        'importacion_activa_id',
         'revision_activa_id',
         'revision_confirmada_id',
         'evidencia_acuerdo_id',
