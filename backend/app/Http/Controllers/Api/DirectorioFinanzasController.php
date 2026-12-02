@@ -55,6 +55,15 @@ class DirectorioFinanzasController extends Controller
         return response()->json($body);
     }
 
+    public function pagoTerceroSintetico(Request $request, int $ordenId, M09OrdenPagoBeneficioService $service)
+    {
+        try {
+            return response()->json($service->pagoTerceroSintetico($request->user(), $ordenId));
+        } catch (M11ConflictoException $e) {
+            return response()->json(['message' => $e->getMessage(), 'code' => $e->codigo], 409);
+        }
+    }
+
     public function visarOrden(Request $request, int $ordenId, M09OrdenPagoBeneficioService $service)
     {
         $data = $request->validate([

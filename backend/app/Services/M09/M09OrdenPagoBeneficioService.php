@@ -78,6 +78,16 @@ final class M09OrdenPagoBeneficioService
     }
 
     /**
+     * @return array{data: array<string, mixed>}
+     */
+    public function pagoTerceroSintetico(User $actor, int $ordenId): array
+    {
+        $this->acceso->puedeRegistrar($actor);
+
+        return ['data' => $this->pagoTercero->proyeccionSinteticaVerificable($this->obligarOrden($ordenId))];
+    }
+
+    /**
      * @return array{status: int, body: array<string, mixed>}
      */
     public function recibirEntrega(User $actor, int $entregaId, string $idempotencyKey): array

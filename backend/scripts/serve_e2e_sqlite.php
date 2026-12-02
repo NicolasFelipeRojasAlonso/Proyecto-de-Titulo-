@@ -22,10 +22,12 @@ $_SERVER['DB_DATABASE'] = $sqlite;
 
 chdir($root);
 passthru('php artisan config:clear', $_);
+$m09Synth = getenv('M09_PAGO_TERCERO_SYNTH') ?: '0';
 $env = 'DB_CONNECTION=sqlite'
     .' DB_DATABASE='.escapeshellarg($sqlite)
     .' APP_ENV=local'
-    .' QUEUE_CONNECTION=sync';
+    .' QUEUE_CONNECTION=sync'
+    .' M09_PAGO_TERCERO_SYNTH='.escapeshellarg($m09Synth);
 $cmd = $env.' php artisan serve --host=127.0.0.1 --port='.escapeshellarg($port);
 passthru($cmd, $code);
 exit($code);

@@ -8,6 +8,9 @@ use App\Models\BeneficioSolicitudDocumento;
 use App\Models\BeneficioSolicitudHistorial;
 use App\Models\M11MutacionIdempotencia;
 use App\Models\User;
+use App\Models\M09EntregaDestinatarioPrivado;
+use App\Models\M09OrdenPago;
+use App\Services\M09\M09PagoTerceroAutorizacionService;
 use App\Services\M09\RegistrarEntregaBeneficioPendienteService;
 use App\Services\M15\M15EventoConfirmacionService;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +31,7 @@ final class M05DirectorioBeneficiosService
         private readonly RegistrarEntregaBeneficioPendienteService $entregaM09,
         private readonly M15EventoConfirmacionService $m15Eventos,
         private readonly M05BeneficioVotacionService $votacion,
+        private readonly M09PagoTerceroAutorizacionService $pagoTerceroM09,
     ) {}
 
     /**
@@ -344,7 +348,7 @@ final class M05DirectorioBeneficiosService
     public function actualizarDestinatarioPago(User $actor, int $id, array $payload): array
     {
         $this->acceso->puedeResolverDirectorio($actor);
-        $solicitud = BeneficioSolicitud::query()->with(['socio.user', 'documentos'])->find($id);
+        $solicitud = BeneficioSolicitud::query()->with(['socio.user', 'documentos', 'entregaM09'])->find($id);
         if ($solicitud === null || $solicitud->beneficio_codigo !== 'FALLECIMIENTO_AFILIADO') {
             throw new HttpException(404);
         }
@@ -365,9 +369,36 @@ final class M05DirectorioBeneficiosService
             $solicitud->destinatario_pago_privado = null;
             $solicitud->motivo_revision_destinatario = (string) ($payload['motivo_revision'] ?? 'DESTINATARIO_SIN_VERIFICAR');
         }
-        $solicitud->save();
+        return DB::transaction(function () use ($solicitud, $payload) {
+            $nuevoPrivado = null;
+            if ($solicitud->destinatario_pago_verificado) {
+                $nuevoPrivado = $solicitud->destinatario_pago_privado;
+            }
+            $solicitud->save();
 
-        return ['status' => 200, 'body' => ['data' => $this->proyectarExpediente($solicitud->fresh(['socio.user', 'documentos']), true, true)]];
+            $entrega = $solicitud->entregaM09;
+            if ($entrega !== null && is_array($nuevoPrivado) && $nuevoPrivado !== []) {
+                $fila = M09EntregaDestinatarioPrivado::query()->firstOrNew(['entrega_id' => $entrega->id]);
+                $fila->datos_cifrados = encrypt($nuevoPrivado);
+                $fila->save();
+
+                $orden = M09OrdenPago::query()->where('entrega_beneficio_id', $entrega->id)->first();
+                if ($orden !== null && $orden->estado !== 'PAGADO_ACREDITADO') {
+                    $nuevoHash = $this->pagoTerceroM09->hashDestinatario($nuevoPrivado);
+                    if ($orden->autorizacion_destinatario_hash !== null
+                        && $orden->autorizacion_destinatario_hash !== $nuevoHash) {
+                        $this->pagoTerceroM09->invalidarVisacionPorCambioDestinatario($orden, $nuevoHash);
+                    } elseif ($orden->autorizacion_destinatario_hash === null) {
+                        $orden->autorizacion_destinatario_hash = $nuevoHash;
+                        $orden->pago_a_tercero = true;
+                        $orden->revision_origen_expediente = (int) $solicitud->revision_expediente;
+                        $orden->save();
+                    }
+                }
+            }
+
+            return ['status' => 200, 'body' => ['data' => $this->proyectarExpediente($solicitud->fresh(['socio.user', 'documentos', 'entregaM09']), true, true)]];
+        });
     }
 
     private function proyectarBandeja(BeneficioSolicitud $s): array

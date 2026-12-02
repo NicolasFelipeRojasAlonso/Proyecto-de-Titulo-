@@ -147,6 +147,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/entregas/{entregaId}/recibir', [DirectorioFinanzasController::class, 'recibirEntrega'])->whereNumber('entregaId');
             Route::get('/ordenes', [DirectorioFinanzasController::class, 'indexOrdenes']);
             Route::get('/ordenes/{ordenId}', [DirectorioFinanzasController::class, 'showOrden'])->whereNumber('ordenId');
+            Route::get('/ordenes/{ordenId}/pago-tercero-sintetico', [DirectorioFinanzasController::class, 'pagoTerceroSintetico'])->whereNumber('ordenId');
             Route::post('/ordenes/{ordenId}/visar', [DirectorioFinanzasController::class, 'visarOrden'])->whereNumber('ordenId');
             Route::post('/ordenes/{ordenId}/registrar', [DirectorioFinanzasController::class, 'registrarOrden'])->whereNumber('ordenId');
             Route::get('/movimientos', [DirectorioFinanzasController::class, 'indexMovimientos']);

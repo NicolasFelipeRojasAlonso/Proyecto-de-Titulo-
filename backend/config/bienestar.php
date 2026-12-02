@@ -175,4 +175,9 @@ return [
             ['desde' => 31, 'hasta' => null, 'nivel' => 'REZAGO', 'etiqueta' => 'Rezago'],
         ],
     ],
+
+    'm09' => [
+        'pago_tercero_sintetico' => env('M09_PAGO_TERCERO_SYNTH', false),
+        'pago_tercero_productivo_pendiente' => true,
+    ],
 ];
