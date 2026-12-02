@@ -62,9 +62,10 @@ final class M08CalculoAporteMunicipalService
             throw new HttpException(422, 'El padrón no tiene socios.');
         }
 
-        $factor = M08AporteMunicipalOperativo::factorUtm();
-        $totalUtm = bcmul(bcmul((string) $socios, $factor, 2), '1', 2);
-        $monto = bcmul($totalUtm, bcadd($valorUtmRaw, '0', 2), 2);
+        $calc = M08AporteCalculoMotor::calcular($socios, $valorUtmRaw);
+        $factor = $calc['factor_utm'];
+        $totalUtm = $calc['total_utm'];
+        $monto = $calc['monto_calculado_clp'];
         $operacionId = (string) Str::uuid();
 
         $movsAntes = (int) DB::table('movimientos_financieros')->count();

@@ -173,7 +173,15 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/padrones-aporte', [DirectorioAporteMunicipalController::class, 'storePadron']);
         Route::post('/padrones-aporte/{id}/confirmar', [DirectorioAporteMunicipalController::class, 'confirmarPadron'])
             ->whereNumber('id');
+        Route::get('/aportes-municipales', [DirectorioAporteMunicipalController::class, 'indexAportes']);
+        Route::get('/aportes-municipales/respaldos/{documentoId}/descarga', [DirectorioAporteMunicipalController::class, 'descargaRespaldoTransferencia'])
+            ->whereNumber('documentoId');
+        Route::post('/aportes-municipales', [DirectorioAporteMunicipalController::class, 'storeAporte']);
         Route::post('/aportes-municipales/calcular', [DirectorioAporteMunicipalController::class, 'calcular']);
+        Route::get('/aportes-municipales/{id}', [DirectorioAporteMunicipalController::class, 'showAporte'])->whereNumber('id');
+        Route::get('/aportes-municipales/{id}/historial', [DirectorioAporteMunicipalController::class, 'historialAporte'])->whereNumber('id');
+        Route::post('/aportes-municipales/{id}/confirmar', [DirectorioAporteMunicipalController::class, 'confirmarAporte'])->whereNumber('id');
+        Route::post('/aportes-municipales/{id}/transferencias', [DirectorioAporteMunicipalController::class, 'storeTransferencia'])->whereNumber('id');
     });
 
     Route::prefix('socio')->group(function () {

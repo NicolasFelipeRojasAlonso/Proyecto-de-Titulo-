@@ -54,4 +54,29 @@ final class M08AuditoriaRegistro
             $operacionId,
         );
     }
+
+    /** @param  array<string, mixed>  $cambio */
+    public function aporteGuardado(int $actorId, int $aporteId, array $cambio, string $operacionId): void
+    {
+        $this->m12->agregarDesdeM08('APORTE_GUARDADO', $actorId, $cambio, 'aporte_municipal', (string) $aporteId, $operacionId);
+    }
+
+    /** @param  array<string, mixed>  $cambio */
+    public function aporteConfirmado(int $actorId, int $aporteId, array $cambio, string $operacionId): void
+    {
+        $this->m12->agregarDesdeM08('APORTE_CONFIRMADO', $actorId, $cambio, 'aporte_municipal', (string) $aporteId, $operacionId);
+    }
+
+    /** @param  array<string, mixed>  $cambio */
+    public function transferenciaRegistrada(int $actorId, int $transferenciaId, array $cambio, string $operacionId): void
+    {
+        $this->m12->agregarDesdeM08(
+            'TRANSFERENCIA_REGISTRADA',
+            $actorId,
+            $cambio,
+            'aporte_municipal_transferencia',
+            (string) $transferenciaId,
+            $operacionId,
+        );
+    }
 }

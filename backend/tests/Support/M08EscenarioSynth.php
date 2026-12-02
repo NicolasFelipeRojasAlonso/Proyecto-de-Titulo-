@@ -20,6 +20,24 @@ final class M08EscenarioSynth
 
     public const EVIDENCIA_FUENTE_DEMOSTRACION = 8100;
 
+    public const DOCUMENTO_TRANSFERENCIA_1 = 8201;
+
+    public const DOCUMENTO_TRANSFERENCIA_2 = 8202;
+
+    public const CUENTA_CAJA_DEMO = 1;
+
+    public static function comprobantesTransferenciaDemo(): void
+    {
+        ComprobantePrivadoFactory::guardar(self::DOCUMENTO_TRANSFERENCIA_1, [
+            'tipo' => 'TRANSFERENCIA_MUNICIPAL_SYNTH',
+            'referencia' => 'M08-TRF-1',
+        ]);
+        ComprobantePrivadoFactory::guardar(self::DOCUMENTO_TRANSFERENCIA_2, [
+            'tipo' => 'TRANSFERENCIA_MUNICIPAL_SYNTH',
+            'referencia' => 'M08-TRF-2',
+        ]);
+    }
+
     public static function evidenciasM08(): void
     {
         M11EscenarioSynth::evidenciaActoPolitica(self::EVIDENCIA_PADRON);

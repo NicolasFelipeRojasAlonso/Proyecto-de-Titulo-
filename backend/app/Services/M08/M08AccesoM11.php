@@ -65,4 +65,31 @@ final class M08AccesoM11
         }
         throw new HttpException(403);
     }
+
+    public function puedeGuardarCalculo(User $user): void
+    {
+        $this->operativo();
+        if ($this->autorizacion->autorizar($user, 'aportes.municipal.calcular', AlcanceM11::Comite)) {
+            return;
+        }
+        throw new HttpException(403);
+    }
+
+    public function puedeConfirmarCalculo(User $user): void
+    {
+        $this->operativo();
+        if ($this->autorizacion->autorizar($user, 'aportes.municipal.confirmar', AlcanceM11::Comite)) {
+            return;
+        }
+        throw new HttpException(403);
+    }
+
+    public function puedeRegistrarRecepcion(User $user): void
+    {
+        $this->operativo();
+        if ($this->autorizacion->autorizar($user, 'aportes.municipal.registrar_recepcion', AlcanceM11::Comite)) {
+            return;
+        }
+        throw new HttpException(403);
+    }
 }

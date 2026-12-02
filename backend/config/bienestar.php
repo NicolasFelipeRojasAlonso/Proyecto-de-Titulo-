@@ -125,5 +125,10 @@ return [
         'habilitado' => env('M08_APORTE_MUNICIPAL_HABILITADO', true),
         'factor_utm' => '4',
         'fuente_demostracion_evidencia_id' => 8100,
+        /** PV-M08: en sintético permite recepciones parciales que no suman el cálculo anual. */
+        'politica_sintetica_excedente' => true,
+        'politica_cuotas_productiva_pendiente' => true,
+        'utm_oficial_pendiente' => true,
+        'rectificaciones_pendientes' => true,
     ],
 ];

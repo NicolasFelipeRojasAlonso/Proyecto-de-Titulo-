@@ -194,6 +194,8 @@ final class M11EscenarioSynth
             'aportes.padron.generar',
             'aportes.padron.confirmar',
             'aportes.municipal.calcular',
+            'aportes.municipal.confirmar',
+            'aportes.municipal.registrar_recepcion',
             'beneficios.solicitud.revisar',
             'beneficios.solicitud.resolver',
             'beneficios.solicitud.consultar',
