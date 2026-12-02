@@ -57,11 +57,11 @@ final class M14ConfiguracionReglasService
     /**
      * @return array<string, mixed>
      */
-    public function detalleRegla(User $actor, int $reglaId, ?CarbonInterface $ahoraUtc = null): array
+    public function detalleRegla(User $actor, int $reglaId, ?string $fechaReferencia = null, ?CarbonInterface $ahoraUtc = null): array
     {
         $this->assertPermiso($actor, self::PERMISO_CONSULTAR, $ahoraUtc);
         $regla = $this->obligarRegla($reglaId);
-        $fechaRef = $this->resolucion->fechaCivil($ahoraUtc);
+        $fechaRef = $fechaReferencia ?? $this->resolucion->fechaCivil($ahoraUtc);
 
         return array_merge($this->proyectarReglaResumen($regla, $fechaRef), [
             'revision_agenda' => (int) $regla->revision_agenda,
@@ -475,6 +475,94 @@ final class M14ConfiguracionReglasService
         return $this->listarProgramacionesInterno($reglaId);
     }
 
+    /**
+     * @return array{status: int, body: array<string, mixed>}
+     */
+    public function programarCierre(
+        User $actor,
+        int $reglaId,
+        int $revisionAgendaEsperada,
+        string $fechaDesde,
+        string $causal,
+        ?int $evidenciaId,
+        string $idempotencyKey,
+        ?CarbonInterface $ahoraUtc = null,
+    ): array {
+        $clave = trim($idempotencyKey);
+        if ($clave === '') {
+            throw new \InvalidArgumentException('Idempotency-Key vacía');
+        }
+        $huella = hash('sha256', implode('|', [$reglaId, $revisionAgendaEsperada, $fechaDesde, $causal, $evidenciaId]));
+        $previo = $this->buscarIdempotencia($actor, 'CONFIG_CERRAR', $reglaId, $clave);
+        if ($previo !== null) {
+            $body = $previo->resultado;
+            if (($body['huella_esperada'] ?? '') !== $huella) {
+                throw new M11ConflictoException('IDEMPOTENCIA_CONFLICTO', 'La clave idempotente ya se usó con otro contenido.');
+            }
+
+            return ['status' => (int) $previo->http_status, 'body' => $body['respuesta'] ?? $body];
+        }
+
+        return DB::transaction(function () use (
+            $actor, $reglaId, $revisionAgendaEsperada, $fechaDesde, $causal, $evidenciaId, $clave, $huella, $ahoraUtc
+        ) {
+            $this->assertPermiso($actor, self::PERMISO_PUBLICAR, $ahoraUtc);
+            $regla = $this->obligarRegla($reglaId);
+            DB::table('reglas_configuracion')->where('id', $reglaId)->lockForUpdate()->first();
+            if ((int) $regla->revision_agenda !== $revisionAgendaEsperada) {
+                throw new M11ConflictoException('VERSION_OBSOLETA', 'La revisión de agenda no coincide.');
+            }
+
+            $ocupada = DB::table('configuracion_programaciones')
+                ->where('regla_id', $reglaId)
+                ->whereNull('cancelada_at')
+                ->where('fecha_desde', $fechaDesde)
+                ->exists();
+            if ($ocupada) {
+                throw new M11ConflictoException('FECHA_OCUPADA', 'Ya existe una programación en esa fecha.');
+            }
+
+            $creadaAt = ($ahoraUtc ?? now('UTC'))->copy()->timezone('UTC');
+            $programacionId = DB::table('configuracion_programaciones')->insertGetId([
+                'regla_id' => $reglaId,
+                'version_id' => null,
+                'fecha_desde' => $fechaDesde,
+                'tipo' => 'CERRAR',
+                'dia_habilitado' => $fechaDesde,
+                'creada_at' => $creadaAt,
+                'actor_id' => $actor->id,
+                'evidencia_id' => $evidenciaId,
+                'causal' => Str::limit($causal, 500, ''),
+            ]);
+
+            $nuevaAgenda = $revisionAgendaEsperada + 1;
+            DB::table('reglas_configuracion')->where('id', $reglaId)->update(['revision_agenda' => $nuevaAgenda]);
+
+            $estado = $this->resolucion->resolverEstadoAgenda($reglaId, $this->resolucion->fechaCivil($ahoraUtc));
+
+            $this->auditoria->registrar('REGLA_CERRADA', $actor->id, [
+                'regla_id' => $reglaId,
+                'programacion_id' => $programacionId,
+                'fecha_desde' => $fechaDesde,
+                'causal' => $causal,
+            ], (string) Str::uuid());
+
+            $body = [
+                'data' => [
+                    'regla_id' => $reglaId,
+                    'programacion_id' => $programacionId,
+                    'tipo' => 'CERRAR',
+                    'fecha_desde' => $fechaDesde,
+                    'estado_efectivo' => $estado['estado_efectivo'],
+                    'revision_agenda' => $nuevaAgenda,
+                ],
+            ];
+            $this->persistirIdempotencia($actor, $clave, 'CONFIG_CERRAR', $reglaId, 201, $huella, $body);
+
+            return ['status' => 201, 'body' => $body];
+        });
+    }
+
     private function assertPermiso(User $user, string $codigo, ?CarbonInterface $ahoraUtc): void
     {
         if (! $this->autorizacion->autorizar($user, $codigo, null, [], $ahoraUtc)) {
@@ -515,18 +603,13 @@ final class M14ConfiguracionReglasService
             ->where('estado', 'BORRADOR')
             ->orderByDesc('numero')
             ->first();
+        $agenda = $this->resolucion->resolverEstadoAgenda((int) $regla->id, $fechaRef);
         $vigente = $this->resolucion->versionVigenteProgramada((int) $regla->id, $fechaRef);
         $programada = $this->resolucion->proximaProgramada((int) $regla->id, $fechaRef);
 
-        $estado = 'INACTIVA';
-        if ($borrador) {
+        $estado = $agenda['estado_efectivo'];
+        if ($estado === 'INACTIVA' && $borrador && $programada === null && $vigente === null) {
             $estado = 'BORRADOR';
-        } elseif ($programada && $vigente === null) {
-            $estado = 'PROGRAMADA';
-        } elseif ($vigente) {
-            $estado = $vigente['estado_efectivo'];
-        } elseif ($programada) {
-            $estado = 'PROGRAMADA';
         }
 
         return [

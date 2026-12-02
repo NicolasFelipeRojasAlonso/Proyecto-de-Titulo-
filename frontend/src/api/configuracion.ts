@@ -57,6 +57,34 @@ export async function simularConfiguracion(reglaId: number, versionId: number, f
   )
 }
 
+export async function programarCierreConfiguracion(
+  reglaId: number,
+  body: {
+    revision_agenda_esperada: number
+    fecha_desde: string
+    causal: string
+    evidencia_id?: number
+  },
+  idempotencyKey: string,
+) {
+  return apiFetch<{ data: { programacion_id: number; estado_efectivo: string; revision_agenda: number } }>(
+    `/directorio/configuracion/reglas/${reglaId}/cierres`,
+    {
+      method: 'POST',
+      headers: { 'Idempotency-Key': idempotencyKey },
+      body: JSON.stringify(body),
+    },
+  )
+}
+
+export async function fetchReglaDetalle(reglaId: number, fecha_referencia?: string) {
+  const q = fecha_referencia ? `?fecha_referencia=${encodeURIComponent(fecha_referencia)}` : ''
+
+  return apiFetch<{
+    data: ReglaResumen & { revision_agenda: number; programaciones: Array<{ programacion_id: number; tipo: string; fecha_desde: string }> }
+  }>(`/directorio/configuracion/reglas/${reglaId}${q}`)
+}
+
 export async function publicarConfiguracion(
   reglaId: number,
   versionId: number,

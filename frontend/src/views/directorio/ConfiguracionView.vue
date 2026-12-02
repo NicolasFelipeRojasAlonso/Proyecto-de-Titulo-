@@ -5,6 +5,8 @@ import {
   crearBorradorConfiguracion,
   crearReglaConfiguracion,
   fetchReglasConfiguracion,
+  fetchReglaDetalle,
+  programarCierreConfiguracion,
   publicarConfiguracion,
   simularConfiguracion,
   type ReglaResumen,
@@ -17,7 +19,9 @@ const simulacion = ref<SimulacionRespuesta | null>(null)
 const error = ref('')
 const cargando = ref(false)
 const mensaje = ref('')
-const fechaPublicar = ref('2026-12-01')
+const fechaPublicar = ref('2027-06-01')
+const fechaCierre = ref('2027-12-01')
+const revisionAgendaNavidad = ref(0)
 
 const permisos = computed(() => new Set((usuario.value?.capacidades_m11?.permisos ?? []).map((p) => p.codigo)))
 
@@ -75,16 +79,24 @@ async function simularNavidad() {
   }
 }
 
+async function refrescarAgendaNavidad() {
+  const regla = navidad.value
+  if (!regla) return
+  const det = await fetchReglaDetalle(regla.regla_id)
+  revisionAgendaNavidad.value = det.data.revision_agenda
+}
+
 async function publicarNavidad() {
   const regla = navidad.value
   if (!regla?.borrador_version_id || !puedePublicar.value) return
   try {
+    await refrescarAgendaNavidad()
     await publicarConfiguracion(
       regla.regla_id,
       regla.borrador_version_id,
       {
         revision_esperada: 1,
-        revision_agenda_esperada: 0,
+        revision_agenda_esperada: revisionAgendaNavidad.value,
         fecha_desde: fechaPublicar.value,
         fuente_ref: 'DEMO-CFG-12',
         motivo: 'Acuerdo de demostración',
@@ -94,14 +106,39 @@ async function publicarNavidad() {
     )
     mensaje.value = 'Publicación registrada.'
     await cargar()
+    await refrescarAgendaNavidad()
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Publicación fallida.'
+  }
+}
+
+async function programarCierreNavidad() {
+  const regla = navidad.value
+  if (!regla || !puedePublicar.value) return
+  try {
+    await refrescarAgendaNavidad()
+    await programarCierreConfiguracion(
+      regla.regla_id,
+      {
+        revision_agenda_esperada: revisionAgendaNavidad.value,
+        fecha_desde: fechaCierre.value,
+        causal: 'Cierre demostración DEMO-CFG-12',
+        evidencia_id: 100,
+      },
+      `ui-cierre-${fechaCierre.value}`,
+    )
+    mensaje.value = 'Cierre programado.'
+    await cargar()
+    await refrescarAgendaNavidad()
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'No se pudo programar el cierre.'
   }
 }
 
 onMounted(async () => {
   await cargar()
   await asegurarDemo()
+  await refrescarAgendaNavidad()
 })
 </script>
 
@@ -146,6 +183,19 @@ onMounted(async () => {
         @click="publicarNavidad"
       >
         Publicar borrador
+      </button>
+      <label v-if="puedePublicar" class="field">
+        <span>Cierre desde</span>
+        <input v-model="fechaCierre" type="date" data-testid="config-fecha-cierre" />
+      </label>
+      <button
+        v-if="puedePublicar"
+        type="button"
+        class="btn btn-secondary"
+        data-testid="config-programar-cierre"
+        @click="programarCierreNavidad"
+      >
+        Programar cierre
       </button>
     </div>
 

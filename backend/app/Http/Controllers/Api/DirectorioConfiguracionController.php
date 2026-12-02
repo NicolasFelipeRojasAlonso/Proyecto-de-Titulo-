@@ -30,7 +30,17 @@ class DirectorioConfiguracionController extends Controller
 
     public function showRegla(Request $request, int $regla): JsonResponse
     {
-        return response()->json(['data' => $this->reglas->detalleRegla($request->user(), $regla)]);
+        $data = $request->validate([
+            'fecha_referencia' => ['sometimes', 'date_format:Y-m-d'],
+        ]);
+
+        return response()->json([
+            'data' => $this->reglas->detalleRegla(
+                $request->user(),
+                $regla,
+                $data['fecha_referencia'] ?? null,
+            ),
+        ]);
     }
 
     public function storeRegla(Request $request): JsonResponse
@@ -167,6 +177,35 @@ class DirectorioConfiguracionController extends Controller
     public function indexProgramaciones(Request $request, int $regla): JsonResponse
     {
         return response()->json(['data' => $this->reglas->listarProgramaciones($request->user(), $regla)]);
+    }
+
+    public function storeCierre(Request $request, int $regla): JsonResponse
+    {
+        $data = $request->validate([
+            'revision_agenda_esperada' => ['required', 'integer', 'min:0'],
+            'fecha_desde' => ['required', 'date_format:Y-m-d'],
+            'causal' => ['required', 'string', 'max:500'],
+            'evidencia_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
+        ]);
+        $clave = $request->header('Idempotency-Key');
+        if (! is_string($clave) || trim($clave) === '') {
+            return response()->json(['message' => 'Idempotency-Key es obligatoria.'], 422);
+        }
+        try {
+            $resultado = $this->reglas->programarCierre(
+                $request->user(),
+                $regla,
+                (int) $data['revision_agenda_esperada'],
+                $data['fecha_desde'],
+                $data['causal'],
+                isset($data['evidencia_id']) ? (int) $data['evidencia_id'] : null,
+                $clave,
+            );
+        } catch (M11ConflictoException $e) {
+            return response()->json(['message' => $e->getMessage(), 'code' => $e->codigo], 409);
+        }
+
+        return response()->json($resultado['body'], $resultado['status']);
     }
 
     public function cancelarProgramacion(Request $request, int $regla, int $hito): JsonResponse

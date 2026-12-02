@@ -8,7 +8,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const root = resolve(__dirname, '../..')
 const meta = JSON.parse(readFileSync(join(root, 'backend/database/.e2e_m14_configuracion_meta.json'), 'utf8'))
 const webBase = process.env.E2E_WEB_BASE ?? 'http://127.0.0.1:5173'
-const apiBase = process.env.E2E_API_BASE ?? webBase
+const apiBase = process.env.E2E_API_BASE ?? 'http://127.0.0.1:8001'
 
 async function prepareDb() {
   if (process.env.M14_E2E_SKIP_PREPARE) return
@@ -27,49 +27,34 @@ async function loginApi(page, email, password) {
   const token = (await login.json()).token
   await page.goto(`${webBase}/login?perfil=directorio`)
   await page.evaluate((t) => localStorage.setItem('bienestar_token', t), token)
+  return token
 }
 
 await prepareDb()
 const browser = await chromium.launch({ headless: true })
 try {
   const page = await browser.newPage()
-  await loginApi(page, meta.directorio_email, meta.directorio_password)
+  const token = await loginApi(page, meta.directorio_email, meta.directorio_password)
 
-  const token = await page.evaluate(() => localStorage.getItem('bienestar_token'))
-  if (!token) throw new Error('Sin token')
-
-  await page.goto(`${webBase}/directorio/configuracion`, { waitUntil: 'domcontentloaded' })
-
-  const base = await page.request.post(`${apiBase}/api/directorio/configuracion/reglas`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'Content-Type': 'application/json' },
-    data: { codigo: 'GRADO_15', clase: 'BASE', esquema_codigo: 'BASE_GRADO' },
-  })
-  if (!base.ok() && base.status() !== 409) throw new Error(`Crear base falló ${base.status()}`)
+  const headers = { Authorization: `Bearer ${token}`, Accept: 'application/json', 'Content-Type': 'application/json' }
 
   await page.request.post(`${apiBase}/api/directorio/configuracion/reglas`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'Content-Type': 'application/json' },
+    headers,
+    data: { codigo: 'GRADO_15', clase: 'BASE', esquema_codigo: 'BASE_GRADO' },
+  })
+  await page.request.post(`${apiBase}/api/directorio/configuracion/reglas`, {
+    headers,
     data: { codigo: 'NAVIDAD', clase: 'BENEFICIO', esquema_codigo: 'BENEFICIO_LOTE' },
   })
 
-  const listado = await page.request.get(`${apiBase}/api/directorio/configuracion/reglas`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-  })
+  const listado = await page.request.get(`${apiBase}/api/directorio/configuracion/reglas`, { headers })
   const reglas = (await listado.json()).data
   const baseRegla = reglas.find((r) => r.codigo === 'GRADO_15')
   const navRegla = reglas.find((r) => r.codigo === 'NAVIDAD')
-  if (!baseRegla || !navRegla) throw new Error('Faltan reglas demo')
 
-  const vBase = await page.request.post(`${apiBase}/api/directorio/configuracion/reglas/${baseRegla.regla_id}/versiones`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-  })
-  const vb = (await vBase.json()).data
+  const vb = (await (await page.request.post(`${apiBase}/api/directorio/configuracion/reglas/${baseRegla.regla_id}/versiones`, { headers })).json()).data
   await page.request.post(`${apiBase}/api/directorio/configuracion/reglas/${baseRegla.regla_id}/versiones/${vb.version_id}/publicar`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/json',
-      'Idempotency-Key': 'e2e-base-pub',
-      'Content-Type': 'application/json',
-    },
+    headers: { ...headers, 'Idempotency-Key': 'e2e-base-pub' },
     data: {
       revision_esperada: 1,
       revision_agenda_esperada: 0,
@@ -80,20 +65,55 @@ try {
     },
   })
 
-  const vNav = await page.request.post(`${apiBase}/api/directorio/configuracion/reglas/${navRegla.regla_id}/versiones`, {
-    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-  })
-  const navVer = (await vNav.json()).data
-
+  const vn = (await (await page.request.post(`${apiBase}/api/directorio/configuracion/reglas/${navRegla.regla_id}/versiones`, { headers })).json()).data
   const sim = await page.request.post(
-    `${apiBase}/api/directorio/configuracion/reglas/${navRegla.regla_id}/versiones/${navVer.version_id}/simular`,
-    {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json', 'Content-Type': 'application/json' },
-      data: { fecha_evaluacion: '2026-06-15' },
-    },
+    `${apiBase}/api/directorio/configuracion/reglas/${navRegla.regla_id}/versiones/${vn.version_id}/simular`,
+    { headers, data: { fecha_evaluacion: '2026-06-15' } },
   )
   const total = (await sim.json()).data?.calculo?.importe_redondeado_clp
-  if (total !== 50126) throw new Error(`Total simulación inesperado: ${total}`)
+  if (total !== 50126) throw new Error(`Simulación: ${total}`)
+
+  await page.request.post(`${apiBase}/api/directorio/configuracion/reglas/${navRegla.regla_id}/versiones/${vn.version_id}/publicar`, {
+    headers: { ...headers, 'Idempotency-Key': 'e2e-nav-pub' },
+    data: {
+      revision_esperada: 1,
+      revision_agenda_esperada: 0,
+      fecha_desde: '2026-06-01',
+      fuente_ref: 'DEMO-CFG-12',
+      motivo: 'E2E nav',
+      evidencia_id: 100,
+    },
+  })
+
+  const det = await page.request.get(`${apiBase}/api/directorio/configuracion/reglas/${navRegla.regla_id}`, { headers })
+  const revisionAgenda = (await det.json()).data.revision_agenda
+
+  await page.request.post(`${apiBase}/api/directorio/configuracion/reglas/${navRegla.regla_id}/cierres`, {
+    headers: { ...headers, 'Idempotency-Key': 'e2e-nav-cierre' },
+    data: {
+      revision_agenda_esperada: revisionAgenda,
+      fecha_desde: '2028-01-01',
+      causal: 'E2E cierre',
+      evidencia_id: 100,
+    },
+  })
+
+  const agenda = await page.request.get(`${apiBase}/api/directorio/configuracion/reglas/${navRegla.regla_id}/programaciones`, { headers })
+  const hitos = (await agenda.json()).data
+  if (!hitos.some((h) => h.tipo === 'CERRAR' && h.fecha_desde === '2028-01-01')) {
+    throw new Error('Agenda sin cierre programado')
+  }
+
+  const inactiva = await page.request.get(
+    `${apiBase}/api/directorio/configuracion/reglas/${navRegla.regla_id}?fecha_referencia=2028-01-01`,
+    { headers },
+  )
+  if ((await inactiva.json()).data.estado_efectivo !== 'INACTIVA') {
+    throw new Error('Estado tras cierre inesperado')
+  }
+
+  await page.goto(`${webBase}/directorio/configuracion`, { waitUntil: 'domcontentloaded' })
+  await page.getByTestId('config-programar-cierre').waitFor()
 
   console.log('E2E_M14_CONFIGURACION_OK')
   await page.close()

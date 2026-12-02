@@ -100,6 +100,8 @@ Route::middleware('auth:sanctum')->group(function () {
                 ->whereNumber(['regla', 'version']);
             Route::get('/reglas/{regla}/programaciones', [DirectorioConfiguracionController::class, 'indexProgramaciones'])
                 ->whereNumber('regla');
+            Route::post('/reglas/{regla}/cierres', [DirectorioConfiguracionController::class, 'storeCierre'])
+                ->whereNumber('regla');
             Route::post('/reglas/{regla}/programaciones/{hito}/cancelar', [DirectorioConfiguracionController::class, 'cancelarProgramacion'])
                 ->whereNumber(['regla', 'hito']);
         });
