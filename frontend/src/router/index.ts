@@ -23,6 +23,7 @@ import FinanzasView from '../views/directorio/FinanzasView.vue'
 import IncorporacionView from '../views/socio/IncorporacionView.vue'
 import IncorporacionesView from '../views/directorio/IncorporacionesView.vue'
 import RevisionIncorporacionView from '../views/directorio/RevisionIncorporacionView.vue'
+import UsuariosPermisosView from '../views/directorio/UsuariosPermisosView.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -99,11 +100,10 @@ const directorio: RouteRecordRaw[] = [
   {
     path: 'directorio/usuarios',
     name: 'dir-usuarios',
-    component: PlaceholderView,
+    component: UsuariosPermisosView,
     meta: {
-      titulo: 'Usuarios',
+      titulo: 'Usuarios y permisos',
       rol: 'directorio',
-      detalle: 'Administración de cuentas y perfiles. Esta pantalla se detallará en una siguiente iteración.',
     },
   },
   {

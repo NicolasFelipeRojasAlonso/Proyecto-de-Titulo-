@@ -21,7 +21,8 @@ function aplicarUsuario(user: UsuarioSesion) {
 }
 
 export async function ingresar(email: string, password: string) {
-  const user = await loginApi(email, password)
+  await loginApi(email, password)
+  const user = await meApi()
   aplicarUsuario(user)
 }
 

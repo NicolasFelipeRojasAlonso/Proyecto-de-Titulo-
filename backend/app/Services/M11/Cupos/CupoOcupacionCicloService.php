@@ -12,6 +12,7 @@ use App\Services\M11\M11CupoSolicitudHuella;
 use App\Services\M11\ResolverCapacidadesEfectivas;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 final class CupoOcupacionCicloService
@@ -74,41 +75,42 @@ final class CupoOcupacionCicloService
         $desdeAt = Carbon::parse($desdeAt)->utc()->toDateTimeString();
         $hastaAt = $hastaAt !== null ? Carbon::parse($hastaAt)->utc()->toDateTimeString() : null;
 
-        return DB::transaction(function () use (
-            $actor,
-            $cupoNumero,
-            $versionControl,
-            $usuarioId,
-            $desdeAt,
-            $hastaAt,
-            $evidenciaId,
-            $motivo,
-            $idempotencyKey,
-            $huella,
-            $ahoraUtc,
-        ) {
-            $this->assertAutorizado($actor, self::PERMISO_ASIGNAR, $ahoraUtc);
-            $this->reconciliar->ejecutar($ahoraUtc);
+        try {
+            return DB::transaction(function () use (
+                $actor,
+                $cupoNumero,
+                $versionControl,
+                $usuarioId,
+                $desdeAt,
+                $hastaAt,
+                $evidenciaId,
+                $motivo,
+                $idempotencyKey,
+                $huella,
+                $ahoraUtc,
+            ) {
+                $this->assertAutorizado($actor, self::PERMISO_ASIGNAR, $ahoraUtc);
+                $this->reconciliar->ejecutar($ahoraUtc);
 
-            $control = $this->bloquearControl($versionControl);
-            $politicaId = $this->obligarPoliticaVigente();
+                $control = $this->bloquearControl($versionControl);
+                $politicaId = $this->obligarPoliticaVigente();
 
-            $cupoFila = DB::table('cupos_directivos')->where('numero', $cupoNumero)->lockForUpdate()->first();
-            if ($cupoFila?->ocupacion_vigente_id) {
-                $ocupacionVigente = DB::table('ocupaciones_directivas')->where('id', $cupoFila->ocupacion_vigente_id)->first();
-                if ($ocupacionVigente && $this->ocupacionMantienePlaza($ocupacionVigente, $ahoraUtc)) {
+                $cupoFila = DB::table('cupos_directivos')->where('numero', $cupoNumero)->lockForUpdate()->first();
+                if ($cupoFila?->ocupacion_vigente_id) {
+                    $ocupacionVigente = DB::table('ocupaciones_directivas')->where('id', $cupoFila->ocupacion_vigente_id)->first();
+                    if ($ocupacionVigente && $this->ocupacionMantienePlaza($ocupacionVigente, $ahoraUtc)) {
+                        throw new M11ConflictoException('CUPO_OCUPADO', 'El cupo ya tiene una ocupación vigente.');
+                    }
+                }
+
+                if ($this->usuarioTienePlazaActiva($usuarioId, $ahoraUtc)) {
+                    throw new M11ConflictoException('USUARIO_CON_CUPO', 'El usuario ya tiene una plaza vigente.');
+                }
+                if ($this->cupoOcupado($cupoNumero, $ahoraUtc)) {
                     throw new M11ConflictoException('CUPO_OCUPADO', 'El cupo ya tiene una ocupación vigente.');
                 }
-            }
 
-            if ($this->usuarioTienePlazaActiva($usuarioId, $ahoraUtc)) {
-                throw new M11ConflictoException('USUARIO_CON_CUPO', 'El usuario ya tiene una plaza vigente.');
-            }
-            if ($this->cupoOcupado($cupoNumero, $ahoraUtc)) {
-                throw new M11ConflictoException('CUPO_OCUPADO', 'El cupo ya tiene una ocupación vigente.');
-            }
-
-            $ocupacionId = DB::table('ocupaciones_directivas')->insertGetId([
+                $ocupacionId = DB::table('ocupaciones_directivas')->insertGetId([
                 'cupo_numero' => $cupoNumero,
                 'usuario_id' => $usuarioId,
                 'desde_at' => $desdeAt,
@@ -146,10 +148,15 @@ final class CupoOcupacionCicloService
                 'hasta_at' => $hastaAt,
             ]);
 
-            $this->persistirIdempotencia($actor, self::ACCION_ASIGNAR, $cupoNumero, $idempotencyKey, 201, $cuerpo, $huella);
+                $this->persistirIdempotencia($actor, self::ACCION_ASIGNAR, $cupoNumero, $idempotencyKey, 201, $cuerpo, $huella);
 
-            return ['status' => 201, 'body' => $cuerpo];
-        });
+                return ['status' => 201, 'body' => $cuerpo];
+            });
+        } catch (M11ConflictoException $e) {
+            throw $e;
+        } catch (UniqueConstraintViolationException|\Illuminate\Database\QueryException $e) {
+            throw $this->conflictoDesdeExcepcionPersistencia($e);
+        }
     }
 
     /**
@@ -615,6 +622,29 @@ final class CupoOcupacionCicloService
             'status' => (int) $previo->http_status,
             'body' => $body,
         ];
+    }
+
+    /**
+     * @throws M11ConflictoException
+     */
+    private function conflictoDesdeExcepcionPersistencia(
+        UniqueConstraintViolationException|\Illuminate\Database\QueryException $e,
+    ): never {
+        $texto = strtolower($e->getMessage());
+        if (str_contains($texto, 'database is locked') || str_contains($texto, 'database locked')) {
+            throw new M11ConflictoException('CUPO_OCUPADO', 'El cupo ya tiene una ocupación vigente.');
+        }
+        if (str_contains($texto, 'unique constraint failed') || str_contains($texto, 'unique')) {
+            $codigo = str_contains($texto, 'usuario_vigente') ? 'USUARIO_CON_CUPO' : 'CUPO_OCUPADO';
+            throw new M11ConflictoException(
+                $codigo,
+                $codigo === 'USUARIO_CON_CUPO'
+                    ? 'El usuario ya tiene una plaza vigente.'
+                    : 'El cupo ya tiene una ocupación vigente.',
+            );
+        }
+
+        throw $e;
     }
 
     /**

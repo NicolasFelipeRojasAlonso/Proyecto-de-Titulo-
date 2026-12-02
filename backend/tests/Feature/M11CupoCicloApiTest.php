@@ -40,6 +40,25 @@ class M11CupoCicloApiTest extends TestCase
     }
 
     #[Test]
+    public function usuario_sin_permiso_seguridad_no_asigna(): void
+    {
+        $politicaId = M11EscenarioSynth::activarPoliticaVigente();
+        M11EscenarioSynth::vincularRolCupo($politicaId, 3, 'DIRECTIVO_REF');
+        M11EscenarioSynth::concederRolPermiso($politicaId, 'DIRECTIVO_REF', 'socios.ficha.consultar', 'COMITE');
+        ['user' => $sinSeguridad] = M11EscenarioSynth::ocuparCupo(3, 'sin.seguridad@synth', 'DIRECTIVO_REF');
+
+        Sanctum::actingAs($sinSeguridad);
+        $this->postJson('/api/directorio/seguridad/cupos/4/asignar', [
+            'version_control' => M11EscenarioSynth::versionControl(),
+            'usuario_id' => User::factory()->create(['rol' => RolUsuario::Directorio])->id,
+            'desde_at' => now('UTC')->toIso8601String(),
+            'motivo' => 'Intento sin permiso',
+            'evidencia_id' => 91001,
+        ], ['Idempotency-Key' => 'forbidden'])
+            ->assertForbidden();
+    }
+
+    #[Test]
     public function listado_cupos_con_version_y_contadores(): void
     {
         Sanctum::actingAs($this->adminOperador());

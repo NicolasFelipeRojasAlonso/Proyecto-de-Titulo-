@@ -84,14 +84,15 @@ final class M11EscenarioSynth
         ?string $hastaUtc = null,
         RolUsuario $rolLegacy = RolUsuario::Directorio,
     ): array {
-        $user = User::query()->updateOrCreate(
-            ['email' => $email],
-            [
+        $user = User::query()->where('email', $email)->first();
+        if ($user === null) {
+            $user = User::query()->create([
+                'email' => $email,
                 'name' => 'Synth '.$email,
                 'password' => Hash::make('synth-test'),
                 'rol' => $rolLegacy,
-            ],
-        );
+            ]);
+        }
 
         $desdeUtc ??= now('UTC')->subDay()->toDateTimeString();
 
@@ -154,6 +155,7 @@ final class M11EscenarioSynth
     {
         self::vincularRolCupo($politicaId, 1, 'ADMIN_COMITE');
         foreach ([
+            'seguridad.usuario.consultar',
             'seguridad.cupo.consultar',
             'seguridad.cupo.asignar',
             'seguridad.cupo.habilitar',

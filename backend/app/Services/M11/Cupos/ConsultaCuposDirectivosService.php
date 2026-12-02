@@ -33,6 +33,8 @@ final class ConsultaCuposDirectivosService
             'cerrados_visibles' => 0,
         ];
 
+        $politicaId = $control?->politica_vigente_id;
+
         $filas = [];
         $cupos = DB::table('cupos_directivos')->orderBy('numero')->get();
 
@@ -72,6 +74,28 @@ final class ConsultaCuposDirectivosService
                 $permisosEfectivos = $this->capacidades->resolver($usuario, $ahoraUtc)->toArray()['permisos'];
             }
 
+            $rolesActivos = [];
+            if ($ocupacion && $vigenteEnTiempo) {
+                $rolesActivos = DB::table('usuario_rol as ur')
+                    ->join('roles as r', 'r.id', '=', 'ur.rol_id')
+                    ->where('ur.ocupacion_id', $ocupacion->id)
+                    ->whereNull('ur.revocado_at')
+                    ->pluck('r.codigo')
+                    ->all();
+            }
+
+            $rolesAdmitidos = [];
+            if ($politicaId) {
+                $rolesAdmitidos = DB::table('politica_cupo_rol as pcr')
+                    ->join('roles as r', 'r.id', '=', 'pcr.rol_id')
+                    ->where('pcr.politica_id', $politicaId)
+                    ->where('pcr.numero_cupo', $cupo->numero)
+                    ->where('r.activo', true)
+                    ->orderBy('r.codigo')
+                    ->pluck('r.codigo')
+                    ->all();
+            }
+
             $filas[] = [
                 'cupo' => (int) $cupo->numero,
                 'reservado_admin' => (int) $cupo->numero === 1,
@@ -79,6 +103,9 @@ final class ConsultaCuposDirectivosService
                 'ocupacion_id' => $ocupacion ? (int) $ocupacion->id : null,
                 'usuario_id' => $cupo->usuario_vigente_id ? (int) $cupo->usuario_vigente_id : null,
                 'usuario_nombre' => $usuario?->name,
+                'usuario_email' => $usuario?->email,
+                'roles_activos' => $rolesActivos,
+                'roles_admitidos' => $rolesAdmitidos,
                 'desde_at' => $ocupacion?->desde_at,
                 'hasta_at' => $ocupacion?->hasta_at,
                 'permisos_efectivos' => $permisosEfectivos,
@@ -91,6 +118,7 @@ final class ConsultaCuposDirectivosService
                 'version_control' => $versionControl,
                 'contadores' => $contadores,
                 'evaluado_at_utc' => $instante,
+                'politica_vigente' => (bool) $politicaId,
             ],
         ];
     }

@@ -1,0 +1,393 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue'
+import PageHeader from '../../components/PageHeader.vue'
+import StatusBadge from '../../components/StatusBadge.vue'
+import EmptyState from '../../components/EmptyState.vue'
+import { meApi } from '../../api/auth'
+import {
+  EVIDENCIA_DEMO_ID,
+  asignarCupo,
+  buscarUsuariosSeguridad,
+  esConflicto409,
+  fetchCuposDirectivos,
+  habilitarCupo,
+  revocarCupo,
+  suspenderCupo,
+  type CupoDirectivo,
+} from '../../api/seguridad'
+import { usuario } from '../../composables/useSession'
+import type { Tono } from '../../types'
+
+const cupos = ref<CupoDirectivo[]>([])
+const versionControl = ref(0)
+const contadores = ref<Record<string, number>>({})
+const cargando = ref(true)
+const error = ref('')
+const avisoConflicto = ref('')
+
+const filtroCupo = ref<number | 'todos'>('todos')
+const filtroEstado = ref<string>('todos')
+
+const modal = ref<'asignar' | 'habilitar' | 'suspender' | 'revocar' | null>(null)
+const cupoActivo = ref<CupoDirectivo | null>(null)
+const motivo = ref('')
+const busquedaUsuario = ref('')
+const usuariosBusqueda = ref<{ id: number; nombre: string; email: string }[]>([])
+const usuarioSeleccionado = ref<number | null>(null)
+const rolesSeleccionados = ref<string[]>([])
+const procesando = ref(false)
+
+const PERMISOS = {
+  consultar: 'seguridad.cupo.consultar',
+  asignar: 'seguridad.cupo.asignar',
+  habilitar: 'seguridad.cupo.habilitar',
+  suspender: 'seguridad.cupo.suspender',
+  revocar: 'seguridad.cupo.revocar',
+  buscarUsuario: 'seguridad.usuario.consultar',
+} as const
+
+function tienePermiso(codigo: string): boolean {
+  const lista = usuario.value?.capacidades_m11?.permisos ?? []
+  return lista.some((p) => p.codigo === codigo)
+}
+
+function claveIdempotencia(prefijo: string) {
+  return `${prefijo}-${cupoActivo.value?.cupo ?? 'x'}-${crypto.randomUUID()}`
+}
+
+async function recargar() {
+  cargando.value = true
+  error.value = ''
+  try {
+    const resp = await fetchCuposDirectivos()
+    cupos.value = resp.data
+    versionControl.value = resp.meta.version_control
+    contadores.value = resp.meta.contadores
+  } catch {
+    error.value = 'No fue posible cargar los cupos directivos.'
+  } finally {
+    cargando.value = false
+  }
+}
+
+onMounted(async () => {
+  try {
+  const u = await meApi()
+    usuario.value = u
+  } catch {
+    /* sesión ya cargada en layout */
+  }
+  await recargar()
+})
+
+const visibles = computed(() =>
+  cupos.value.filter((c) => {
+    const cupoOk = filtroCupo.value === 'todos' || c.cupo === filtroCupo.value
+    const estadoOk = filtroEstado.value === 'todos' || c.estado_visible === filtroEstado.value
+    return cupoOk && estadoOk
+  }),
+)
+
+function tonoEstado(estado: string): Tono {
+  if (estado === 'HABILITADO') return 'agro'
+  if (estado === 'RESERVADO') return 'tradicion'
+  if (estado === 'SUSPENDIDO') return 'energia'
+  return 'neutral'
+}
+
+function puedeAsignar(c: CupoDirectivo) {
+  return c.cupo >= 2 && c.cupo <= 7 && ['VACANTE', 'EXPIRADO'].includes(c.estado_visible) && tienePermiso(PERMISOS.asignar)
+}
+
+function puedeHabilitar(c: CupoDirectivo) {
+  return (
+    c.cupo >= 2 &&
+    c.cupo <= 7 &&
+    ['RESERVADO', 'SUSPENDIDO'].includes(c.estado_visible) &&
+    c.ocupacion_id &&
+    tienePermiso(PERMISOS.habilitar)
+  )
+}
+
+function puedeSuspender(c: CupoDirectivo) {
+  return c.cupo >= 2 && c.cupo <= 7 && c.estado_visible === 'HABILITADO' && c.ocupacion_id && tienePermiso(PERMISOS.suspender)
+}
+
+function puedeRevocar(c: CupoDirectivo) {
+  return (
+    c.cupo >= 2 &&
+    c.cupo <= 7 &&
+    c.ocupacion_id &&
+    ['RESERVADO', 'HABILITADO', 'SUSPENDIDO'].includes(c.estado_visible) &&
+    tienePermiso(PERMISOS.revocar)
+  )
+}
+
+function abrir(tipo: typeof modal.value, c: CupoDirectivo) {
+  cupoActivo.value = c
+  modal.value = tipo
+  motivo.value = ''
+  busquedaUsuario.value = ''
+  usuariosBusqueda.value = []
+  usuarioSeleccionado.value = null
+  rolesSeleccionados.value = c.roles_admitidos.length === 1 ? [...c.roles_admitidos] : []
+}
+
+function cerrarModal() {
+  modal.value = null
+  cupoActivo.value = null
+}
+
+async function buscarUsuarios() {
+  if (!tienePermiso(PERMISOS.buscarUsuario)) return
+  const resp = await buscarUsuariosSeguridad(busquedaUsuario.value)
+  usuariosBusqueda.value = resp.data
+}
+
+async function manejarConflicto(err: unknown) {
+  if (esConflicto409(err)) {
+    avisoConflicto.value = `${err.message} (${err.code ?? '409'}). Se actualizó el estado del cupo; revise antes de reintentar.`
+    await recargar()
+    cerrarModal()
+    return true
+  }
+  return false
+}
+
+async function confirmarAccion() {
+  if (!cupoActivo.value || !modal.value) return
+  procesando.value = true
+  avisoConflicto.value = ''
+  const c = cupoActivo.value
+  const v = versionControl.value
+  try {
+    if (modal.value === 'asignar') {
+      if (!usuarioSeleccionado.value) return
+      const res = await asignarCupo(
+        c.cupo,
+        {
+          version_control: v,
+          usuario_id: usuarioSeleccionado.value,
+          desde_at: new Date().toISOString(),
+          motivo: motivo.value,
+          evidencia_id: EVIDENCIA_DEMO_ID,
+        },
+        claveIdempotencia('asignar'),
+      )
+      versionControl.value = Number(res.data.version_control ?? v)
+    }
+    if (modal.value === 'habilitar' && c.ocupacion_id) {
+      const roles = rolesSeleccionados.value.length ? rolesSeleccionados.value : c.roles_admitidos
+      const res = await habilitarCupo(
+        c.cupo,
+        {
+          version_control: v,
+          ocupacion_id: c.ocupacion_id,
+          roles_codigos: roles,
+          motivo: motivo.value || 'Habilitación',
+          evidencia_id: EVIDENCIA_DEMO_ID,
+        },
+        claveIdempotencia('habilitar'),
+      )
+      versionControl.value = Number(res.data.version_control ?? v)
+    }
+    if (modal.value === 'suspender' && c.ocupacion_id) {
+      const res = await suspenderCupo(
+        c.cupo,
+        {
+          version_control: v,
+          ocupacion_id: c.ocupacion_id,
+          motivo: motivo.value || 'Suspensión',
+          evidencia_id: EVIDENCIA_DEMO_ID,
+        },
+        claveIdempotencia('suspender'),
+      )
+      versionControl.value = Number(res.data.version_control ?? v)
+    }
+    if (modal.value === 'revocar' && c.ocupacion_id) {
+      const res = await revocarCupo(
+        c.cupo,
+        {
+          version_control: v,
+          ocupacion_id: c.ocupacion_id,
+          motivo: motivo.value || 'Revocación',
+          evidencia_id: EVIDENCIA_DEMO_ID,
+        },
+        claveIdempotencia('revocar'),
+      )
+      versionControl.value = Number(res.data.version_control ?? v)
+    }
+    cerrarModal()
+    await recargar()
+  } catch (err) {
+    if (!(await manejarConflicto(err))) {
+      error.value = err instanceof Error ? err.message : 'No se pudo completar la acción.'
+    }
+  } finally {
+    procesando.value = false
+  }
+}
+
+const resumenContadores = computed(() => {
+  const c = contadores.value
+  const ocupados = (c.habilitados ?? 0) + (c.reservados ?? 0) + (c.suspendidos ?? 0)
+  return `${ocupados} de 7 cupos con ocupación visible · ${c.habilitados ?? 0} habilitados · ${c.reservados ?? 0} reservados`
+})
+</script>
+
+<template>
+  <PageHeader descripcion="Cupos directivos del Comité (M11). El cupo 1 es consulta de administración; las acciones de ciclo aplican a los cupos 2–7." />
+
+  <p v-if="avisoConflicto" class="form-error" role="alert" data-testid="aviso-conflicto">{{ avisoConflicto }}</p>
+  <p v-if="error" class="form-error">{{ error }}</p>
+  <p v-if="cargando" class="muted">Cargando cupos…</p>
+
+  <template v-else>
+    <p class="muted" data-testid="contadores-cupos">{{ resumenContadores }} · control v{{ versionControl }}</p>
+
+    <div class="filters filters--wrap" role="group" aria-label="Filtrar cupos">
+      <label class="field field--inline">
+        <span>Cupo</span>
+        <select v-model="filtroCupo">
+          <option value="todos">Todos</option>
+          <option v-for="n in 7" :key="n" :value="n">{{ n }}</option>
+        </select>
+      </label>
+      <label class="field field--inline">
+        <span>Estado</span>
+        <select v-model="filtroEstado">
+          <option value="todos">Todos</option>
+          <option value="VACANTE">Vacante</option>
+          <option value="RESERVADO">Reservado</option>
+          <option value="HABILITADO">Habilitado</option>
+          <option value="SUSPENDIDO">Suspendido</option>
+          <option value="EXPIRADO">Expirado</option>
+        </select>
+      </label>
+    </div>
+
+    <EmptyState v-if="visibles.length === 0" titulo="Sin coincidencias" descripcion="Ajuste los filtros de cupo o estado." />
+
+    <div v-else class="table-wrap solo-tabla">
+      <table class="data" data-testid="tabla-cupos">
+        <thead>
+          <tr>
+            <th>Cupo</th>
+            <th>Titular</th>
+            <th>Rol(es)</th>
+            <th>Vigencia</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="c in visibles" :key="c.cupo" :data-testid="`cupo-fila-${c.cupo}`">
+            <td>
+              {{ c.cupo }}
+              <span v-if="c.reservado_admin" class="muted"> (Presidencia)</span>
+            </td>
+            <td>
+              <template v-if="c.usuario_nombre">
+                {{ c.usuario_nombre }}
+                <span class="muted block">{{ c.usuario_email }}</span>
+              </template>
+              <span v-else class="muted">—</span>
+            </td>
+            <td>{{ c.roles_activos.length ? c.roles_activos.join(', ') : '—' }}</td>
+            <td class="muted">
+              <span v-if="c.desde_at">Desde {{ c.desde_at }}</span>
+              <span v-if="c.hasta_at"> · Hasta {{ c.hasta_at }}</span>
+              <span v-if="!c.desde_at">—</span>
+            </td>
+            <td><StatusBadge :tono="tonoEstado(c.estado_visible)" :texto="c.estado_visible" /></td>
+            <td class="acciones-cupo">
+              <button v-if="puedeAsignar(c)" type="button" data-testid="accion-reservar" @click="abrir('asignar', c)">Reservar</button>
+              <button v-if="puedeHabilitar(c)" type="button" data-testid="accion-habilitar" @click="abrir('habilitar', c)">
+                {{ c.estado_visible === 'SUSPENDIDO' ? 'Reactivar' : 'Habilitar' }}
+              </button>
+              <button v-if="puedeSuspender(c)" type="button" data-testid="accion-suspender" @click="abrir('suspender', c)">Suspender</button>
+              <button v-if="puedeRevocar(c)" type="button" data-testid="accion-revocar" @click="abrir('revocar', c)">Revocar</button>
+              <span v-if="c.reservado_admin" class="muted">Solo consulta</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </template>
+
+  <dialog v-if="modal" open class="modal-cupo" :data-testid="`modal-${modal}`">
+    <form class="card stack" @submit.prevent="confirmarAccion">
+      <h2 style="margin: 0; font-size: 1.1rem">
+        {{ modal === 'asignar' ? 'Reservar cupo' : modal === 'habilitar' ? 'Habilitar' : modal === 'suspender' ? 'Suspender' : 'Revocar' }}
+        {{ cupoActivo?.cupo }}
+      </h2>
+
+      <template v-if="modal === 'asignar'">
+        <label class="field">
+          <span>Buscar cuenta</span>
+          <input v-model="busquedaUsuario" type="search" @keyup.enter.prevent="buscarUsuarios" />
+        </label>
+        <button type="button" class="btn-secondary" :disabled="!tienePermiso(PERMISOS.buscarUsuario)" @click="buscarUsuarios">
+          Buscar
+        </button>
+        <select v-model="usuarioSeleccionado" required>
+          <option :value="null">Seleccione usuario</option>
+          <option v-for="u in usuariosBusqueda" :key="u.id" :value="u.id">{{ u.nombre }} ({{ u.email }})</option>
+        </select>
+      </template>
+
+      <template v-if="modal === 'habilitar'">
+        <fieldset v-if="(cupoActivo?.roles_admitidos.length ?? 0) > 1">
+          <legend>Roles admitidos</legend>
+          <label v-for="rol in cupoActivo?.roles_admitidos ?? []" :key="rol" class="field field--check">
+            <input v-model="rolesSeleccionados" type="checkbox" :value="rol" />
+            {{ rol }}
+          </label>
+        </fieldset>
+        <p v-else class="muted">Rol: {{ cupoActivo?.roles_admitidos[0] ?? '—' }}</p>
+      </template>
+
+      <label class="field">
+        <span>Motivo</span>
+        <textarea v-model="motivo" rows="2" maxlength="500" :required="modal !== 'habilitar'"></textarea>
+      </label>
+      <p class="muted">Evidencia demo #{{ EVIDENCIA_DEMO_ID }}</p>
+
+      <div class="stack stack--row">
+        <button type="submit" class="btn-primary" :disabled="procesando">Confirmar</button>
+        <button type="button" class="btn-secondary" @click="cerrarModal">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+</template>
+
+<style scoped>
+.acciones-cupo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.modal-cupo {
+  border: none;
+  padding: 0;
+  max-width: 28rem;
+  width: 100%;
+  background: transparent;
+}
+.modal-cupo::backdrop {
+  background: rgb(20 35 55 / 45%);
+}
+.filters--wrap {
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+.field--inline {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.block {
+  display: block;
+}
+</style>

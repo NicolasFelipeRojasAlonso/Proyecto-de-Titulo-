@@ -1,0 +1,118 @@
+import { apiFetch, ApiError } from './client'
+
+export const EVIDENCIA_DEMO_ID = 91001
+
+export interface CupoDirectivo {
+  cupo: number
+  reservado_admin: boolean
+  estado_visible: string
+  ocupacion_id: number | null
+  usuario_id: number | null
+  usuario_nombre: string | null
+  usuario_email: string | null
+  roles_activos: string[]
+  roles_admitidos: string[]
+  desde_at: string | null
+  hasta_at: string | null
+}
+
+export interface CuposListadoResponse {
+  data: CupoDirectivo[]
+  meta: {
+    version_control: number
+    contadores: Record<string, number>
+    evaluado_at_utc: string
+    politica_vigente: boolean
+  }
+}
+
+export interface UsuarioBusqueda {
+  id: number
+  nombre: string
+  email: string
+}
+
+export interface UsuariosBusquedaResponse {
+  data: UsuarioBusqueda[]
+  meta: { current_page: number; last_page: number; per_page: number; total: number }
+}
+
+function idempotencyHeaders(clave: string): HeadersInit {
+  return { 'Idempotency-Key': clave }
+}
+
+export async function fetchCuposDirectivos(): Promise<CuposListadoResponse> {
+  return apiFetch<CuposListadoResponse>('/directorio/seguridad/cupos')
+}
+
+export async function buscarUsuariosSeguridad(q: string): Promise<UsuariosBusquedaResponse> {
+  const params = new URLSearchParams()
+  if (q.trim()) params.set('q', q.trim())
+  params.set('per_page', '20')
+  return apiFetch<UsuariosBusquedaResponse>(`/directorio/seguridad/usuarios?${params}`)
+}
+
+export async function asignarCupo(
+  numero: number,
+  body: {
+    version_control: number
+    usuario_id: number
+    desde_at: string
+    hasta_at?: string | null
+    evidencia_id?: number | null
+    motivo: string
+  },
+  claveIdempotencia: string,
+) {
+  return apiFetch<{ data: Record<string, unknown> }>(`/directorio/seguridad/cupos/${numero}/asignar`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: idempotencyHeaders(claveIdempotencia),
+  })
+}
+
+export async function habilitarCupo(
+  numero: number,
+  body: {
+    version_control: number
+    ocupacion_id: number
+    roles_codigos: string[]
+    motivo: string
+    evidencia_id: number
+  },
+  claveIdempotencia: string,
+) {
+  return apiFetch<{ data: Record<string, unknown> }>(`/directorio/seguridad/cupos/${numero}/habilitar`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: idempotencyHeaders(claveIdempotencia),
+  })
+}
+
+export async function suspenderCupo(
+  numero: number,
+  body: { version_control: number; ocupacion_id: number; motivo: string; evidencia_id?: number },
+  claveIdempotencia: string,
+) {
+  return apiFetch<{ data: Record<string, unknown> }>(`/directorio/seguridad/cupos/${numero}/suspender`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: idempotencyHeaders(claveIdempotencia),
+  })
+}
+
+export async function revocarCupo(
+  numero: number,
+  body: { version_control: number; ocupacion_id: number; motivo: string; evidencia_id?: number },
+  claveIdempotencia: string,
+) {
+  return apiFetch<{ data: Record<string, unknown> }>(`/directorio/seguridad/cupos/${numero}/revocar`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: idempotencyHeaders(claveIdempotencia),
+  })
+}
+
+export function esConflicto409(err: unknown): err is ApiError {
+  return err instanceof ApiError && err.status === 409
+}
