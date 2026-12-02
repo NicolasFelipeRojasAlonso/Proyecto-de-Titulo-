@@ -42,13 +42,14 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M08 aporte municipal flujo 1 (CU-02–CU-04) | `ff0abb7` | 289 passed | OK | `M08PadronAporteTest` + `M08CalculoAporteMunicipalTest` (CP01–CP10); E2E flujo padrón/simulación |
 | M08 confirmación cálculo anual (guardar/confirmar) | *(commit local 1)* | 297 passed | — | `M08ConfirmacionAporteTest` (CP13, CP18); POST guardar/confirmar; caja intacta en confirmación; padrón/UTM congelados |
 | M08 recepciones M09 + UI (CU-05–CU-06) | `9db6586` | 297 passed | OK | `M08TransferenciaAporteTest` (CP11–CP15, CP17); UI listado/detalle/recepciones; E2E extendido abajo |
-| M15 avisos portal flujo 1 (M05/M09) | *(commit local)* | 304 passed | OK | `M15NotificacionFlujoTest` CP08/10–12/14/15; API socio + UI contador; E2E `E2E_M15_NOTIFICACIONES_OK` |
+| M15 avisos portal flujo 1 (M05/M09) | `8c612ab` | 304 passed | OK | `M15NotificacionFlujoTest` CP08/10–12/14/15; API socio + UI contador; E2E `E2E_M15_NOTIFICACIONES_OK` |
+| M15 bandeja antigüedad A01 (M04/M05/M02) | *(commit local 2)* | 311 passed | OK | `M15AntiguedadBandejaTest` CP01/03–06; API `directorio/alertas/antiguedad`; E2E `E2E_M15_ANTIGUEDAD_OK` |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    304 passed (2326 assertions)
-Duration: ~27s
+Tests:    311 passed (2349 assertions)
+Duration: ~26s
 ```
 
 ### Playwright (entregas 2026-12-02)
@@ -69,6 +70,7 @@ Duration: ~27s
 | Vacaciones M05/M06 (`prepare_e2e_m05_m06_vacaciones.php`, `e2e-m05-m06-vacaciones.mjs`) | `VERIFY_M05_M06_VACACIONES_HTTP_OK` + `E2E_M05_M06_VACACIONES_OK hash_xlsx_elena=c02af2fec46e628109c3a317e34bb632aee44af583abda8526c38f2b8d71861b importe=60151` |
 | Aporte municipal M08 (`prepare_e2e_m08_aporte_municipal.php`, `e2e-m08-aporte-municipal.mjs`) | `VERIFY_M08_APORTE_MUNICIPAL_HTTP_OK` + `E2E_M08_APORTE_MUNICIPAL_OK socios=54 importe=15120000 recibido=15000000 utm_sintetica=70000` (2 recepciones $8M+$7M; idempotencia; caja +2 ingresos) |
 | Notificaciones M15 (`prepare_e2e_m15_notificaciones.php`, `e2e-m15-notificaciones.mjs`) | `E2E_M15_NOTIFICACIONES_OK avisos=2 contador_antes=2` (beneficio resuelto + pago acreditado; lectura y aislamiento titular) |
+| Bandeja antigüedad M15 (`prepare_e2e_m15_antiguedad.php`, `e2e-m15-antiguedad.mjs`) | `VERIFY_M15_ANTIGUEDAD_HTTP_OK` + `E2E_M15_ANTIGUEDAD_OK folio=SAL-E2E-ANTIG nivel=SEGUIMIENTO` |
 
 ### M15 · avisos portal (flujo 1 · pp. 4, 9, 17, 22)
 
@@ -76,7 +78,13 @@ Duration: ~27s
 - API socio: `GET/PATCH/POST .../notificaciones`; enlaces revalidados contra expediente/cartola; lectura con corte en “marcar todas”.
 - UI: centro de notificaciones y contador en barra lateral (`useNotificacionesSocio`).
 - Build: `index-Dzu2LfeA.js` (vite build 2026-12-02).
-- **Pendiente:** correo institucional (p. 11), alertas RF-20/antigüedad (p. 6–7), bandeja directorio A01, entregas por canal.
+- **Pendiente:** correo institucional (p. 11), escalaciones persistentes, entregas por canal.
+
+### M15 · bandeja antigüedad A01 (p. 6–7, RF-20 sintético)
+
+- `GET /api/directorio/alertas/antiguedad` (`notificaciones.alerta.consultar`); M04/M05/M02 con alcance de origen; umbrales demo en `bienestar.m15.umbrales_sinteticos`.
+- UI `directorio/alertas-antiguedad`: filtros tipo/nivel, orden por días, contador de expedientes (distinto de avisos socio).
+- Build: `index-BxP4p-yT.js` (vite build 2026-12-02).
 
 ### M08 · confirmación y recepción (2026-12-02)
 

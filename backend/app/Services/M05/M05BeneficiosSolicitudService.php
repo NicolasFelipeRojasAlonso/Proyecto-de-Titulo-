@@ -5,6 +5,7 @@ namespace App\Services\M05;
 use App\Exceptions\M11ConflictoException;
 use App\Models\BeneficioSolicitud;
 use App\Models\BeneficioSolicitudDocumento;
+use App\Models\BeneficioSolicitudHistorial;
 use App\Models\M11MutacionIdempotencia;
 use App\Models\User;
 use App\Services\M14\M14CalculoPorcentajeService;
@@ -235,6 +236,16 @@ final class M05BeneficiosSolicitudService
             $solicitud->idempotency_envio = $clave;
             $solicitud->folio = sprintf('BEN-%s-%03d', now()->format('Y'), (int) $solicitud->id);
             $solicitud->save();
+
+            BeneficioSolicitudHistorial::query()->create([
+                'solicitud_id' => $solicitud->id,
+                'actor_id' => $user->id,
+                'accion' => 'enviada',
+                'detalle_interno' => 'Solicitud enviada al Comité.',
+                'mensaje_socio' => null,
+                'revision_expediente' => (int) $solicitud->revision_expediente,
+                'created_at' => now('UTC'),
+            ]);
 
             $this->auditoria->solicitudEnviada(
                 $user->id,

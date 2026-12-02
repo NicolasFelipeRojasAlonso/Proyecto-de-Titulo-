@@ -136,7 +136,16 @@ return [
     'm15' => [
         'despachar_tras_commit' => env('M15_DESPACHAR_TRAS_COMMIT', true),
         'correo_institucional_pendiente' => true,
-        'alertas_antiguedad_pendientes' => true,
-        'umbrales_rf20_pendientes' => true,
+        'alertas_antiguedad_pendientes' => false,
+        'umbrales_rf20_pendientes' => false,
+        'umbrales_sinteticos_habilitados' => true,
+        'usar_m14_si_publicada' => true,
+        'politica_rf20_codigo' => 'ALERTAS_ANTIGUEDAD_RF20_SYNTH',
+        'umbrales_sinteticos' => [
+            ['desde' => 0, 'hasta' => 9, 'nivel' => null, 'etiqueta' => null],
+            ['desde' => 10, 'hasta' => 19, 'nivel' => 'SEGUIMIENTO', 'etiqueta' => 'Seguimiento'],
+            ['desde' => 20, 'hasta' => 30, 'nivel' => 'ATENCION', 'etiqueta' => 'Atención'],
+            ['desde' => 31, 'hasta' => null, 'nivel' => 'REZAGO', 'etiqueta' => 'Rezago'],
+        ],
     ],
 ];
