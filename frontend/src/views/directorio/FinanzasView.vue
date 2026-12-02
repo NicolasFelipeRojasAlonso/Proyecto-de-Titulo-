@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import PageHeader from '../../components/PageHeader.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
 import {
   listarEntregasPendientes,
+  listarMovimientosFinanzas,
   listarOrdenesPago,
   recibirEntregaBeneficio,
   visarOrdenPago,
   type EntregaPendiente,
+  type FinanzasMovimientoSaludFila,
   type OrdenPagoItem,
 } from '../../api/finanzasDirectorio'
 import { clp } from '../../utils/formato'
@@ -15,6 +18,7 @@ import type { Tono } from '../../types'
 
 const entregas = ref<EntregaPendiente[]>([])
 const ordenes = ref<OrdenPagoItem[]>([])
+const movimientosSalud = ref<FinanzasMovimientoSaludFila[]>([])
 const cargando = ref(true)
 const error = ref('')
 const mensaje = ref('')
@@ -29,15 +33,17 @@ function tonoEstado(estado: string): Tono {
 async function cargar() {
   cargando.value = true
   error.value = ''
-  try {
-    const [e, o] = await Promise.all([listarEntregasPendientes(), listarOrdenesPago()])
-    entregas.value = e.data
-    ordenes.value = o.data
-  } catch {
-    error.value = 'No fue posible cargar finanzas de beneficios.'
-  } finally {
-    cargando.value = false
-  }
+  const resultados = await Promise.allSettled([
+    listarEntregasPendientes(),
+    listarOrdenesPago(),
+    listarMovimientosFinanzas(),
+  ])
+  if (resultados[0].status === 'fulfilled') entregas.value = resultados[0].value.data
+  if (resultados[1].status === 'fulfilled') ordenes.value = resultados[1].value.data
+  if (resultados[2].status === 'fulfilled') movimientosSalud.value = resultados[2].value.data
+  const todoFallo = resultados.every((r) => r.status === 'rejected')
+  if (todoFallo) error.value = 'No fue posible cargar finanzas.'
+  cargando.value = false
 }
 
 async function recibir(entregaId: number) {
@@ -66,13 +72,48 @@ onMounted(() => void cargar())
 </script>
 
 <template>
-  <PageHeader descripcion="Órdenes de pago por beneficios aprobados (M09)." />
+  <PageHeader descripcion="Órdenes de pago y movimientos de reembolso salud (M09 · P06)." />
 
   <p v-if="cargando" class="muted">Cargando…</p>
   <p v-else-if="error" class="form-error">{{ error }}</p>
   <p v-if="mensaje" class="muted">{{ mensaje }}</p>
 
-  <template v-if="!cargando && !error">
+  <template v-if="!cargando">
+    <div class="section-head"><h2>Reembolsos salud (egresos)</h2></div>
+    <section class="panel panel__body">
+      <p v-if="movimientosSalud.length === 0" class="muted">Sin egresos de salud registrados.</p>
+      <table v-else class="data" data-testid="finanzas-movimientos-salud">
+        <thead>
+          <tr>
+            <th>Folio</th>
+            <th>Socio</th>
+            <th>Fecha</th>
+            <th>Monto</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="m in movimientosSalud" :key="m.movimiento_id">
+            <td>{{ m.solicitud_folio ?? '—' }}</td>
+            <td>{{ m.socio_nombre ?? '—' }}</td>
+            <td>{{ m.fecha_efectiva }}</td>
+            <td>{{ clp(m.importe_clp) }}</td>
+            <td>{{ m.estado_rectificacion }}</td>
+            <td>
+              <RouterLink
+                class="btn btn-sm btn-secondary"
+                :to="`/directorio/finanzas/movimientos/${m.movimiento_id}`"
+                data-testid="finanzas-movimiento-link"
+              >
+                Detalle
+              </RouterLink>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
     <div class="section-head"><h2>Entregas pendientes (M05)</h2></div>
     <section class="panel panel__body">
       <p v-if="entregas.length === 0" class="muted">Sin entregas pendientes de recepción.</p>

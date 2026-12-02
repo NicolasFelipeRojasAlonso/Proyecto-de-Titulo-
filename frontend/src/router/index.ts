@@ -22,6 +22,7 @@ import BeneficioRevisionView from '../views/directorio/BeneficioRevisionView.vue
 import AportesView from '../views/directorio/AportesView.vue'
 import AporteMunicipalView from '../views/directorio/AporteMunicipalView.vue'
 import FinanzasView from '../views/directorio/FinanzasView.vue'
+import FinanzasMovimientoView from '../views/directorio/FinanzasMovimientoView.vue'
 import AlertasAntiguedadView from '../views/directorio/AlertasAntiguedadView.vue'
 import NotificacionesDirectorioView from '../views/directorio/NotificacionesDirectorioView.vue'
 import BonosMasivosView from '../views/directorio/BonosMasivosView.vue'
@@ -94,6 +95,12 @@ const directorio: RouteRecordRaw[] = [
     meta: { titulo: 'Aporte municipal', rol: 'directorio' },
   },
   { path: 'directorio/finanzas', name: 'dir-finanzas', component: FinanzasView, meta: { titulo: 'Finanzas', rol: 'directorio' } },
+  {
+    path: 'directorio/finanzas/movimientos/:id',
+    name: 'dir-finanzas-movimiento',
+    component: FinanzasMovimientoView,
+    meta: { titulo: 'Movimiento financiero', rol: 'directorio' },
+  },
   {
     path: 'directorio/incorporaciones',
     name: 'dir-incorporaciones',

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\M11ConflictoException;
 use App\Http\Controllers\Controller;
+use App\Services\Finanzas\FinanzasMovimientoSaludConsultaService;
 use App\Services\M09\M09OrdenPagoBeneficioService;
 use Illuminate\Http\Request;
 
@@ -92,5 +93,18 @@ class DirectorioFinanzasController extends Controller
         }
 
         return response()->json($res['body'], $res['status']);
+    }
+
+    public function indexMovimientos(Request $request, FinanzasMovimientoSaludConsultaService $consulta)
+    {
+        $page = (int) $request->query('page', 1);
+        $perPage = (int) $request->query('per_page', 20);
+
+        return response()->json($consulta->listar($request->user(), $page, $perPage));
+    }
+
+    public function showMovimiento(Request $request, int $id, FinanzasMovimientoSaludConsultaService $consulta)
+    {
+        return response()->json(['data' => $consulta->detalle($request->user(), $id)]);
     }
 }

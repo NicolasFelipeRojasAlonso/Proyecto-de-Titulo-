@@ -128,6 +128,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/ordenes/{ordenId}', [DirectorioFinanzasController::class, 'showOrden'])->whereNumber('ordenId');
             Route::post('/ordenes/{ordenId}/visar', [DirectorioFinanzasController::class, 'visarOrden'])->whereNumber('ordenId');
             Route::post('/ordenes/{ordenId}/registrar', [DirectorioFinanzasController::class, 'registrarOrden'])->whereNumber('ordenId');
+            Route::get('/movimientos', [DirectorioFinanzasController::class, 'indexMovimientos']);
+            Route::get('/movimientos/{id}', [DirectorioFinanzasController::class, 'showMovimiento'])->whereNumber('id');
             Route::post('/movimientos/{id}/rectificaciones', [DirectorioFinanzasRectificacionController::class, 'rectificarReembolsoSalud'])
                 ->whereNumber('id');
         });
