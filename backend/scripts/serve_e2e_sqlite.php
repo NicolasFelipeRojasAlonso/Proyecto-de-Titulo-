@@ -26,6 +26,7 @@ $m09Synth = getenv('M09_PAGO_TERCERO_SYNTH') ?: '0';
 $m03Synth = getenv('M03_PV01_VIGENCIA_SYNTH') ?: '0';
 $m03Pv02 = getenv('M03_PV02_RUN_CRUCE_SYNTH') ?: '0';
 $m03Pv02Pol = getenv('M03_PV02_RUN_POLITICA_VALIDADA') ?: '0';
+$m03Pv10 = getenv('M03_PV10_BACKFILL_SYNTH') ?: '0';
 $env = 'DB_CONNECTION=sqlite'
     .' DB_DATABASE='.escapeshellarg($sqlite)
     .' APP_ENV=local'
@@ -33,7 +34,8 @@ $env = 'DB_CONNECTION=sqlite'
     .' M09_PAGO_TERCERO_SYNTH='.escapeshellarg($m09Synth)
     .' M03_PV01_VIGENCIA_SYNTH='.escapeshellarg($m03Synth)
     .' M03_PV02_RUN_CRUCE_SYNTH='.escapeshellarg($m03Pv02)
-    .' M03_PV02_RUN_POLITICA_VALIDADA='.escapeshellarg($m03Pv02Pol);
+    .' M03_PV02_RUN_POLITICA_VALIDADA='.escapeshellarg($m03Pv02Pol)
+    .' M03_PV10_BACKFILL_SYNTH='.escapeshellarg($m03Pv10);
 $cmd = $env.' php artisan serve --host=127.0.0.1 --port='.escapeshellarg($port);
 passthru($cmd, $code);
 exit($code);

@@ -16,6 +16,10 @@ class CargaFamiliar extends Model
         'estado',
         'revision_identidad',
         'fecha_nacimiento',
+        'run_normalizado',
+        'cobertura_historica',
+        'es_canonica',
+        'carga_canonica_id',
     ];
 
     protected function casts(): array

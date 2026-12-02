@@ -190,5 +190,9 @@ return [
         'pv02_run_cruce_sintetico' => env('M03_PV02_RUN_CRUCE_SYNTH', false),
         'pv02_politica_run_validada' => env('M03_PV02_RUN_POLITICA_VALIDADA', false),
         'pv02_productivo_pendiente' => true,
+        'pv10_backfill_sintetico' => env('M03_PV10_BACKFILL_SYNTH', false),
+        'pv10_productivo_pendiente' => true,
+        'pv11_datos_historicos_pendiente' => true,
+        'pv13_motor_despliegue_pendiente' => true,
     ],
 ];
