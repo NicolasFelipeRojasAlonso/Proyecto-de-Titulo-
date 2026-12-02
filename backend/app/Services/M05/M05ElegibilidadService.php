@@ -12,6 +12,7 @@ final class M05ElegibilidadService
 {
     public function __construct(
         private readonly ConsultaVigenciaCargaFamiliarService $vigenciaCarga,
+        private readonly M05ConsultaAfiliacionM02Service $afiliacionM02,
     ) {}
     /**
      * @return array{ok: bool, hechos: array<string, mixed>, errores: list<string>}
@@ -146,6 +147,116 @@ final class M05ElegibilidadService
             if (! $m03['acreditada']) {
                 $errores[] = $m03['mensaje'];
             }
+        }
+
+        return ['ok' => $errores === [], 'hechos' => $hechos, 'errores' => $errores];
+    }
+
+    /**
+     * @param  array<string, mixed>  $reglaDatos
+     * @return array{ok: bool, hechos: array<string, mixed>, errores: list<string>}
+     */
+    public function evaluarEnfermedadCatastrofica(Socio $socio, ?string $fechaEvento, array $reglaDatos): array
+    {
+        $fecha = $fechaEvento !== null
+            ? Carbon::parse($fechaEvento)->startOfDay()
+            : Carbon::today()->startOfDay();
+        $habilitacion = $socio->fecha_habilitacion_beneficios
+            ?? ReglasReembolso::fechaHabilitacionBeneficios($socio->fecha_ingreso);
+
+        $clasificacion = (string) ($reglaDatos['clasificacion_operativa_defecto'] ?? 'CATASTROFICA_POR_VALIDAR');
+
+        $hechos = [
+            'beneficio' => 'ENFERMEDAD_CATASTROFICA',
+            'fecha_evento' => $fecha->toDateString(),
+            'carencia_cumplida' => $fecha->gte($habilitacion->copy()->startOfDay()),
+            'clasificacion_operativa' => $clasificacion,
+        ];
+        $errores = [];
+        if (! $hechos['carencia_cumplida']) {
+            $errores[] = 'Carencia de beneficios no cumplida a la fecha del evento.';
+        }
+
+        return ['ok' => $errores === [], 'hechos' => $hechos, 'errores' => $errores];
+    }
+
+    /**
+     * @param  array<string, mixed>  $reglaDatos
+     * @return array{ok: bool, hechos: array<string, mixed>, errores: list<string>}
+     */
+    public function evaluarCatastrofeSiniestro(
+        Socio $socio,
+        ?string $fechaEvento,
+        ?string $eventoCatastrofe,
+        ?string $fuenteInforme,
+        ?string $afectacion,
+        array $reglaDatos,
+    ): array {
+        $fecha = $fechaEvento !== null ? Carbon::parse($fechaEvento)->startOfDay() : null;
+        $admitidas = array_map('strtoupper', $reglaDatos['fuentes_informe_admitidas'] ?? ['FIBE', 'BOMBEROS', 'DIDECO']);
+
+        $hechos = [
+            'beneficio' => 'CATASTROFE_SINIESTRO',
+            'fecha_evento' => $fecha?->toDateString(),
+            'evento_catastrofe' => $eventoCatastrofe,
+            'fuente_informe' => $fuenteInforme !== null ? strtoupper($fuenteInforme) : null,
+            'afectacion_acreditada' => $afectacion,
+            'fuentes_admitidas' => $admitidas,
+        ];
+        $errores = [];
+        if ($fecha === null) {
+            $errores[] = 'Debe indicar la fecha del evento.';
+        }
+        if ($eventoCatastrofe === null || trim($eventoCatastrofe) === '') {
+            $errores[] = 'Debe describir el evento.';
+        }
+        if ($afectacion === null || trim($afectacion) === '') {
+            $errores[] = 'Debe indicar la afectación acreditada.';
+        }
+        if ($fuenteInforme === null || trim($fuenteInforme) === '') {
+            $errores[] = 'Debe indicar la fuente del informe.';
+        } elseif (! in_array(strtoupper($fuenteInforme), $admitidas, true)) {
+            $errores[] = 'Fuente de informe no autorizada por la política vigente.';
+        }
+
+        $habilitacion = $socio->fecha_habilitacion_beneficios
+            ?? ReglasReembolso::fechaHabilitacionBeneficios($socio->fecha_ingreso);
+        if ($fecha !== null) {
+            $hechos['carencia_cumplida'] = $fecha->gte($habilitacion->copy()->startOfDay());
+            if (! $hechos['carencia_cumplida']) {
+                $errores[] = 'Carencia de beneficios no cumplida a la fecha del evento.';
+            }
+        }
+
+        return ['ok' => $errores === [], 'hechos' => $hechos, 'errores' => $errores];
+    }
+
+    /**
+     * @param  array<string, mixed>  $reglaDatos
+     * @return array{ok: bool, hechos: array<string, mixed>, errores: list<string>}
+     */
+    public function evaluarFallecimientoAfiliado(
+        Socio $causante,
+        string $fechaDefuncion,
+        array $reglaDatos,
+    ): array {
+        $fechaRef = (string) ($reglaDatos['elegibilidad']['fecha_referencia_m02'] ?? $fechaDefuncion);
+        $m02res = $this->afiliacionM02->vigenciaAfiliadoEnFecha($causante, $fechaRef);
+
+        $hechos = [
+            'beneficio' => 'FALLECIMIENTO_AFILIADO',
+            'fecha_defuncion' => $fechaDefuncion,
+            'socio_causante_id' => (int) $causante->id,
+            'm02_afiliacion' => [
+                'acreditada' => $m02res['acreditada'],
+                'codigo' => $m02res['codigo'],
+                'fecha_referencia' => $m02res['fecha_referencia'],
+                'fuente' => $m02res['fuente'],
+            ],
+        ];
+        $errores = [];
+        if (! $m02res['acreditada']) {
+            $errores[] = $m02res['mensaje'];
         }
 
         return ['ok' => $errores === [], 'hechos' => $hechos, 'errores' => $errores];

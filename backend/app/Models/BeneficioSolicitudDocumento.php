@@ -14,6 +14,7 @@ class BeneficioSolicitudDocumento extends Model
     protected $fillable = [
         'solicitud_id',
         'proposito',
+        'sensibilidad',
         'nombre_original',
         'mime',
         'tamano_bytes',

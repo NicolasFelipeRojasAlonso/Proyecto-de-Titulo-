@@ -5,6 +5,7 @@ namespace App\Services\M05;
 use App\Exceptions\M11ConflictoException;
 use App\Models\BeneficioSolicitud;
 use App\Models\BeneficioSolicitudDocumento;
+use App\Models\Socio;
 use App\Models\BeneficioSolicitudHistorial;
 use App\Models\M11MutacionIdempotencia;
 use App\Models\User;
@@ -46,6 +47,9 @@ final class M05BeneficiosSolicitudService
         if (! $regla) {
             throw new HttpException(404);
         }
+        if ($beneficioCodigo === 'FALLECIMIENTO_AFILIADO') {
+            throw new HttpException(422, 'El fallecimiento del afiliado se registra por vía administrativa del Comité.');
+        }
 
         $solicitud = BeneficioSolicitud::query()->create([
             'socio_id' => $socio->id,
@@ -82,6 +86,9 @@ final class M05BeneficiosSolicitudService
         $cargaId = array_key_exists('carga_id', $datos) ? $datos['carga_id'] : $solicitud->carga_id;
         $periodoEscolar = $datos['periodo_escolar'] ?? $solicitud->periodo_escolar;
         $categoriaEstudio = $datos['categoria_estudio'] ?? $solicitud->categoria_estudio;
+        $eventoCatastrofe = $datos['evento_catastrofe'] ?? $solicitud->evento_catastrofe;
+        $fuenteInforme = $datos['fuente_informe'] ?? $solicitud->fuente_informe;
+        $afectacion = $datos['afectacion_acreditada'] ?? $solicitud->afectacion_acreditada;
         $fechaRef = $datos['fecha_referencia_regla'] ?? $fechaEvento ?? $this->resolucion->fechaCivil();
 
         $solicitud->fecha_referencia_regla = $fechaRef;
@@ -93,6 +100,9 @@ final class M05BeneficiosSolicitudService
             $cargaId,
             $periodoEscolar,
             $categoriaEstudio,
+            $eventoCatastrofe,
+            $fuenteInforme,
+            $afectacion,
         );
         if ($eval !== null && ! $eval['ok']) {
             throw new HttpException(422, implode(' ', $eval['errores']));
@@ -102,6 +112,12 @@ final class M05BeneficiosSolicitudService
         $solicitud->carga_id = $cargaId;
         $solicitud->periodo_escolar = $periodoEscolar;
         $solicitud->categoria_estudio = $categoriaEstudio;
+        $solicitud->evento_catastrofe = $eventoCatastrofe;
+        $solicitud->fuente_informe = $fuenteInforme;
+        $solicitud->afectacion_acreditada = $afectacion;
+        if ($solicitud->beneficio_codigo === 'ENFERMEDAD_CATASTROFICA' && $eval !== null && $eval['ok']) {
+            $solicitud->clasificacion_operativa = (string) ($eval['hechos']['clasificacion_operativa'] ?? 'CATASTROFICA_POR_VALIDAR');
+        }
         $solicitud->revision = (int) $solicitud->revision + 1;
         $solicitud->save();
 
@@ -226,7 +242,10 @@ final class M05BeneficiosSolicitudService
             $solicitud->tasa_pct = (string) $calculo['tasa_pct'];
             $solicitud->importe_exacto_clp = (string) $calculo['importe_exacto_clp'];
             $solicitud->importe_calculado_clp = (int) $calculo['importe_redondeado_clp'];
-            $solicitud->elegibilidad = $eval['hechos'];
+            $solicitud->elegibilidad = $this->elegibilidadParaPersistencia($solicitud->beneficio_codigo, $eval['hechos']);
+            if ($solicitud->beneficio_codigo === 'ENFERMEDAD_CATASTROFICA') {
+                $solicitud->clasificacion_operativa = (string) ($eval['hechos']['clasificacion_operativa'] ?? 'CATASTROFICA_POR_VALIDAR');
+            }
             $solicitud->calculo_snapshot = $preview;
             $solicitud->idempotency_envio = $clave;
             $solicitud->folio = sprintf('BEN-%s-%03d', now()->format('Y'), (int) $solicitud->id);
@@ -274,9 +293,13 @@ final class M05BeneficiosSolicitudService
         $this->validarArchivo($archivo);
 
         $path = $archivo->store("beneficios/{$solicitud->id}", 'local');
+        $sensibilidad = in_array($proposito, ['informe_especialista', 'certificado_especialista'], true)
+            ? 'CLINICO'
+            : 'ESTANDAR';
         $doc = BeneficioSolicitudDocumento::query()->create([
             'solicitud_id' => $solicitud->id,
             'proposito' => $proposito,
+            'sensibilidad' => $sensibilidad,
             'nombre_original' => $archivo->getClientOriginalName(),
             'mime' => $archivo->getMimeType() ?? 'application/octet-stream',
             'tamano_bytes' => $archivo->getSize() ?? 0,
@@ -409,6 +432,9 @@ final class M05BeneficiosSolicitudService
         ?int $cargaId,
         ?string $periodoEscolar,
         ?string $categoriaEstudio,
+        ?string $eventoCatastrofe = null,
+        ?string $fuenteInforme = null,
+        ?string $afectacion = null,
     ): ?array {
         return match ($solicitud->beneficio_codigo) {
             'NACIMIENTO' => $fechaEvento !== null
@@ -425,6 +451,22 @@ final class M05BeneficiosSolicitudService
                 : null,
             'FALLECIMIENTO_FAMILIAR' => $fechaEvento !== null
                 ? $this->elegibilidad->evaluarFallecimientoFamiliar($solicitud->socio, $fechaEvento, $cargaId, $reglaDatos)
+                : null,
+            'ENFERMEDAD_CATASTROFICA' => $fechaEvento !== null
+                ? $this->elegibilidad->evaluarEnfermedadCatastrofica($solicitud->socio, $fechaEvento, $reglaDatos)
+                : null,
+            'CATASTROFE_SINIESTRO' => ($fechaEvento !== null && $eventoCatastrofe !== null && $fuenteInforme !== null)
+                ? $this->elegibilidad->evaluarCatastrofeSiniestro(
+                    $solicitud->socio,
+                    $fechaEvento,
+                    $eventoCatastrofe,
+                    $fuenteInforme,
+                    $afectacion,
+                    $reglaDatos,
+                )
+                : null,
+            'FALLECIMIENTO_AFILIADO' => $fechaEvento !== null
+                ? $this->elegibilidad->evaluarFallecimientoAfiliado($solicitud->socio, $fechaEvento, $reglaDatos)
                 : null,
             default => null,
         };
@@ -455,19 +497,48 @@ final class M05BeneficiosSolicitudService
                 (int) $solicitud->carga_id,
                 $reglaDatos,
             ),
+            'ENFERMEDAD_CATASTROFICA' => $this->elegibilidad->evaluarEnfermedadCatastrofica(
+                $solicitud->socio,
+                $solicitud->fecha_evento->toDateString(),
+                $reglaDatos,
+            ),
+            'CATASTROFE_SINIESTRO' => $this->elegibilidad->evaluarCatastrofeSiniestro(
+                $solicitud->socio,
+                $solicitud->fecha_evento->toDateString(),
+                (string) $solicitud->evento_catastrofe,
+                (string) $solicitud->fuente_informe,
+                (string) $solicitud->afectacion_acreditada,
+                $reglaDatos,
+            ),
+            'FALLECIMIENTO_AFILIADO' => $this->elegibilidad->evaluarFallecimientoAfiliado(
+                $solicitud->socio,
+                $solicitud->fecha_evento->toDateString(),
+                $reglaDatos,
+            ),
             default => throw new HttpException(422, 'Beneficio no habilitado en piloto.'),
         };
     }
 
     private function obligarCamposMinimos(BeneficioSolicitud $solicitud): void
     {
-        if ($solicitud->carga_id === null) {
+        $reglaDatos = $this->reglaDatos->datosVigentes($solicitud);
+        $requiereCarga = (bool) ($reglaDatos['requiere_carga'] ?? true);
+        if ($requiereCarga && $solicitud->carga_id === null) {
             throw new HttpException(422, 'Complete la carga familiar.');
         }
 
         if ($solicitud->beneficio_codigo === 'ESCOLARIDAD') {
             if ($solicitud->periodo_escolar === null || $solicitud->categoria_estudio === null) {
                 throw new HttpException(422, 'Complete período escolar y categoría de estudio.');
+            }
+
+            return;
+        }
+
+        if ($solicitud->beneficio_codigo === 'CATASTROFE_SINIESTRO') {
+            if ($solicitud->fecha_evento === null || $solicitud->evento_catastrofe === null
+                || $solicitud->fuente_informe === null || $solicitud->afectacion_acreditada === null) {
+                throw new HttpException(422, 'Complete evento, fecha, fuente y afectación.');
             }
 
             return;
@@ -488,26 +559,42 @@ final class M05BeneficiosSolicitudService
             'NACIMIENTO' => ['certificado_nacimiento'],
             'ESCOLARIDAD' => ['certificado_alumno_regular'],
             'FALLECIMIENTO_FAMILIAR' => ['certificado_defuncion'],
+            'ENFERMEDAD_CATASTROFICA' => ['certificado_especialista', 'informe_especialista'],
+            'CATASTROFE_SINIESTRO' => ['certificado_fibe', 'informe_tecnico_institucion'],
+            'FALLECIMIENTO_AFILIADO' => ['certificado_defuncion_afiliado'],
             default => [],
         };
+        $requiereUnoDe = (bool) ($reglaDatos['requisitos_documento_uno_de'] ?? in_array(
+            $solicitud->beneficio_codigo,
+            ['ENFERMEDAD_CATASTROFICA', 'CATASTROFE_SINIESTRO'],
+            true,
+        ));
 
         $adjuntos = $solicitud->documentos;
         if ($adjuntos->isEmpty()) {
             throw new HttpException(422, 'Faltan documentos requeridos.');
         }
 
-        foreach ($requeridos as $proposito) {
-            $tiene = $adjuntos->contains(fn ($d) => $d->proposito === $proposito);
-            if (! $tiene) {
-                throw new HttpException(422, "Falta documento: {$proposito}.");
+        if ($requiereUnoDe) {
+            $tieneAlguno = $adjuntos->contains(fn ($d) => in_array($d->proposito, $requeridos, true));
+            if (! $tieneAlguno) {
+                throw new HttpException(422, 'Falta al menos un documento respaldatorio autorizado.');
+            }
+        } else {
+            foreach ($requeridos as $proposito) {
+                $tiene = $adjuntos->contains(fn ($d) => $d->proposito === $proposito);
+                if (! $tiene) {
+                    throw new HttpException(422, "Falta documento: {$proposito}.");
+                }
             }
         }
 
+        $propositosValidos = $requeridos;
         foreach ($adjuntos as $doc) {
             if ($docIds !== [] && ! in_array((int) $doc->id, $docIds, true)) {
                 continue;
             }
-            if (! in_array($doc->proposito, $requeridos, true)) {
+            if (! in_array($doc->proposito, $propositosValidos, true)) {
                 throw new HttpException(422, 'Documento no válido para este beneficio.');
             }
         }
@@ -522,11 +609,19 @@ final class M05BeneficiosSolicitudService
 
     private function obligarPropia(User $user, int $id): BeneficioSolicitud
     {
+        $solicitud = BeneficioSolicitud::query()->with(['documentos', 'socio'])->find($id);
+        if ($solicitud === null) {
+            throw new HttpException(404);
+        }
+        if ($solicitud->beneficio_codigo === 'FALLECIMIENTO_AFILIADO') {
+            $this->acceso->puedeRegistrarAdministrativo($user);
+
+            return $solicitud;
+        }
+
         $socio = $this->acceso->socioDesdeSesion($user);
         $this->acceso->puedeCrear($user, $socio);
-
-        $solicitud = BeneficioSolicitud::query()->with(['documentos', 'socio'])->find($id);
-        if ($solicitud === null || (int) $solicitud->socio_id !== (int) $socio->id) {
+        if ((int) $solicitud->socio_id !== (int) $socio->id) {
             throw new HttpException(404);
         }
 
@@ -564,14 +659,38 @@ final class M05BeneficiosSolicitudService
             'base_clp' => $solicitud->base_clp,
             'tasa_pct' => $solicitud->tasa_pct,
             'mensaje_socio' => $solicitud->mensaje_socio,
+            'clasificacion_operativa' => $solicitud->clasificacion_operativa,
+            'evento_catastrofe' => $solicitud->evento_catastrofe,
+            'fuente_informe' => $solicitud->fuente_informe,
+            'afectacion_acreditada' => $solicitud->afectacion_acreditada,
             'documentos' => $solicitud->relationLoaded('documentos')
                 ? $solicitud->documentos->map(fn ($d) => [
                     'id' => (int) $d->id,
                     'proposito' => $d->proposito,
-                    'nombre_original' => $d->nombre_original,
+                    'nombre_original' => $solicitud->beneficio_codigo === 'ENFERMEDAD_CATASTROFICA' && $d->sensibilidad === 'CLINICO'
+                        ? null
+                        : $d->nombre_original,
                 ])->all()
                 : [],
         ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $hechos
+     * @return array<string, mixed>
+     */
+    private function elegibilidadParaPersistencia(string $beneficioCodigo, array $hechos): array
+    {
+        if ($beneficioCodigo === 'ENFERMEDAD_CATASTROFICA') {
+            return [
+                'beneficio' => $hechos['beneficio'] ?? 'ENFERMEDAD_CATASTROFICA',
+                'clasificacion_operativa' => $hechos['clasificacion_operativa'] ?? null,
+                'carencia_cumplida' => $hechos['carencia_cumplida'] ?? null,
+                'fecha_evento' => $hechos['fecha_evento'] ?? null,
+            ];
+        }
+
+        return $hechos;
     }
 
     private function validarArchivo(UploadedFile $file): void
@@ -611,5 +730,81 @@ final class M05BeneficiosSolicitudService
             'http_status' => $status,
             'resultado' => $body,
         ]);
+    }
+
+    /**
+     * Registro administrativo BEN-07 (causante ≠ solicitante de sesión).
+     *
+     * @return array{status: int, body: array<string, mixed>}
+     */
+    public function crearBorradorAdministrativo(User $actor, int $socioCausanteId): array
+    {
+        $this->acceso->puedeRegistrarAdministrativo($actor);
+        $causante = Socio::query()->find($socioCausanteId);
+        if ($causante === null) {
+            throw new HttpException(404, 'Socio causante no encontrado.');
+        }
+        $regla = DB::table('reglas_configuracion')
+            ->where('codigo', 'FALLECIMIENTO_AFILIADO')
+            ->where('clase', 'BENEFICIO')
+            ->first();
+        if (! $regla) {
+            throw new HttpException(404);
+        }
+
+        $solicitud = BeneficioSolicitud::query()->create([
+            'socio_id' => $causante->id,
+            'socio_causante_id' => $causante->id,
+            'solicitante_user_id' => $actor->id,
+            'beneficio_codigo' => 'FALLECIMIENTO_AFILIADO',
+            'regla_id' => (int) $regla->id,
+            'estado' => 'BORRADOR',
+            'revision' => 1,
+        ]);
+
+        return ['status' => 201, 'body' => ['data' => $this->proyectar($solicitud->fresh('documentos'))]];
+    }
+
+    /**
+     * @return array{status: int, body: array<string, mixed>}
+     */
+    public function actualizarBorradorAdministrativo(User $actor, int $id, int $versionEsperada, array $datos): array
+    {
+        $solicitud = $this->obligarAdministrativo($actor, $id);
+        $datos['carga_id'] = null;
+
+        return $this->actualizarBorrador($actor, $id, $versionEsperada, $datos);
+    }
+
+    /**
+     * @return array{status: int, body: array<string, mixed>}
+     */
+    public function adjuntarDocumentoAdministrativo(User $actor, int $id, string $proposito, UploadedFile $archivo): array
+    {
+        $this->obligarAdministrativo($actor, $id);
+
+        return $this->adjuntarDocumento($actor, $id, $proposito, $archivo);
+    }
+
+    /**
+     * @param  array{version_esperada: int, regla_version_esperada_id: int, base_version_esperada_id: int|null, documento_ids?: list<int>}  $payload
+     * @return array{status: int, body: array<string, mixed>}
+     */
+    public function enviarAdministrativo(User $actor, int $id, array $payload, string $idempotencyKey): array
+    {
+        $this->obligarAdministrativo($actor, $id);
+
+        return $this->enviar($actor, $id, $payload, $idempotencyKey);
+    }
+
+    private function obligarAdministrativo(User $actor, int $id): BeneficioSolicitud
+    {
+        $this->acceso->puedeRegistrarAdministrativo($actor);
+        $solicitud = BeneficioSolicitud::query()->with(['documentos', 'socio'])->find($id);
+        if ($solicitud === null || $solicitud->beneficio_codigo !== 'FALLECIMIENTO_AFILIADO') {
+            throw new HttpException(404);
+        }
+
+        return $solicitud;
     }
 }

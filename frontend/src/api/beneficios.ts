@@ -67,6 +67,9 @@ export async function actualizarBorradorBeneficio(
     periodo_escolar?: string
     categoria_estudio?: string
     fecha_referencia_regla?: string
+    evento_catastrofe?: string
+    fuente_informe?: string
+    afectacion_acreditada?: string
   },
 ): Promise<BeneficioSolicitud> {
   const res = await apiFetch<{ data: BeneficioSolicitud }>(`/socio/beneficios/solicitudes/${id}`, {

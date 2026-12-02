@@ -31,6 +31,14 @@ const archivo = ref<File | null>(null)
 const codigoBeneficio = computed(() => beneficioSel.value?.codigo ?? solicitud.value?.beneficio_codigo ?? '')
 const esEscolaridad = computed(() => codigoBeneficio.value === 'ESCOLARIDAD')
 const esFallecimiento = computed(() => codigoBeneficio.value === 'FALLECIMIENTO_FAMILIAR')
+const esEnfermedad = computed(() => codigoBeneficio.value === 'ENFERMEDAD_CATASTROFICA')
+const esCatastrofe = computed(() => codigoBeneficio.value === 'CATASTROFE_SINIESTRO')
+const requiereCarga = computed(
+  () => !esEnfermedad.value && !esCatastrofe.value && beneficioSel.value?.requiere_carga !== false,
+)
+const eventoCatastrofe = ref('INCENDIO_ESTRUCTURAL')
+const fuenteInforme = ref('FIBE')
+const afectacion = ref('Vivienda principal')
 const propositoDocumento = computed(
   () => beneficioSel.value?.requisitos_documento?.[0] ?? 'certificado_nacimiento',
 )
@@ -72,17 +80,24 @@ async function iniciar(item: BeneficioCatalogoItem) {
 }
 
 async function guardarBorrador() {
-  if (!solicitud.value || !cargaId.value) return
-  if (!esEscolaridad.value && !fechaEvento.value) return
+  if (!solicitud.value) return
+  if (requiereCarga.value && !cargaId.value) return
+  if (!esEscolaridad.value && !esCatastrofe.value && !esEnfermedad.value && !fechaEvento.value) return
+  if ((esEnfermedad.value || esCatastrofe.value) && !fechaEvento.value) return
   try {
     const payload: Parameters<typeof actualizarBorradorBeneficio>[1] = {
       version_esperada: solicitud.value.revision,
-      carga_id: cargaId.value,
     }
+    if (requiereCarga.value) payload.carga_id = cargaId.value
     if (esEscolaridad.value) {
       payload.periodo_escolar = periodoEscolar.value
       payload.categoria_estudio = categoriaEstudio.value
       payload.fecha_referencia_regla = '2026-03-15'
+    } else if (esCatastrofe.value) {
+      payload.fecha_evento = fechaEvento.value
+      payload.evento_catastrofe = eventoCatastrofe.value
+      payload.fuente_informe = fuenteInforme.value
+      payload.afectacion_acreditada = afectacion.value
     } else {
       payload.fecha_evento = fechaEvento.value
     }

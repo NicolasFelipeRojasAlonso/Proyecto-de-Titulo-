@@ -119,4 +119,21 @@ final class M05BeneficiosAccesoM11
         }
         throw new HttpException(403);
     }
+
+    public function puedeDescargarDocumentoClinico(User $user): void
+    {
+        $this->operativo();
+        if ($this->autorizacion->autorizar($user, 'beneficios.documento.descargar', AlcanceM11::Comite)) {
+            return;
+        }
+        if ($this->autorizacion->autorizar($user, 'beneficios.documento.descargar', AlcanceM11::Global)) {
+            return;
+        }
+        throw new HttpException(403);
+    }
+
+    public function puedeRegistrarAdministrativo(User $user): void
+    {
+        $this->puedeResolverDirectorio($user);
+    }
 }

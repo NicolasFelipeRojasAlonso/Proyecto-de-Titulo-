@@ -219,7 +219,24 @@ final class M05DirectorioBeneficiosService
 
             $entrega = null;
             if ($decision === 'aprobar') {
-                $entrega = $this->entregaM09->registrarSiAusente($solicitud, 'M05-ENTREGA|'.$solicitud->id);
+                if ($solicitud->beneficio_codigo === 'FALLECIMIENTO_AFILIADO' && ! $solicitud->destinatario_pago_verificado) {
+                    if ($solicitud->motivo_revision_destinatario === null) {
+                        $solicitud->motivo_revision_destinatario = 'DESTINATARIO_SIN_VERIFICAR';
+                        $solicitud->save();
+                    }
+                } elseif ($solicitud->beneficio_codigo === 'FALLECIMIENTO_AFILIADO' && $solicitud->destinatario_pago_verificado) {
+                    $privado = $solicitud->destinatario_pago_privado;
+                    if (! is_array($privado) || $privado === []) {
+                        throw new HttpException(422, 'BLOQUEO_M09: falta destinatario de pago privado para orden M09.');
+                    }
+                    $entrega = $this->entregaM09->registrarSiAusente(
+                        $solicitud,
+                        'M05-ENTREGA|'.$solicitud->id,
+                        $privado,
+                    );
+                } else {
+                    $entrega = $this->entregaM09->registrarSiAusente($solicitud, 'M05-ENTREGA|'.$solicitud->id);
+                }
             }
 
             $body = [
@@ -249,12 +266,16 @@ final class M05DirectorioBeneficiosService
 
     public function descargarDocumento(User $actor, int $solicitudId, int $documentoId): StreamedResponse
     {
-        $this->acceso->puedeDescargarDocumento($actor);
         $solicitud = $this->obligarExpediente($solicitudId);
         /** @var BeneficioSolicitudDocumento|null $doc */
         $doc = $solicitud->documentos->firstWhere('id', $documentoId);
         if ($doc === null) {
             throw new HttpException(404);
+        }
+        if ($doc->sensibilidad === 'CLINICO') {
+            $this->acceso->puedeDescargarDocumentoClinico($actor);
+        } else {
+            $this->acceso->puedeDescargarDocumento($actor);
         }
         if (! Storage::disk('local')->exists($doc->ruta_interna)) {
             throw new HttpException(404, 'Archivo no disponible.');
@@ -309,9 +330,46 @@ final class M05DirectorioBeneficiosService
     /**
      * @return array<string, mixed>
      */
+    /**
+     * @param  array{
+     *   verificado: bool,
+     *   motivo_revision?: string|null,
+     *   destinatario_pago_privado?: array<string, mixed>|null
+     * }  $payload
+     * @return array{status: int, body: array<string, mixed>}
+     */
+    public function actualizarDestinatarioPago(User $actor, int $id, array $payload): array
+    {
+        $this->acceso->puedeResolverDirectorio($actor);
+        $solicitud = BeneficioSolicitud::query()->with(['socio.user', 'documentos'])->find($id);
+        if ($solicitud === null || $solicitud->beneficio_codigo !== 'FALLECIMIENTO_AFILIADO') {
+            throw new HttpException(404);
+        }
+
+        $solicitud->destinatario_pago_verificado = (bool) $payload['verificado'];
+        if ($solicitud->destinatario_pago_verificado) {
+            $privado = $payload['destinatario_pago_privado'] ?? null;
+            if (! is_array($privado) || ($privado['nombre'] ?? '') === '' || ($privado['run'] ?? '') === '') {
+                throw new HttpException(422, 'Destinatario verificado requiere nombre y RUN en registro privado.');
+            }
+            $solicitud->destinatario_pago_privado = [
+                'nombre' => (string) $privado['nombre'],
+                'run' => (string) $privado['run'],
+                'relacion' => (string) ($privado['relacion'] ?? 'heredero'),
+            ];
+            $solicitud->motivo_revision_destinatario = null;
+        } else {
+            $solicitud->destinatario_pago_privado = null;
+            $solicitud->motivo_revision_destinatario = (string) ($payload['motivo_revision'] ?? 'DESTINATARIO_SIN_VERIFICAR');
+        }
+        $solicitud->save();
+
+        return ['status' => 200, 'body' => ['data' => $this->proyectarExpediente($solicitud->fresh(['socio.user', 'documentos']), true, true)]];
+    }
+
     private function proyectarBandeja(BeneficioSolicitud $s): array
     {
-        return [
+        $fila = [
             'id' => (int) $s->id,
             'folio' => $s->folio,
             'beneficio_codigo' => $s->beneficio_codigo,
@@ -324,6 +382,15 @@ final class M05DirectorioBeneficiosService
                 'run' => $s->socio?->run,
             ],
         ];
+        if ($s->beneficio_codigo === 'ENFERMEDAD_CATASTROFICA') {
+            $fila['clasificacion_operativa'] = $s->clasificacion_operativa;
+        }
+        if ($s->beneficio_codigo === 'FALLECIMIENTO_AFILIADO') {
+            $fila['destinatario_pago_verificado'] = (bool) $s->destinatario_pago_verificado;
+            $fila['motivo_revision_destinatario'] = $s->motivo_revision_destinatario;
+        }
+
+        return $fila;
     }
 
     /**
@@ -336,7 +403,8 @@ final class M05DirectorioBeneficiosService
             $fila = [
                 'id' => (int) $d->id,
                 'proposito' => $d->proposito,
-                'nombre_original' => $d->nombre_original,
+                'sensibilidad' => $d->sensibilidad,
+                'nombre_original' => $d->sensibilidad === 'CLINICO' ? null : $d->nombre_original,
             ];
             if ($incluirRespaldo && $autorizadoRespaldo) {
                 $fila['descarga_autorizada'] = true;
@@ -352,7 +420,14 @@ final class M05DirectorioBeneficiosService
             'revision_expediente' => $s->revision_expediente,
             'revision' => (int) $s->revision,
             'fecha_evento' => $s->fecha_evento?->format('Y-m-d'),
-            'elegibilidad' => $s->elegibilidad,
+            'clasificacion_operativa' => $s->clasificacion_operativa,
+            'evento_catastrofe' => $s->evento_catastrofe,
+            'fuente_informe' => $s->fuente_informe,
+            'afectacion_acreditada' => $s->afectacion_acreditada,
+            'solicitante_user_id' => $s->solicitante_user_id,
+            'destinatario_pago_verificado' => (bool) $s->destinatario_pago_verificado,
+            'motivo_revision_destinatario' => $s->motivo_revision_destinatario,
+            'elegibilidad' => $this->elegibilidadExpediente($s),
             'importe_calculado_clp' => $s->importe_calculado_clp,
             'importe_exacto_clp' => $s->importe_exacto_clp,
             'base_clp' => $s->base_clp,
@@ -384,5 +459,23 @@ final class M05DirectorioBeneficiosService
                 ])->all()
                 : [],
         ];
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function elegibilidadExpediente(BeneficioSolicitud $s): ?array
+    {
+        if ($s->elegibilidad === null) {
+            return null;
+        }
+        if ($s->beneficio_codigo === 'ENFERMEDAD_CATASTROFICA') {
+            return [
+                'clasificacion_operativa' => $s->elegibilidad['clasificacion_operativa'] ?? $s->clasificacion_operativa,
+                'carencia_cumplida' => $s->elegibilidad['carencia_cumplida'] ?? null,
+            ];
+        }
+
+        return $s->elegibilidad;
     }
 }

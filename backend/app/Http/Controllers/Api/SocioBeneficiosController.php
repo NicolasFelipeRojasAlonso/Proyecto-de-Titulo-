@@ -57,6 +57,9 @@ class SocioBeneficiosController extends Controller
             'fecha_referencia_regla' => ['sometimes', 'nullable', 'date'],
             'periodo_escolar' => ['sometimes', 'nullable', 'string', 'max:16'],
             'categoria_estudio' => ['sometimes', 'nullable', 'string', 'max:32'],
+            'evento_catastrofe' => ['sometimes', 'nullable', 'string', 'max:64'],
+            'fuente_informe' => ['sometimes', 'nullable', 'string', 'max:32'],
+            'afectacion_acreditada' => ['sometimes', 'nullable', 'string', 'max:128'],
         ]);
         try {
             $res = $service->actualizarBorrador($request->user(), $id, (int) $data['version_esperada'], $data);

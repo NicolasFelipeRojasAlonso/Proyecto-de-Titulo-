@@ -764,6 +764,89 @@ final class M14ConfiguracionReglasService
                 'otorgamiento_unidad' => 'EVENTO',
             ];
         }
+        if ($clase === 'BASE' && $codigo === 'BASE_ENFERMEDAD_CATASTROFICA') {
+            return [
+                'concepto' => 'Base enfermedad catastrófica · ejemplo M05',
+                'base_clp' => 400_000,
+                'moneda' => 'CLP',
+                'periodo_inicio' => '2026-01-01',
+                'periodo_fin_exclusivo' => '2027-01-01',
+                'fuente_ref' => 'DEMO-M05-CAT',
+            ];
+        }
+        if ($clase === 'BENEFICIO' && $codigo === 'ENFERMEDAD_CATASTROFICA') {
+            return [
+                'modalidad' => 'INDIVIDUAL',
+                'etiqueta' => 'Enfermedad catastrófica',
+                'clasificacion_operativa_defecto' => 'CATASTROFICA_POR_VALIDAR',
+                'calculo' => [
+                    'metodo' => 'PORCENTAJE_BASE',
+                    'tasa_pct' => '100.0000',
+                    'base_codigo' => 'BASE_ENFERMEDAD_CATASTROFICA',
+                    'criterio_periodo' => 'FECHA_EVENTO',
+                    'redondeo_codigo' => 'HALF_UP',
+                ],
+                'requisitos_documento' => ['certificado_especialista', 'informe_especialista'],
+                'requisitos_documento_uno_de' => true,
+                'requiere_carga' => false,
+                'otorgamiento_unidad' => 'EVENTO',
+            ];
+        }
+        if ($clase === 'BASE' && $codigo === 'BASE_CATASTROFE_SINIESTRO') {
+            return [
+                'concepto' => 'Base catástrofe/siniestro · ejemplo M05',
+                'base_clp' => 400_000,
+                'moneda' => 'CLP',
+                'periodo_inicio' => '2026-01-01',
+                'periodo_fin_exclusivo' => '2027-01-01',
+                'fuente_ref' => 'DEMO-M05-SIN',
+            ];
+        }
+        if ($clase === 'BENEFICIO' && $codigo === 'CATASTROFE_SINIESTRO') {
+            return [
+                'modalidad' => 'INDIVIDUAL',
+                'etiqueta' => 'Catástrofe o siniestro',
+                'fuentes_informe_admitidas' => ['FIBE', 'BOMBEROS', 'DIDECO'],
+                'calculo' => [
+                    'metodo' => 'PORCENTAJE_BASE',
+                    'tasa_pct' => '50.0000',
+                    'base_codigo' => 'BASE_CATASTROFE_SINIESTRO',
+                    'criterio_periodo' => 'FECHA_EVENTO',
+                    'redondeo_codigo' => 'HALF_UP',
+                ],
+                'requisitos_documento' => ['certificado_fibe', 'informe_tecnico_institucion'],
+                'requisitos_documento_uno_de' => true,
+                'requiere_carga' => false,
+                'otorgamiento_unidad' => 'EVENTO',
+            ];
+        }
+        if ($clase === 'BASE' && $codigo === 'BASE_FALLECIMIENTO_AFILIADO') {
+            return [
+                'concepto' => 'Base fallecimiento afiliado · ejemplo M05',
+                'base_clp' => 400_000,
+                'moneda' => 'CLP',
+                'periodo_inicio' => '2026-01-01',
+                'periodo_fin_exclusivo' => '2027-01-01',
+                'fuente_ref' => 'DEMO-M05-FALL-AFIL',
+            ];
+        }
+        if ($clase === 'BENEFICIO' && $codigo === 'FALLECIMIENTO_AFILIADO') {
+            return [
+                'modalidad' => 'INDIVIDUAL',
+                'etiqueta' => 'Fallecimiento del afiliado',
+                'elegibilidad' => ['fecha_referencia_m02' => '2026-06-01'],
+                'calculo' => [
+                    'metodo' => 'PORCENTAJE_BASE',
+                    'tasa_pct' => '50.0000',
+                    'base_codigo' => 'BASE_FALLECIMIENTO_AFILIADO',
+                    'criterio_periodo' => 'FECHA_EVENTO',
+                    'redondeo_codigo' => 'HALF_UP',
+                ],
+                'requisitos_documento' => ['certificado_defuncion_afiliado'],
+                'requiere_carga' => false,
+                'otorgamiento_unidad' => 'EVENTO',
+            ];
+        }
         if ($clase === 'BENEFICIO' && $codigo === 'NAVIDAD') {
             return [
                 'modalidad' => 'LOTE',
