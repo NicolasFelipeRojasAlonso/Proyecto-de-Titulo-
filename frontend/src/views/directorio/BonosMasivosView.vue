@@ -76,7 +76,7 @@ async function crearNavidad() {
 
 function onArchivoNavidad(ev: Event) {
   const input = ev.target as HTMLInputElement
-  archivoNavidad.value = input.files?.[0] ?? null
+  archivoNavidad.value = input.files?.item(0) ?? null
 }
 
 async function subirNavidad() {

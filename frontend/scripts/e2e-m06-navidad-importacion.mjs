@@ -5,15 +5,22 @@ import { fileURLToPath } from 'node:url'
 import { spawnSync } from 'node:child_process'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
+const backendRoot = join(__dirname, '../../backend')
 const root = resolve(__dirname, '../..')
 const meta = JSON.parse(readFileSync(join(root, 'backend/database/.e2e_m06_navidad_importacion_meta.json'), 'utf8'))
 const apiBase = process.env.E2E_API_BASE ?? 'http://127.0.0.1:8001'
 const webBase = process.env.E2E_WEB_BASE ?? 'http://127.0.0.1:5173'
 
 if (process.env.M06_E2E_SKIP_PREPARE !== '1') {
-  const p = spawnSync('php', ['scripts/prepare_e2e_m06_navidad_importacion.php'], { cwd: join(root, 'backend'), stdio: 'inherit' })
+  const p = spawnSync('php', ['scripts/prepare_e2e_m06_navidad_importacion.php'], { cwd: backendRoot, stdio: 'inherit' })
   if (p.status !== 0) throw new Error('prepare E2E Navidad falló')
 }
+const verify = spawnSync('php', ['scripts/verify_e2e_http_m06_navidad.php', apiBase], { cwd: backendRoot, encoding: 'utf8' })
+if (verify.status !== 0) {
+  console.error(verify.stderr || verify.stdout)
+  throw new Error('Verificación HTTP/SQLite Navidad falló')
+}
+console.log((verify.stdout || '').trim())
 
 async function loginDirectorio(page) {
   const login = await page.request.post(`${apiBase}/api/auth/login`, {
@@ -37,19 +44,26 @@ try {
   await page.waitForSelector('[data-testid="bonos-masivos-panel"]')
 
   await page.getByTestId('m06-crear-navidad').click()
-  await page.waitForSelector('text=Navidad', { timeout: 15000 })
+  await page.waitForSelector('text=Liquidación Navidad #', { timeout: 15000 })
 
-  const input = page.getByTestId('m06-navidad-input')
-  await input.setInputFiles(meta.xlsx_errores)
-  await page.getByTestId('m06-navidad-importar').click()
+  const input = page.locator('[data-testid="m06-navidad-input"]')
+  async function importarArchivo(ruta) {
+    await input.setInputFiles(ruta)
+    await page.waitForFunction(() => {
+      const btn = document.querySelector('[data-testid="m06-navidad-importar"]')
+      return btn instanceof HTMLButtonElement && !btn.disabled
+    }, { timeout: 15000 })
+    await page.getByTestId('m06-navidad-importar').click()
+  }
+
+  await importarArchivo(meta.xlsx_errores)
   await page.waitForSelector('[data-testid="m06-navidad-incidencias"]', { timeout: 15000 })
   const confirmar = page.getByTestId('m06-confirmar')
   if (await confirmar.isEnabled()) {
     throw new Error('Confirmar no debería habilitarse con incidencias bloqueantes')
   }
 
-  await input.setInputFiles(meta.xlsx_valido)
-  await page.getByTestId('m06-navidad-importar').click()
+  await importarArchivo(meta.xlsx_valido)
   await page.waitForSelector('text=0 bloqueantes', { timeout: 15000 })
 
   await page.getByTestId('m06-calcular').click()
