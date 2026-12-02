@@ -6,6 +6,24 @@ use Illuminate\Support\Facades\Storage;
 
 final class ComprobantePrivadoFactory
 {
+    public static function decretoVacaciones(
+        int $documentoId,
+        int $socioId,
+        string $periodoClave,
+        string $decretoRef,
+        string $unidadAcreditada,
+        int $diasHabiles,
+    ): void {
+        self::guardar($documentoId, [
+            'tipo' => 'DECRETO_VACACIONES_SYNTH',
+            'socio_id' => $socioId,
+            'periodo_clave' => $periodoClave,
+            'decreto_ref' => $decretoRef,
+            'unidad_acreditada' => $unidadAcreditada,
+            'dias_habiles_continuos' => $diasHabiles,
+        ]);
+    }
+
     public static function guardar(int $documentoId, array $meta = []): void
     {
         Storage::disk('local')->put(

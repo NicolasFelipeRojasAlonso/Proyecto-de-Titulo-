@@ -10,6 +10,8 @@ use App\Models\M06LiquidacionRevision;
 use App\Models\Socio;
 use App\Models\User;
 use App\Services\Aportes\SocioPorRunResolver;
+use App\Services\M05\VacacionesDecretoEvidenciaService;
+use App\Support\BeneficioClaveOtorgamiento;
 use App\Support\RunChileno;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +26,7 @@ final class M06ImportacionBonosService
         private readonly M06BonosAccesoM11 $acceso,
         private readonly M06BonosAuditoriaRegistro $auditoria,
         private readonly LectorBonosNavidadXlsx $lector,
+        private readonly VacacionesDecretoEvidenciaService $decretosVacaciones,
     ) {}
 
     /**
@@ -38,8 +41,8 @@ final class M06ImportacionBonosService
     ): array {
         $this->acceso->puedeImportar($actor);
         $liquidacion = $this->obligarLiquidacion($liquidacionId);
-        if ($liquidacion->beneficio_codigo !== 'NAVIDAD') {
-            throw new HttpException(422, 'La importación Excel aplica solo a liquidaciones Navidad.');
+        if (! in_array($liquidacion->beneficio_codigo, ['NAVIDAD', 'VACACIONES'], true)) {
+            throw new HttpException(422, 'La importación Excel aplica solo a liquidaciones Navidad o Vacaciones.');
         }
         if ($liquidacion->estado === 'CONFIRMADA') {
             throw new M11ConflictoException('ESTADO_INVALIDO', 'La liquidación ya está confirmada.');
@@ -194,7 +197,10 @@ final class M06ImportacionBonosService
             $incidenciasFila = [];
             $filaBloqueante = false;
 
-            foreach (['nombre', 'apellidos', 'run', 'importe_referencia'] as $campo) {
+            $camposPerfil = $liquidacion->beneficio_codigo === 'VACACIONES'
+                ? ['nombre', 'apellidos', 'run', 'decreto_ref', 'respaldo_documento_id']
+                : ['nombre', 'apellidos', 'run', 'importe_referencia'];
+            foreach ($camposPerfil as $campo) {
                 if (($formulas[$campo] ?? false)) {
                     $incidenciasFila[] = $this->incidenciaFila(
                         'FORMULA_EN_CAMPO',
@@ -320,7 +326,7 @@ final class M06ImportacionBonosService
             }
 
             $importeReferencia = $this->parseImporteReferencia($importeRefRaw);
-            if ($importeRefRaw !== null && $importeRefRaw !== '' && $importeReferencia === null) {
+            if ($liquidacion->beneficio_codigo !== 'VACACIONES' && $importeRefRaw !== null && $importeRefRaw !== '' && $importeReferencia === null) {
                 $incidenciasFila[] = $this->incidenciaFila(
                     'IMPORTE_REF_INVALIDO',
                     'importe_referencia',
@@ -331,6 +337,31 @@ final class M06ImportacionBonosService
                     false,
                     $socioId,
                 );
+            }
+
+            $evidenciaVac = null;
+            if ($liquidacion->beneficio_codigo === 'VACACIONES') {
+                foreach ($this->evaluarVacacionesEnFila(
+                    $liquidacion,
+                    $socioId,
+                    $valores,
+                    $perfil,
+                    $hoja,
+                    $numeroFila,
+                ) as $inc) {
+                    $incidenciasFila[] = $inc;
+                    if ($inc['bloqueante']) {
+                        $filaBloqueante = true;
+                    }
+                }
+                if ($socioId !== null && ! $filaBloqueante) {
+                    $respaldoId = (int) ($valores['respaldo_documento_id'] ?? 0);
+                    try {
+                        $evidenciaVac = $this->decretosVacaciones->leer($respaldoId);
+                    } catch (\DomainException) {
+                        $filaBloqueante = true;
+                    }
+                }
             }
 
             foreach ($incidenciasFila as $inc) {
@@ -352,6 +383,17 @@ final class M06ImportacionBonosService
                     'apellidos_archivo' => $apellidos,
                     'importe_referencia_clp' => $importeReferencia,
                 ];
+                if ($evidenciaVac !== null) {
+                    $hechos['decreto_ref'] = $evidenciaVac['decreto_ref'];
+                    $hechos['respaldo_documento_id'] = (int) ($valores['respaldo_documento_id'] ?? 0);
+                    $hechos['unidad_acreditada'] = $evidenciaVac['unidad_acreditada'];
+                    $hechos['dias_habiles_continuos'] = $evidenciaVac['dias_habiles_continuos'];
+                    $hechos['clave_otorgamiento_preview'] = BeneficioClaveOtorgamiento::generarVacaciones(
+                        $socioId,
+                        $liquidacion->periodo_clave,
+                        $evidenciaVac['unidad_acreditada'],
+                    );
+                }
                 $candidatosPorSocio[$socioId] = [
                     'socio_id' => $socioId,
                     'decision' => 'INCLUIDO',
@@ -526,6 +568,113 @@ final class M06ImportacionBonosService
         }
 
         return $data;
+    }
+
+    /**
+     * @param  array<string, mixed>  $valores
+     * @param  array<string, mixed>  $perfil
+     * @return list<array<string, mixed>>
+     */
+    private function evaluarVacacionesEnFila(
+        M06Liquidacion $liquidacion,
+        ?int $socioId,
+        array $valores,
+        array $perfil,
+        string $hoja,
+        int $numeroFila,
+    ): array {
+        $incidencias = [];
+        $decretoRef = $this->texto($valores['decreto_ref'] ?? null);
+        $respaldoRaw = $valores['respaldo_documento_id'] ?? null;
+        if ($decretoRef === '') {
+            $incidencias[] = $this->incidenciaFila(
+                'DECRETO_REF_AUSENTE',
+                'decreto_ref',
+                LectorBonosNavidadXlsx::columnaLetra('decreto_ref', $perfil),
+                $hoja,
+                $numeroFila,
+                'Referencia de decreto requerida.',
+                true,
+                $socioId,
+            );
+
+            return $incidencias;
+        }
+        if ($respaldoRaw === null || $respaldoRaw === '') {
+            $incidencias[] = $this->incidenciaFila(
+                'RESPALDO_AUSENTE',
+                'respaldo_documento_id',
+                LectorBonosNavidadXlsx::columnaLetra('respaldo_documento_id', $perfil),
+                $hoja,
+                $numeroFila,
+                'Identificador de respaldo requerido.',
+                true,
+                $socioId,
+            );
+
+            return $incidencias;
+        }
+        $respaldoId = filter_var($respaldoRaw, FILTER_VALIDATE_INT);
+        if ($respaldoId === false || $respaldoId < 1) {
+            $incidencias[] = $this->incidenciaFila(
+                'RESPALDO_INVALIDO',
+                'respaldo_documento_id',
+                LectorBonosNavidadXlsx::columnaLetra('respaldo_documento_id', $perfil),
+                $hoja,
+                $numeroFila,
+                'Respaldo documento inválido.',
+                true,
+                $socioId,
+            );
+
+            return $incidencias;
+        }
+        if ($socioId === null) {
+            return $incidencias;
+        }
+        foreach ($this->decretosVacaciones->validarContraFila($socioId, $liquidacion->periodo_clave, $decretoRef, $respaldoId) as $msg) {
+            $codigo = str_contains($msg, 'socio') ? 'DECRETO_OTRO_SOCIO' : 'DECRETO_INVALIDO';
+            $incidencias[] = $this->incidenciaFila(
+                $codigo,
+                'decreto_ref',
+                LectorBonosNavidadXlsx::columnaLetra('decreto_ref', $perfil),
+                $hoja,
+                $numeroFila,
+                $msg,
+                true,
+                $socioId,
+            );
+        }
+        try {
+            $ev = $this->decretosVacaciones->leer($respaldoId);
+        } catch (\DomainException $e) {
+            $incidencias[] = $this->incidenciaFila(
+                'RESPALDO_NO_VALIDO',
+                'respaldo_documento_id',
+                LectorBonosNavidadXlsx::columnaLetra('respaldo_documento_id', $perfil),
+                $hoja,
+                $numeroFila,
+                $e->getMessage(),
+                true,
+                $socioId,
+            );
+
+            return $incidencias;
+        }
+        if ($ev['dias_habiles_continuos'] < BeneficioClaveOtorgamiento::MIN_DIAS_HABILES_VACACIONES) {
+            $incidencias[] = $this->incidenciaFila(
+                'DIAS_INSUFICIENTES',
+                'respaldo_documento_id',
+                LectorBonosNavidadXlsx::columnaLetra('respaldo_documento_id', $perfil),
+                $hoja,
+                $numeroFila,
+                'Los días hábiles acreditados son insuficientes (mínimo 10).',
+                true,
+                $socioId,
+            );
+        }
+
+        return $incidencias;
     }
 
     private function obligarLiquidacion(int $id): M06Liquidacion

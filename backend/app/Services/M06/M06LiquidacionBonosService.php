@@ -5,6 +5,7 @@ namespace App\Services\M06;
 use App\Exceptions\M11ConflictoException;
 use App\Models\M06ImportacionBonos;
 use App\Models\M06Liquidacion;
+use App\Support\BeneficioClaveOtorgamiento;
 use App\Models\M06LiquidacionPartida;
 use App\Models\M06LiquidacionRevision;
 use App\Models\M11MutacionIdempotencia;
@@ -69,7 +70,7 @@ final class M06LiquidacionBonosService
     {
         $this->acceso->puedePreparar($actor);
         $codigo = strtoupper(trim($payload['beneficio_codigo']));
-        if (! in_array($codigo, ['INVIERNO', 'NAVIDAD'], true)) {
+        if (! in_array($codigo, ['INVIERNO', 'NAVIDAD', 'VACACIONES'], true)) {
             throw new HttpException(422, 'Beneficio no habilitado en esta entrega.');
         }
         try {
@@ -86,7 +87,7 @@ final class M06LiquidacionBonosService
             'estado' => 'BORRADOR',
             'version' => 1,
             'respaldo_documento_id' => (int) $payload['respaldo_documento_id'],
-            'origen_candidatos' => $codigo === 'NAVIDAD' ? 'EXCEL' : 'PADRON',
+            'origen_candidatos' => in_array($codigo, ['NAVIDAD', 'VACACIONES'], true) ? 'EXCEL' : 'PADRON',
             'creado_por' => $actor->id,
         ]);
 
@@ -235,7 +236,7 @@ final class M06LiquidacionBonosService
                 M06LiquidacionPartida::query()->create([
                     'revision_id' => $revision->id,
                     'socio_id' => (int) $c->socio_id,
-                    'clave_otorgamiento' => $this->claveOtorgamiento($liquidacion->beneficio_codigo, (int) $c->socio_id, $liquidacion->periodo_clave),
+                    'clave_otorgamiento' => $this->claveOtorgamiento($liquidacion, (int) $c->socio_id, $hechos),
                     'decision' => $c->decision,
                     'motivo' => $c->motivo,
                     'hechos_m02' => $hechos,
@@ -398,15 +399,25 @@ final class M06LiquidacionBonosService
                     $partida->congelada = true;
                     $partida->save();
                     if ($partida->decision === 'INCLUIDO') {
-                        DB::table('beneficio_otorgamientos')->insert([
-                            'clave_canonica' => $partida->clave_otorgamiento,
-                            'beneficio_codigo' => $liquidacion->beneficio_codigo,
-                            'socio_id' => $partida->socio_id,
-                            'periodo_clave' => $liquidacion->periodo_clave,
-                            'liquidacion_partida_id' => $partida->id,
-                            'estado' => 'CONFIRMADO',
-                            'confirmado_at' => now(),
-                        ]);
+                        $hechosPartida = is_array($partida->hechos_m02) ? $partida->hechos_m02 : [];
+                        try {
+                            DB::table('beneficio_otorgamientos')->insert([
+                                'clave_canonica' => $partida->clave_otorgamiento,
+                                'beneficio_codigo' => $liquidacion->beneficio_codigo,
+                                'socio_id' => $partida->socio_id,
+                                'periodo_clave' => $liquidacion->periodo_clave,
+                                'unidad_acreditada' => $hechosPartida['unidad_acreditada'] ?? null,
+                                'decreto_ref' => $hechosPartida['decreto_ref'] ?? null,
+                                'liquidacion_partida_id' => $partida->id,
+                                'estado' => 'CONFIRMADO',
+                                'confirmado_at' => now(),
+                            ]);
+                        } catch (\Illuminate\Database\QueryException $e) {
+                            if (str_contains($e->getMessage(), 'beneficio_otorgamientos.clave_canonica')) {
+                                throw new M11ConflictoException('OTORGAMIENTO_DUPLICADO', 'Ya existe otorgamiento para una partida incluida.');
+                            }
+                            throw $e;
+                        }
                     }
                 }
 
@@ -565,7 +576,7 @@ final class M06LiquidacionBonosService
             return '';
         }
 
-        if ($liquidacion->origen_candidatos === 'EXCEL') {
+        if (in_array($liquidacion->origen_candidatos, ['EXCEL'], true)) {
             return $this->calcularHuella($revision);
         }
 
@@ -591,9 +602,21 @@ final class M06LiquidacionBonosService
         ], JSON_THROW_ON_ERROR));
     }
 
-    private function claveOtorgamiento(string $beneficio, int $socioId, string $periodo): string
+    /**
+     * @param  array<string, mixed>  $hechos
+     */
+    private function claveOtorgamiento(M06Liquidacion $liquidacion, int $socioId, array $hechos): string
     {
-        return hash('sha256', implode('|', [strtoupper($beneficio), (string) $socioId, $periodo]));
+        if ($liquidacion->beneficio_codigo === BeneficioClaveOtorgamiento::BENEFICIO_VACACIONES) {
+            $unidad = (string) ($hechos['unidad_acreditada'] ?? '');
+            if ($unidad === '') {
+                throw new HttpException(422, 'Falta unidad acreditada para clave de Vacaciones.');
+            }
+
+            return BeneficioClaveOtorgamiento::generarVacaciones($socioId, $liquidacion->periodo_clave, $unidad);
+        }
+
+        return BeneficioClaveOtorgamiento::generarMasivo($liquidacion->beneficio_codigo, $socioId, $liquidacion->periodo_clave);
     }
 
     private function obligarLiquidacion(int $id): M06Liquidacion

@@ -718,6 +718,19 @@ final class M14ConfiguracionReglasService
                 ],
             ];
         }
+        if ($clase === 'BENEFICIO' && $codigo === 'VACACIONES') {
+            return [
+                'modalidad' => 'INDIVIDUAL',
+                'etiqueta' => 'Vacaciones',
+                'calculo' => [
+                    'metodo' => 'PORCENTAJE_BASE',
+                    'tasa_pct' => '15.0000',
+                    'base_codigo' => 'GRADO_15',
+                    'criterio_periodo' => 'PERIODO_LOTE',
+                    'redondeo_codigo' => 'HALF_UP',
+                ],
+            ];
+        }
 
         return [];
     }

@@ -96,6 +96,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/solicitudes/{id}/resolver', [DirectorioBeneficiosController::class, 'resolver'])->whereNumber('id');
             Route::get('/solicitudes/{id}/documentos/{documento}/descarga', [DirectorioBeneficiosController::class, 'descargarDocumento'])
                 ->whereNumber(['id', 'documento']);
+            Route::post('/vacaciones/actos', [DirectorioBeneficiosController::class, 'confirmarVacacionesActo']);
         });
 
         Route::prefix('bonos-masivos')->group(function () {

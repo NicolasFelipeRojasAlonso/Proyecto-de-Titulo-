@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Exceptions\M11ConflictoException;
 use App\Http\Controllers\Controller;
 use App\Services\M05\M05DirectorioBeneficiosService;
+use App\Services\M05\M05DirectorioVacacionesActoService;
 use Illuminate\Http\Request;
 
 class DirectorioBeneficiosController extends Controller
@@ -69,5 +70,28 @@ class DirectorioBeneficiosController extends Controller
     public function descargarDocumento(Request $request, int $id, int $documento, M05DirectorioBeneficiosService $service)
     {
         return $service->descargarDocumento($request->user(), $id, $documento);
+    }
+
+    public function confirmarVacacionesActo(Request $request, M05DirectorioVacacionesActoService $vacaciones)
+    {
+        $data = $request->validate([
+            'socio_id' => ['required', 'integer', 'min:1'],
+            'periodo_clave' => ['required', 'string', 'max:16'],
+            'decreto_ref' => ['required', 'string', 'max:64'],
+            'respaldo_documento_id' => ['required', 'integer', 'min:1'],
+            'fecha_referencia_regla' => ['required', 'date'],
+            'evidencia_acta_id' => ['required', 'integer', 'min:1'],
+        ]);
+        $clave = $request->header('Idempotency-Key');
+        if (! is_string($clave) || trim($clave) === '') {
+            return response()->json(['message' => 'Idempotency-Key es obligatoria.'], 422);
+        }
+        try {
+            $res = $vacaciones->confirmar($request->user(), $data, trim($clave));
+        } catch (M11ConflictoException $e) {
+            return response()->json(['message' => $e->getMessage(), 'code' => $e->codigo], 409);
+        }
+
+        return response()->json($res['body'], $res['status']);
     }
 }

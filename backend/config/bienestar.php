@@ -78,8 +78,28 @@ return [
         'max_filas' => 10_000,
         'perfiles_solo_desarrollo' => [
             'NAVIDAD_LOTE_SYNTH',
+            'VACACIONES_LOTE_SYNTH',
         ],
         'perfiles' => [
+            'VACACIONES_LOTE_SYNTH' => [
+                'version' => 1,
+                'hoja' => 'Vacaciones',
+                'fila_encabezado' => 1,
+                'encabezados' => [
+                    'nombre' => 'nombre',
+                    'apellidos' => 'apellidos',
+                    'run' => 'run',
+                    'decreto_ref' => 'decreto_ref',
+                    'respaldo_documento_id' => 'respaldo_documento_id',
+                ],
+                'columnas' => [
+                    'nombre' => 'A',
+                    'apellidos' => 'B',
+                    'run' => 'C',
+                    'decreto_ref' => 'D',
+                    'respaldo_documento_id' => 'E',
+                ],
+            ],
             'NAVIDAD_LOTE_SYNTH' => [
                 'version' => 1,
                 'hoja' => 'Navidad',
