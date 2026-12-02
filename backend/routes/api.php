@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\DirectorioAportesPeriodoController;
 use App\Http\Controllers\Api\DirectorioAportesReversoController;
 use App\Http\Controllers\Api\DirectorioIncorporacionController;
 use App\Http\Controllers\Api\DirectorioSocioController;
+use App\Http\Controllers\Api\DirectorioSeguridadCuposController;
 use App\Http\Controllers\Api\DirectorioSolicitudController;
 use App\Http\Controllers\Api\SocioCargaFamiliarController;
 use App\Http\Controllers\Api\SocioIncorporacionController;
@@ -40,6 +41,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/documentos', [DirectorioDocumentoAporteController::class, 'store']);
         Route::get('/documentos/{id}/descarga', [DirectorioDocumentoAporteController::class, 'descarga'])
             ->whereNumber('id');
+
+        Route::prefix('seguridad')->group(function () {
+            Route::get('/cupos', [DirectorioSeguridadCuposController::class, 'index']);
+            Route::post('/cupos/{numero}/asignar', [DirectorioSeguridadCuposController::class, 'asignar'])
+                ->whereNumber('numero');
+            Route::post('/cupos/{numero}/habilitar', [DirectorioSeguridadCuposController::class, 'habilitar'])
+                ->whereNumber('numero');
+            Route::post('/cupos/{numero}/suspender', [DirectorioSeguridadCuposController::class, 'suspender'])
+                ->whereNumber('numero');
+            Route::post('/cupos/{numero}/revocar', [DirectorioSeguridadCuposController::class, 'revocar'])
+                ->whereNumber('numero');
+        });
 
         Route::prefix('aportes')->group(function () {
             Route::get('/periodos', [DirectorioAportesPeriodoController::class, 'index']);

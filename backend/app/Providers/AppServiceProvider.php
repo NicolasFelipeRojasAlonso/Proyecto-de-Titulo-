@@ -17,6 +17,10 @@ use App\Policies\IncorporacionPolicy;
 use App\Policies\SocioPolicy;
 use App\Policies\SolicitudPolicy;
 use App\Services\M11\AutorizacionCapacidadM11;
+use App\Services\M11\Cupos\ConsultaCuposDirectivosService;
+use App\Services\M11\Cupos\CupoOcupacionCicloService;
+use App\Services\M11\Cupos\M11EventoAuditoriaRegistro;
+use App\Services\M11\Cupos\ReconciliarOcupacionesVencidasService;
 use App\Services\M11\EvaluadorAlcanceObjetoM11;
 use App\Services\M11\ResolverCapacidadesEfectivas;
 use Illuminate\Support\Facades\Gate;
@@ -29,6 +33,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(EvaluadorAlcanceObjetoM11::class);
         $this->app->singleton(ResolverCapacidadesEfectivas::class);
         $this->app->singleton(AutorizacionCapacidadM11::class);
+        $this->app->singleton(ReconciliarOcupacionesVencidasService::class);
+        $this->app->singleton(M11EventoAuditoriaRegistro::class);
+        $this->app->singleton(ConsultaCuposDirectivosService::class);
+        $this->app->singleton(CupoOcupacionCicloService::class);
     }
 
     public function boot(): void

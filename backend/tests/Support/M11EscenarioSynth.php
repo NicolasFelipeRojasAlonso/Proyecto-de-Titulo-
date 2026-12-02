@@ -150,6 +150,25 @@ final class M11EscenarioSynth
         );
     }
 
+    public static function matrizSeguridadAdmin(int $politicaId): void
+    {
+        self::vincularRolCupo($politicaId, 1, 'ADMIN_COMITE');
+        foreach ([
+            'seguridad.cupo.consultar',
+            'seguridad.cupo.asignar',
+            'seguridad.cupo.habilitar',
+            'seguridad.cupo.suspender',
+            'seguridad.cupo.revocar',
+        ] as $codigo) {
+            self::concederRolPermiso($politicaId, 'ADMIN_COMITE', $codigo, 'GLOBAL');
+        }
+    }
+
+    public static function versionControl(): int
+    {
+        return (int) DB::table('acceso_control')->where('id', 1)->value('version');
+    }
+
     public static function delegar(
         int $politicaId,
         int $ocupacionOtorganteId,
