@@ -14,7 +14,15 @@ class CargaFamiliar extends Model
         'nombre',
         'run',
         'estado',
+        'fecha_nacimiento',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'fecha_nacimiento' => 'date',
+        ];
+    }
 
     public function socio(): BelongsTo
     {

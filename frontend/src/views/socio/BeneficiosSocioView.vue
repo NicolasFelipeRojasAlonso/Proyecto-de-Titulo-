@@ -23,8 +23,17 @@ const error = ref('')
 const beneficioSel = ref<BeneficioCatalogoItem | null>(null)
 const solicitud = ref<BeneficioSolicitud | null>(null)
 const fechaEvento = ref('')
+const periodoEscolar = ref('2026')
+const categoriaEstudio = ref('superior')
 const cargaId = ref<number | null>(null)
 const archivo = ref<File | null>(null)
+
+const codigoBeneficio = computed(() => beneficioSel.value?.codigo ?? solicitud.value?.beneficio_codigo ?? '')
+const esEscolaridad = computed(() => codigoBeneficio.value === 'ESCOLARIDAD')
+const esFallecimiento = computed(() => codigoBeneficio.value === 'FALLECIMIENTO_FAMILIAR')
+const propositoDocumento = computed(
+  () => beneficioSel.value?.requisitos_documento?.[0] ?? 'certificado_nacimiento',
+)
 const preview = ref<PrevisualizarBeneficio | null>(null)
 const folioOk = ref('')
 const conflicto = ref('')
@@ -63,13 +72,21 @@ async function iniciar(item: BeneficioCatalogoItem) {
 }
 
 async function guardarBorrador() {
-  if (!solicitud.value || !fechaEvento.value || !cargaId.value) return
+  if (!solicitud.value || !cargaId.value) return
+  if (!esEscolaridad.value && !fechaEvento.value) return
   try {
-    solicitud.value = await actualizarBorradorBeneficio(solicitud.value.id, {
+    const payload: Parameters<typeof actualizarBorradorBeneficio>[1] = {
       version_esperada: solicitud.value.revision,
-      fecha_evento: fechaEvento.value,
       carga_id: cargaId.value,
-    })
+    }
+    if (esEscolaridad.value) {
+      payload.periodo_escolar = periodoEscolar.value
+      payload.categoria_estudio = categoriaEstudio.value
+      payload.fecha_referencia_regla = '2026-03-15'
+    } else {
+      payload.fecha_evento = fechaEvento.value
+    }
+    solicitud.value = await actualizarBorradorBeneficio(solicitud.value.id, payload)
     conflicto.value = ''
   } catch (e) {
     error.value = e instanceof Error ? e.message : 'Error al guardar.'
@@ -78,7 +95,7 @@ async function guardarBorrador() {
 
 async function subirCertificado() {
   if (!solicitud.value || !archivo.value) return
-  await adjuntarDocumentoBeneficio(solicitud.value.id, 'certificado_nacimiento', archivo.value)
+  await adjuntarDocumentoBeneficio(solicitud.value.id, propositoDocumento.value, archivo.value)
   solicitud.value = { ...solicitud.value, revision: solicitud.value.revision + 1 }
 }
 
@@ -120,6 +137,8 @@ function reiniciar() {
   preview.value = null
   folioOk.value = ''
   fechaEvento.value = ''
+  periodoEscolar.value = '2026'
+  categoriaEstudio.value = 'superior'
   cargaId.value = null
   archivo.value = null
   conflicto.value = ''
@@ -160,8 +179,22 @@ onMounted(cargar)
     <h2 class="panel__title">{{ beneficioSel?.etiqueta ?? solicitud.beneficio_codigo }}</h2>
 
     <template v-if="!preview">
-      <label>
-        Fecha del evento (nacimiento)
+      <template v-if="esEscolaridad">
+        <label>
+          Período escolar
+          <input v-model="periodoEscolar" class="input" type="text" data-testid="periodo-escolar" />
+        </label>
+        <label>
+          Categoría de estudio
+          <select v-model="categoriaEstudio" class="input" data-testid="categoria-estudio">
+            <option value="basica">Básica</option>
+            <option value="media">Media</option>
+            <option value="superior">Superior</option>
+          </select>
+        </label>
+      </template>
+      <label v-else>
+        Fecha del evento {{ esFallecimiento ? '(defunción)' : '(nacimiento)' }}
         <input v-model="fechaEvento" class="input" type="date" data-testid="fecha-evento" />
       </label>
       <label>
@@ -172,7 +205,7 @@ onMounted(cargar)
         </select>
       </label>
       <label>
-        Certificado de nacimiento (privado)
+        Documento respaldo (privado)
         <input type="file" accept=".pdf,image/*" data-testid="certificado-input" @change="archivo = ($event.target as HTMLInputElement).files?.[0] ?? null" />
       </label>
       <div class="actions">

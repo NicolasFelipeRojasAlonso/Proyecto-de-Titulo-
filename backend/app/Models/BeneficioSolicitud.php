@@ -20,6 +20,8 @@ class BeneficioSolicitud extends Model
         'folio',
         'fecha_evento',
         'carga_id',
+        'periodo_escolar',
+        'categoria_estudio',
         'fecha_referencia_regla',
         'regla_version_id',
         'base_version_id',

@@ -20,6 +20,8 @@ export interface BeneficioSolicitud {
   revision_expediente: number | null
   fecha_evento: string | null
   carga_id: number | null
+  periodo_escolar?: string | null
+  categoria_estudio?: string | null
   regla_version_id: number | null
   base_version_id: number | null
   importe_calculado_clp: number | null
@@ -58,7 +60,14 @@ export async function crearBorradorBeneficio(beneficioCodigo: string): Promise<B
 
 export async function actualizarBorradorBeneficio(
   id: number,
-  payload: { version_esperada: number; fecha_evento?: string; carga_id?: number | null },
+  payload: {
+    version_esperada: number
+    fecha_evento?: string
+    carga_id?: number | null
+    periodo_escolar?: string
+    categoria_estudio?: string
+    fecha_referencia_regla?: string
+  },
 ): Promise<BeneficioSolicitud> {
   const res = await apiFetch<{ data: BeneficioSolicitud }>(`/socio/beneficios/solicitudes/${id}`, {
     method: 'PATCH',

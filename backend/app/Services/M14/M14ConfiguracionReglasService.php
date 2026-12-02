@@ -704,6 +704,64 @@ final class M14ConfiguracionReglasService
                 ],
                 'requisitos_documento' => ['certificado_nacimiento'],
                 'requiere_carga' => true,
+                'otorgamiento_unidad' => 'EVENTO',
+            ];
+        }
+        if ($clase === 'BASE' && $codigo === 'BASE_ESCOLARIDAD') {
+            return [
+                'concepto' => 'Base escolaridad · ejemplo M05',
+                'base_clp' => 400_000,
+                'moneda' => 'CLP',
+                'periodo_inicio' => '2026-01-01',
+                'periodo_fin_exclusivo' => '2027-01-01',
+                'fuente_ref' => 'DEMO-M05-ESC',
+            ];
+        }
+        if ($clase === 'BENEFICIO' && $codigo === 'ESCOLARIDAD') {
+            return [
+                'modalidad' => 'INDIVIDUAL',
+                'etiqueta' => 'Escolaridad',
+                'referencia_devengo' => 'PRIMERA_QUINCENA_ABRIL',
+                'calculo' => [
+                    'metodo' => 'PORCENTAJE_BASE',
+                    'tasa_pct' => '8.0000',
+                    'base_codigo' => 'BASE_ESCOLARIDAD',
+                    'criterio_periodo' => 'FECHA_REFERENCIA',
+                    'redondeo_codigo' => 'HALF_UP',
+                ],
+                'elegibilidad' => [
+                    'edad_max_inclusive_anos' => 24,
+                    'fecha_evaluacion_edad' => '2026-03-15',
+                ],
+                'requisitos_documento' => ['certificado_alumno_regular'],
+                'requiere_carga' => true,
+                'otorgamiento_unidad' => 'PERIODO_ESCOLAR',
+            ];
+        }
+        if ($clase === 'BASE' && $codigo === 'BASE_FALLECIMIENTO_FAMILIAR') {
+            return [
+                'concepto' => 'Base fallecimiento familiar · ejemplo M05',
+                'base_clp' => 400_000,
+                'moneda' => 'CLP',
+                'periodo_inicio' => '2026-01-01',
+                'periodo_fin_exclusivo' => '2027-01-01',
+                'fuente_ref' => 'DEMO-M05-FALL',
+            ];
+        }
+        if ($clase === 'BENEFICIO' && $codigo === 'FALLECIMIENTO_FAMILIAR') {
+            return [
+                'modalidad' => 'INDIVIDUAL',
+                'etiqueta' => 'Fallecimiento familiar',
+                'calculo' => [
+                    'metodo' => 'PORCENTAJE_BASE',
+                    'tasa_pct' => '25.0000',
+                    'base_codigo' => 'BASE_FALLECIMIENTO_FAMILIAR',
+                    'criterio_periodo' => 'FECHA_EVENTO',
+                    'redondeo_codigo' => 'HALF_UP',
+                ],
+                'requisitos_documento' => ['certificado_defuncion'],
+                'requiere_carga' => true,
+                'otorgamiento_unidad' => 'EVENTO',
             ];
         }
         if ($clase === 'BENEFICIO' && $codigo === 'NAVIDAD') {

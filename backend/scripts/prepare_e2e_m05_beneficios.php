@@ -45,6 +45,10 @@ App\Models\CargaFamiliar::query()->updateOrCreate(
     ['socio_id' => $socio->id, 'run' => '22.222.222-2'],
     ['nombre' => 'Hija E2E', 'estado' => 'vigente'],
 );
+App\Models\CargaFamiliar::query()->updateOrCreate(
+    ['socio_id' => $socio->id, 'run' => '19.999.999-9'],
+    ['nombre' => 'Hijo escolaridad', 'estado' => 'vigente', 'fecha_nacimiento' => '2002-03-15'],
+);
 
 $admin = App\Models\User::query()->where('email', 'directorio@peralillo.demo')->firstOrFail();
 Laravel\Sanctum\Sanctum::actingAs($admin);
@@ -104,6 +108,7 @@ $vNav = Illuminate\Support\Facades\DB::table('configuracion_versiones')->insertG
         ],
         'requisitos_documento' => ['certificado_nacimiento'],
         'requiere_carga' => true,
+        'otorgamiento_unidad' => 'EVENTO',
     ], JSON_THROW_ON_ERROR),
     'publicado_at' => now(),
     'created_at' => now(),
@@ -112,6 +117,80 @@ $vNav = Illuminate\Support\Facades\DB::table('configuracion_versiones')->insertG
 Illuminate\Support\Facades\DB::table('configuracion_programaciones')->insert([
     'regla_id' => $navId,
     'version_id' => $vNav,
+    'fecha_desde' => '2026-01-01',
+    'tipo' => 'ACTIVAR',
+    'creada_at' => now(),
+]);
+
+$baseEscId = Illuminate\Support\Facades\DB::table('reglas_configuracion')->insertGetId([
+    'codigo' => 'BASE_ESCOLARIDAD',
+    'clase' => 'BASE',
+    'esquema_codigo' => 'BASE_GRADO',
+    'revision_agenda' => 0,
+    'creado_at' => now('UTC'),
+]);
+$vBaseEsc = Illuminate\Support\Facades\DB::table('configuracion_versiones')->insertGetId([
+    'regla_id' => $baseEscId,
+    'numero' => 1,
+    'estado' => 'PUBLICADA',
+    'revision' => 1,
+    'datos' => json_encode([
+        'concepto' => 'Base escolaridad E2E',
+        'base_clp' => 400_000,
+        'moneda' => 'CLP',
+        'periodo_inicio' => '2026-01-01',
+        'periodo_fin_exclusivo' => '2027-01-01',
+        'fuente_ref' => 'E2E',
+    ], JSON_THROW_ON_ERROR),
+    'publicado_at' => now(),
+    'created_at' => now(),
+    'updated_at' => now(),
+]);
+Illuminate\Support\Facades\DB::table('configuracion_programaciones')->insert([
+    'regla_id' => $baseEscId,
+    'version_id' => $vBaseEsc,
+    'fecha_desde' => '2026-01-01',
+    'tipo' => 'ACTIVAR',
+    'creada_at' => now(),
+]);
+
+$escId = Illuminate\Support\Facades\DB::table('reglas_configuracion')->insertGetId([
+    'codigo' => 'ESCOLARIDAD',
+    'clase' => 'BENEFICIO',
+    'esquema_codigo' => 'BENEFICIO_NACIMIENTO',
+    'revision_agenda' => 0,
+    'creado_at' => now('UTC'),
+]);
+$vEsc = Illuminate\Support\Facades\DB::table('configuracion_versiones')->insertGetId([
+    'regla_id' => $escId,
+    'numero' => 1,
+    'estado' => 'PUBLICADA',
+    'revision' => 1,
+    'datos' => json_encode([
+        'modalidad' => 'INDIVIDUAL',
+        'etiqueta' => 'Escolaridad',
+        'referencia_devengo' => 'PRIMERA_QUINCENA_ABRIL',
+        'calculo' => [
+            'metodo' => 'PORCENTAJE_BASE',
+            'tasa_pct' => '8.0000',
+            'base_codigo' => 'BASE_ESCOLARIDAD',
+            'redondeo_codigo' => 'HALF_UP',
+        ],
+        'elegibilidad' => [
+            'edad_max_inclusive_anos' => 24,
+            'fecha_evaluacion_edad' => '2026-03-15',
+        ],
+        'requisitos_documento' => ['certificado_alumno_regular'],
+        'requiere_carga' => true,
+        'otorgamiento_unidad' => 'PERIODO_ESCOLAR',
+    ], JSON_THROW_ON_ERROR),
+    'publicado_at' => now(),
+    'created_at' => now(),
+    'updated_at' => now(),
+]);
+Illuminate\Support\Facades\DB::table('configuracion_programaciones')->insert([
+    'regla_id' => $escId,
+    'version_id' => $vEsc,
     'fecha_desde' => '2026-01-01',
     'tipo' => 'ACTIVAR',
     'creada_at' => now(),

@@ -23,17 +23,14 @@ async function loginApi(page, email, password) {
     data: { email, password },
   })
   if (!login.ok()) throw new Error(`Login falló (${login.status()})`)
-  const token = (await login.json()).token
-  await page.goto(`${webBase}/login?perfil=socio`)
-  await page.evaluate((t) => localStorage.setItem('bienestar_token', t), token)
-  return token
+  return (await login.json()).token
 }
 
 function pdfBuffer() {
   return Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n')
 }
 
-await prepareDb()
+if (!process.env.M05_E2E_SKIP_PREPARE) await prepareDb()
 const browser = await chromium.launch({ headless: true })
 try {
   const page = await browser.newPage()
@@ -128,8 +125,10 @@ try {
   })
   if (dupRes.status() !== 409) throw new Error('Duplicado debía ser 409')
 
+  await page.goto(`${webBase}/login?perfil=socio`)
+  await page.evaluate((t) => localStorage.setItem('bienestar_token', t), token)
   await page.goto(`${webBase}/socio/beneficios`)
-  await page.getByRole('button', { name: 'Solicitar' }).first().click()
+  await page.getByRole('row', { name: /Nacimiento/i }).getByRole('button', { name: 'Solicitar' }).click()
   await page.getByTestId('fecha-evento').fill('2026-08-01')
   await page.getByTestId('carga-select').selectOption({ index: 1 })
   await page.getByTestId('certificado-input').setInputFiles({

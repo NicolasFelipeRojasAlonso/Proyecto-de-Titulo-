@@ -25,6 +25,7 @@ final class M05BeneficiosSolicitudService
     public function __construct(
         private readonly M05BeneficiosAccesoM11 $acceso,
         private readonly M05ElegibilidadService $elegibilidad,
+        private readonly M05BeneficioReglaDatosService $reglaDatos,
         private readonly M14ResolucionVersionService $resolucion,
         private readonly M14CalculoPorcentajeService $calculo,
         private readonly M05BeneficiosAuditoriaRegistro $auditoria,
@@ -58,7 +59,13 @@ final class M05BeneficiosSolicitudService
     }
 
     /**
-     * @param  array{fecha_evento?: string, carga_id?: int|null, fecha_referencia_regla?: string|null}  $datos
+     * @param  array{
+     *   fecha_evento?: string,
+     *   carga_id?: int|null,
+     *   fecha_referencia_regla?: string|null,
+     *   periodo_escolar?: string|null,
+     *   categoria_estudio?: string|null
+     * }  $datos
      * @return array{status: int, body: array<string, mixed>}
      */
     public function actualizarBorrador(User $user, int $id, int $versionEsperada, array $datos): array
@@ -73,18 +80,28 @@ final class M05BeneficiosSolicitudService
 
         $fechaEvento = $datos['fecha_evento'] ?? $solicitud->fecha_evento?->toDateString();
         $cargaId = array_key_exists('carga_id', $datos) ? $datos['carga_id'] : $solicitud->carga_id;
+        $periodoEscolar = $datos['periodo_escolar'] ?? $solicitud->periodo_escolar;
+        $categoriaEstudio = $datos['categoria_estudio'] ?? $solicitud->categoria_estudio;
         $fechaRef = $datos['fecha_referencia_regla'] ?? $fechaEvento ?? $this->resolucion->fechaCivil();
 
-        if ($fechaEvento !== null) {
-            $eval = $this->elegibilidad->evaluarNacimiento($solicitud->socio, $fechaEvento, $cargaId);
-            if (! $eval['ok']) {
-                throw new HttpException(422, implode(' ', $eval['errores']));
-            }
+        $solicitud->fecha_referencia_regla = $fechaRef;
+        $regla = $this->reglaDatos->datosVigentes($solicitud);
+        $eval = $this->evaluarElegibilidadBorrador(
+            $solicitud,
+            $regla,
+            $fechaEvento,
+            $cargaId,
+            $periodoEscolar,
+            $categoriaEstudio,
+        );
+        if ($eval !== null && ! $eval['ok']) {
+            throw new HttpException(422, implode(' ', $eval['errores']));
         }
 
         $solicitud->fecha_evento = $fechaEvento;
         $solicitud->carga_id = $cargaId;
-        $solicitud->fecha_referencia_regla = $fechaRef;
+        $solicitud->periodo_escolar = $periodoEscolar;
+        $solicitud->categoria_estudio = $categoriaEstudio;
         $solicitud->revision = (int) $solicitud->revision + 1;
         $solicitud->save();
 
@@ -167,38 +184,16 @@ final class M05BeneficiosSolicitudService
             throw new M11ConflictoException('REGLA_CAMBIADA', 'La configuración cambió; revise el importe y vuelva a confirmar.');
         }
 
-        if ($solicitud->fecha_evento === null || $solicitud->carga_id === null) {
-            throw new HttpException(422, 'Complete fecha de evento y carga.');
-        }
+        $reglaDatos = $this->reglaDatos->datosVigentes($solicitud);
+        $this->obligarCamposMinimos($solicitud);
 
-        $eval = $this->elegibilidad->evaluarNacimiento(
-            $solicitud->socio,
-            $solicitud->fecha_evento->toDateString(),
-            (int) $solicitud->carga_id,
-        );
+        $eval = $this->evaluarElegibilidadEnvio($solicitud, $reglaDatos);
         if (! $eval['ok']) {
             throw new HttpException(422, implode(' ', $eval['errores']));
         }
 
         $docIds = array_map('intval', $payload['documento_ids'] ?? []);
-        $adjuntos = $solicitud->documentos;
-        if ($adjuntos->isEmpty()) {
-            throw new HttpException(422, 'Falta certificado de nacimiento.');
-        }
-        foreach ($adjuntos as $doc) {
-            if ($docIds !== [] && ! in_array((int) $doc->id, $docIds, true)) {
-                continue;
-            }
-            if ($doc->proposito !== 'certificado_nacimiento') {
-                throw new HttpException(422, 'Documento no válido para nacimiento.');
-            }
-        }
-        if ($docIds !== []) {
-            $validos = $adjuntos->whereIn('id', $docIds)->count();
-            if ($validos !== count($docIds)) {
-                throw new HttpException(422, 'Documento fuera del borrador.');
-            }
-        }
+        $this->validarDocumentosRequeridos($solicitud, $reglaDatos, $docIds);
 
         $claveCanon = $this->claveCanonica($solicitud);
         if (DB::table('beneficios_otorgamiento_reservas')->where('clave_canonica', $claveCanon)->exists()) {
@@ -385,14 +380,144 @@ final class M05BeneficiosSolicitudService
 
     private function claveCanonica(BeneficioSolicitud $solicitud): string
     {
-        $payload = implode('|', [
+        $reglaDatos = $this->reglaDatos->datosVigentes($solicitud);
+        $unidad = (string) (($reglaDatos['otorgamiento_unidad'] ?? 'EVENTO'));
+
+        $partes = [
             $solicitud->beneficio_codigo,
             (string) $solicitud->socio_id,
-            $solicitud->fecha_evento?->toDateString() ?? '',
             (string) ($solicitud->carga_id ?? ''),
-        ]);
+        ];
 
-        return hash('sha256', $payload);
+        if ($unidad === 'PERIODO_ESCOLAR') {
+            $partes[] = (string) ($solicitud->periodo_escolar ?? '');
+        } else {
+            $partes[] = $solicitud->fecha_evento?->toDateString() ?? '';
+        }
+
+        return hash('sha256', implode('|', $partes));
+    }
+
+    /**
+     * @param  array<string, mixed>  $reglaDatos
+     * @return array{ok: bool, hechos: array<string, mixed>, errores: list<string>}|null
+     */
+    private function evaluarElegibilidadBorrador(
+        BeneficioSolicitud $solicitud,
+        array $reglaDatos,
+        ?string $fechaEvento,
+        ?int $cargaId,
+        ?string $periodoEscolar,
+        ?string $categoriaEstudio,
+    ): ?array {
+        return match ($solicitud->beneficio_codigo) {
+            'NACIMIENTO' => $fechaEvento !== null
+                ? $this->elegibilidad->evaluarNacimiento($solicitud->socio, $fechaEvento, $cargaId)
+                : null,
+            'ESCOLARIDAD' => ($periodoEscolar !== null && $categoriaEstudio !== null)
+                ? $this->elegibilidad->evaluarEscolaridad(
+                    $solicitud->socio,
+                    $periodoEscolar,
+                    $categoriaEstudio,
+                    $cargaId,
+                    $reglaDatos,
+                )
+                : null,
+            'FALLECIMIENTO_FAMILIAR' => $fechaEvento !== null
+                ? $this->elegibilidad->evaluarFallecimientoFamiliar($solicitud->socio, $fechaEvento, $cargaId, $reglaDatos)
+                : null,
+            default => null,
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $reglaDatos
+     * @return array{ok: bool, hechos: array<string, mixed>, errores: list<string>}
+     */
+    private function evaluarElegibilidadEnvio(BeneficioSolicitud $solicitud, array $reglaDatos): array
+    {
+        return match ($solicitud->beneficio_codigo) {
+            'NACIMIENTO' => $this->elegibilidad->evaluarNacimiento(
+                $solicitud->socio,
+                $solicitud->fecha_evento->toDateString(),
+                (int) $solicitud->carga_id,
+            ),
+            'ESCOLARIDAD' => $this->elegibilidad->evaluarEscolaridad(
+                $solicitud->socio,
+                (string) $solicitud->periodo_escolar,
+                (string) $solicitud->categoria_estudio,
+                (int) $solicitud->carga_id,
+                $reglaDatos,
+            ),
+            'FALLECIMIENTO_FAMILIAR' => $this->elegibilidad->evaluarFallecimientoFamiliar(
+                $solicitud->socio,
+                $solicitud->fecha_evento->toDateString(),
+                (int) $solicitud->carga_id,
+                $reglaDatos,
+            ),
+            default => throw new HttpException(422, 'Beneficio no habilitado en piloto.'),
+        };
+    }
+
+    private function obligarCamposMinimos(BeneficioSolicitud $solicitud): void
+    {
+        if ($solicitud->carga_id === null) {
+            throw new HttpException(422, 'Complete la carga familiar.');
+        }
+
+        if ($solicitud->beneficio_codigo === 'ESCOLARIDAD') {
+            if ($solicitud->periodo_escolar === null || $solicitud->categoria_estudio === null) {
+                throw new HttpException(422, 'Complete período escolar y categoría de estudio.');
+            }
+
+            return;
+        }
+
+        if ($solicitud->fecha_evento === null) {
+            throw new HttpException(422, 'Complete fecha del evento.');
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $reglaDatos
+     * @param  list<int>  $docIds
+     */
+    private function validarDocumentosRequeridos(BeneficioSolicitud $solicitud, array $reglaDatos, array $docIds): void
+    {
+        $requeridos = $reglaDatos['requisitos_documento'] ?? match ($solicitud->beneficio_codigo) {
+            'NACIMIENTO' => ['certificado_nacimiento'],
+            'ESCOLARIDAD' => ['certificado_alumno_regular'],
+            'FALLECIMIENTO_FAMILIAR' => ['certificado_defuncion'],
+            default => [],
+        };
+
+        $adjuntos = $solicitud->documentos;
+        if ($adjuntos->isEmpty()) {
+            throw new HttpException(422, 'Faltan documentos requeridos.');
+        }
+
+        foreach ($requeridos as $proposito) {
+            $tiene = $adjuntos->contains(fn ($d) => $d->proposito === $proposito);
+            if (! $tiene) {
+                throw new HttpException(422, "Falta documento: {$proposito}.");
+            }
+        }
+
+        foreach ($adjuntos as $doc) {
+            if ($docIds !== [] && ! in_array((int) $doc->id, $docIds, true)) {
+                continue;
+            }
+            if (! in_array($doc->proposito, $requeridos, true)) {
+                throw new HttpException(422, 'Documento no válido para este beneficio.');
+            }
+        }
+
+        if ($docIds !== []) {
+            $validos = $adjuntos->whereIn('id', $docIds)->count();
+            if ($validos !== count($docIds)) {
+                throw new HttpException(422, 'Documento fuera del borrador.');
+            }
+        }
     }
 
     private function obligarPropia(User $user, int $id): BeneficioSolicitud
@@ -430,6 +555,8 @@ final class M05BeneficiosSolicitudService
             'revision_expediente' => $solicitud->revision_expediente,
             'fecha_evento' => $solicitud->fecha_evento?->format('Y-m-d'),
             'carga_id' => $solicitud->carga_id,
+            'periodo_escolar' => $solicitud->periodo_escolar,
+            'categoria_estudio' => $solicitud->categoria_estudio,
             'regla_version_id' => $solicitud->regla_version_id,
             'base_version_id' => $solicitud->base_version_id,
             'importe_calculado_clp' => $solicitud->importe_calculado_clp,
