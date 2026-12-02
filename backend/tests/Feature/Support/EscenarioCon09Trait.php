@@ -31,6 +31,11 @@ trait EscenarioCon09Trait
         return User::query()->where('email', 'directorio@peralillo.demo')->firstOrFail();
     }
 
+    protected function usuarioSemillaAportes(): User
+    {
+        return $this->directorioCon09();
+    }
+
     private function crearTrioSociosDemo(): void
     {
         $this->registrarSocioDemo('12.345.678-5', 'elena.vargas@ejemplo.cl', 'Elena Vargas');
@@ -82,7 +87,7 @@ trait EscenarioCon09Trait
      */
     protected function periodoCon06Regularizada(): array
     {
-        Sanctum::actingAs($this->directorioCon09());
+        Sanctum::actingAs($this->usuarioSemillaAportes());
         $periodo = '2026-09';
 
         $archivo = $this->archivoTemporalCon09([

@@ -14,7 +14,7 @@ use Tests\TestCase;
 /**
  * SQLite persistente: período 2026-09 regularizado + sustitución IMP-09 para E2E descarga histórica.
  */
-final class E2eHistorialDescargaApplicationSeeder extends TestCase
+class E2eHistorialDescargaApplicationSeeder extends TestCase
 {
     use EscenarioCon09Trait;
 
@@ -62,7 +62,7 @@ final class E2eHistorialDescargaApplicationSeeder extends TestCase
         $id1 = (int) $ctx['importacion_id'];
         $sha1 = (string) ImportacionDescuento::query()->findOrFail($id1)->sha256_archivo;
 
-        Sanctum::actingAs($this->directorioCon09());
+        Sanctum::actingAs($this->usuarioSemillaAportes());
         $v = (int) $this->getJson('/api/directorio/aportes/periodos/2026-09')->json('data.periodo_version_vigente');
 
         $ruta = sys_get_temp_dir().'/'.uniqid('nomina_', true).'.xlsx';

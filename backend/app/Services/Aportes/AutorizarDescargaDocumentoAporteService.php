@@ -36,6 +36,14 @@ final class AutorizarDescargaDocumentoAporteService
                 return false;
             }
 
+            if (AportesAccesoM11::pilotoActivo()) {
+                $periodo = PeriodoAporte::query()->find($importacion->periodo_aporte_id);
+
+                return $periodo !== null
+                    && (new PeriodoAportePolicy)->historialConciliacion($user, $periodo)
+                    && (new PeriodoAportePolicy)->view($user, $periodo);
+            }
+
             return (new ImportacionDescuentoPolicy)->view($user, $importacion);
         }
 
