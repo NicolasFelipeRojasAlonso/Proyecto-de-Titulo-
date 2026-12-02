@@ -68,6 +68,24 @@ class M15AntiguedadBandejaTest extends TestCase
     }
 
     #[Test]
+    public function cp02_umbrales_19_20_30_y_31(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-07-01 12:00:00', 'America/Santiago'));
+        $socio = Socio::query()->firstOrFail();
+        $s19 = $this->crearSaludPendiente($socio, Carbon::parse('2026-06-12 12:00:00', 'America/Santiago'));
+        $s20 = $this->crearSaludPendiente($socio, Carbon::parse('2026-06-11 12:00:00', 'America/Santiago'));
+        $s30 = $this->crearSaludPendiente($socio, Carbon::parse('2026-06-02 12:00:00', 'America/Santiago'));
+        $s31 = $this->crearSaludPendiente($socio, Carbon::parse('2026-05-31 12:00:00', 'America/Santiago'));
+        Sanctum::actingAs($this->admin);
+        $map = collect($this->getJson('/api/directorio/alertas/antiguedad')->json('data'))->keyBy('folio');
+        $this->assertSame('SEGUIMIENTO', $map[$s19->folio]['nivel']);
+        $this->assertSame('ATENCION', $map[$s20->folio]['nivel']);
+        $this->assertSame('ATENCION', $map[$s30->folio]['nivel']);
+        $this->assertSame('REZAGO', $map[$s31->folio]['nivel']);
+        Carbon::setTestNow();
+    }
+
+    #[Test]
     public function cp03_medianoche_santiago_un_dia_civil(): void
     {
         Carbon::setTestNow(Carbon::parse('2026-06-11 00:30:00', 'America/Santiago'));

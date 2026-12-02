@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\DirectorioAportesImportacionController;
 use App\Http\Controllers\Api\DirectorioAportesPeriodoController;
 use App\Http\Controllers\Api\DirectorioAportesReversoController;
 use App\Http\Controllers\Api\DirectorioAlertasAntiguedadController;
+use App\Http\Controllers\Api\DirectorioNotificacionesController;
 use App\Http\Controllers\Api\DirectorioAporteMunicipalController;
 use App\Http\Controllers\Api\DirectorioIncorporacionController;
 use App\Http\Controllers\Api\DirectorioSocioController;
@@ -38,6 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::middleware(EnsureRolDirectorio::class)->prefix('directorio')->group(function () {
         Route::get('/alertas/antiguedad', [DirectorioAlertasAntiguedadController::class, 'index']);
+        Route::get('/notificaciones', [DirectorioNotificacionesController::class, 'index']);
         Route::get('/solicitudes', [DirectorioSolicitudController::class, 'index']);
         Route::get('/solicitudes/{folio}', [DirectorioSolicitudController::class, 'show']);
         Route::post('/solicitudes/{folio}/observar', [DirectorioSolicitudController::class, 'observar']);

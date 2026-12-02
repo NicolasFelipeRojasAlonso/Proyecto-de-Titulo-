@@ -34,16 +34,26 @@ final class M15UmbralesAntiguedadService
 
     public function politicaPublicada(): bool
     {
+        return $this->versionPublicadaRf20() !== null
+            || (bool) config('bienestar.m15.umbrales_sinteticos_habilitados', true);
+    }
+
+    /** Versión M14 publicada RF-20, o null si solo aplica política sintética sin registro. */
+    public function versionPublicadaRf20(): ?int
+    {
         $codigo = (string) config('bienestar.m15.politica_rf20_codigo', 'ALERTAS_ANTIGUEDAD_RF20_SYNTH');
         $regla = DB::table('reglas_configuracion')->where('codigo', $codigo)->first();
         if ($regla === null) {
-            return (bool) config('bienestar.m15.umbrales_sinteticos_habilitados', true);
+            return null;
         }
 
-        return DB::table('configuracion_versiones')
+        $versionId = DB::table('configuracion_versiones')
             ->where('regla_id', $regla->id)
             ->where('estado', 'PUBLICADA')
-            ->exists();
+            ->orderByDesc('numero')
+            ->value('id');
+
+        return $versionId !== null ? (int) $versionId : null;
     }
 
   /**

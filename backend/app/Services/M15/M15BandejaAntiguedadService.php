@@ -3,20 +3,14 @@
 namespace App\Services\M15;
 
 use App\Enums\AlcanceM11;
-use App\Enums\EstadoIncorporacion;
-use App\Enums\EstadoSolicitud;
-use App\Models\BeneficioSolicitud;
-use App\Models\Solicitud;
-use App\Models\SolicitudIncorporacion;
 use App\Models\User;
 use App\Services\M11\AutorizacionCapacidadM11;
+
 final class M15BandejaAntiguedadService
 {
     public function __construct(
         private readonly M15AccesoAlertasM11 $acceso,
-        private readonly M15CicloRevisionResolver $ciclos,
-        private readonly M15DiasCivilesChileService $dias,
-        private readonly M15UmbralesAntiguedadService $umbrales,
+        private readonly M15AntiguedadExpedienteCatalogo $catalogo,
         private readonly AutorizacionCapacidadM11 $autorizacion,
     ) {}
 
@@ -33,35 +27,28 @@ final class M15BandejaAntiguedadService
     ): array {
         $this->acceso->puedeConsultarBandeja($actor);
         $perPage = min(max($perPage, 1), 100);
-        $politicaActiva = $this->umbrales->politicaPublicada();
+        $politicaActiva = $this->catalogo->politicaActiva();
 
         $filas = [];
-        foreach ($this->candidatosSalud() as $s) {
-            if (! $this->puedeVerSalud($actor)) {
+        foreach ($this->catalogo->listarPendientes() as $exp) {
+            if (! $this->puedeVerTipo($actor, $exp['tipo'])) {
                 continue;
             }
-            $fila = $this->proyectarSalud($s, $politicaActiva);
-            if ($fila !== null) {
-                $filas[] = $fila;
-            }
-        }
-        foreach ($this->candidatosBeneficio() as $s) {
-            if (! $this->puedeVerBeneficio($actor)) {
-                continue;
-            }
-            $fila = $this->proyectarBeneficio($s, $politicaActiva);
-            if ($fila !== null) {
-                $filas[] = $fila;
-            }
-        }
-        foreach ($this->candidatosIncorporacion() as $s) {
-            if (! $this->puedeVerIncorporacion($actor)) {
-                continue;
-            }
-            $fila = $this->proyectarIncorporacion($s, $politicaActiva);
-            if ($fila !== null) {
-                $filas[] = $fila;
-            }
+            $filas[] = [
+                'tipo' => $exp['tipo'],
+                'folio' => $exp['folio'],
+                'estado' => $exp['estado'],
+                'dias_pendientes' => $exp['dias_pendientes'],
+                'antiguedad_disponible' => $exp['antiguedad_disponible'],
+                'nivel' => $exp['nivel'],
+                'nivel_texto' => $exp['nivel_texto'],
+                'inicio_ciclo_at' => $exp['inicio_ciclo_at']?->toIso8601String(),
+                'destino' => [
+                    'ruta' => $exp['destino_ruta'],
+                    'ref' => $exp['destino_ref'],
+                    'path' => $exp['destino_path'],
+                ],
+            ];
         }
 
         $filas = $this->aplicarFiltros($filas, $tipo, $estado, $nivel);
@@ -95,127 +82,17 @@ final class M15BandejaAntiguedadService
         ];
     }
 
-    private function puedeVerSalud(User $user): bool
+    private function puedeVerTipo(User $user, string $tipo): bool
     {
-        return $this->autorizacion->autorizar($user, 'reembolsos.solicitud.revisar', AlcanceM11::Comite)
-            || $this->autorizacion->autorizar($user, 'reembolsos.solicitud.revisar', AlcanceM11::Global);
-    }
-
-    private function puedeVerBeneficio(User $user): bool
-    {
-        return $this->autorizacion->autorizar($user, 'beneficios.solicitud.revisar', AlcanceM11::Comite)
-            || $this->autorizacion->autorizar($user, 'beneficios.solicitud.revisar', AlcanceM11::Global);
-    }
-
-    private function puedeVerIncorporacion(User $user): bool
-    {
-        return $this->autorizacion->autorizar($user, 'incorporaciones.solicitud.revisar', AlcanceM11::Comite)
-            || $this->autorizacion->autorizar($user, 'incorporaciones.solicitud.revisar', AlcanceM11::Global);
-    }
-
-    /** @return \Illuminate\Support\Collection<int, Solicitud> */
-    private function candidatosSalud()
-    {
-        return Solicitud::query()
-            ->whereIn('estado', [EstadoSolicitud::Pendiente, EstadoSolicitud::EnRevision])
-            ->orderBy('id')
-            ->get();
-    }
-
-    /** @return \Illuminate\Support\Collection<int, BeneficioSolicitud> */
-    private function candidatosBeneficio()
-    {
-        return BeneficioSolicitud::query()
-            ->whereIn('estado', ['PENDIENTE', 'EN_REVISION'])
-            ->orderBy('id')
-            ->get();
-    }
-
-    /** @return \Illuminate\Support\Collection<int, SolicitudIncorporacion> */
-    private function candidatosIncorporacion()
-    {
-        return SolicitudIncorporacion::query()
-            ->where('estado', EstadoIncorporacion::Pendiente)
-            ->orderBy('id')
-            ->get();
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    private function proyectarSalud(Solicitud $s, bool $politicaActiva): ?array
-    {
-        $inicio = $this->ciclos->inicioCicloSalud($s);
-        $dias = $this->dias->diasTranscurridos($inicio);
-        $nivelInfo = $dias !== null ? $this->umbrales->nivelPorDias($dias, $politicaActiva) : ['nivel' => null, 'etiqueta' => null, 'nivel_texto' => null];
-
-        return [
-            'tipo' => 'SALUD',
-            'folio' => $s->folio,
-            'estado' => $s->estado->value,
-            'dias_pendientes' => $dias,
-            'antiguedad_disponible' => $dias !== null,
-            'nivel' => $nivelInfo['nivel'],
-            'nivel_texto' => $dias === null ? 'Antigüedad no disponible' : ($nivelInfo['nivel_texto'] ?? 'Sin nivel'),
-            'inicio_ciclo_at' => $inicio?->toIso8601String(),
-            'destino' => [
-                'ruta' => 'directorio.reembolsos.detalle',
-                'ref' => (string) $s->id,
-                'path' => '/directorio/solicitudes/'.$s->id,
-            ],
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    private function proyectarBeneficio(BeneficioSolicitud $s, bool $politicaActiva): ?array
-    {
-        $inicio = $this->ciclos->inicioCicloBeneficio($s);
-        $dias = $this->dias->diasTranscurridos($inicio);
-        $nivelInfo = $dias !== null ? $this->umbrales->nivelPorDias($dias, $politicaActiva) : ['nivel' => null, 'etiqueta' => null, 'nivel_texto' => null];
-
-        return [
-            'tipo' => 'BENEFICIO',
-            'folio' => $s->folio ?? 'BEN-'.$s->id,
-            'estado' => strtolower($s->estado),
-            'dias_pendientes' => $dias,
-            'antiguedad_disponible' => $dias !== null,
-            'nivel' => $nivelInfo['nivel'],
-            'nivel_texto' => $dias === null ? 'Antigüedad no disponible' : ($nivelInfo['nivel_texto'] ?? 'Sin nivel'),
-            'inicio_ciclo_at' => $inicio?->toIso8601String(),
-            'destino' => [
-                'ruta' => 'directorio.beneficios.detalle',
-                'ref' => (string) $s->id,
-                'path' => '/directorio/beneficios/'.$s->id,
-            ],
-        ];
-    }
-
-    /**
-     * @return array<string, mixed>|null
-     */
-    private function proyectarIncorporacion(SolicitudIncorporacion $s, bool $politicaActiva): ?array
-    {
-        $inicio = $this->ciclos->inicioCicloIncorporacion($s);
-        $dias = $this->dias->diasTranscurridos($inicio);
-        $nivelInfo = $dias !== null ? $this->umbrales->nivelPorDias($dias, $politicaActiva) : ['nivel' => null, 'etiqueta' => null, 'nivel_texto' => null];
-
-        return [
-            'tipo' => 'INCORPORACION',
-            'folio' => $s->folio,
-            'estado' => $s->estado->value,
-            'dias_pendientes' => $dias,
-            'antiguedad_disponible' => $dias !== null,
-            'nivel' => $nivelInfo['nivel'],
-            'nivel_texto' => $dias === null ? 'Antigüedad no disponible' : ($nivelInfo['nivel_texto'] ?? 'Sin nivel'),
-            'inicio_ciclo_at' => $inicio?->toIso8601String(),
-            'destino' => [
-                'ruta' => 'directorio.incorporaciones.detalle',
-                'ref' => (string) $s->id,
-                'path' => '/directorio/incorporaciones/'.$s->id,
-            ],
-        ];
+        return match (strtoupper($tipo)) {
+            'SALUD' => $this->autorizacion->autorizar($user, 'reembolsos.solicitud.revisar', AlcanceM11::Comite)
+                || $this->autorizacion->autorizar($user, 'reembolsos.solicitud.revisar', AlcanceM11::Global),
+            'BENEFICIO' => $this->autorizacion->autorizar($user, 'beneficios.solicitud.revisar', AlcanceM11::Comite)
+                || $this->autorizacion->autorizar($user, 'beneficios.solicitud.revisar', AlcanceM11::Global),
+            'INCORPORACION' => $this->autorizacion->autorizar($user, 'incorporaciones.solicitud.revisar', AlcanceM11::Comite)
+                || $this->autorizacion->autorizar($user, 'incorporaciones.solicitud.revisar', AlcanceM11::Global),
+            default => false,
+        };
     }
 
     /**

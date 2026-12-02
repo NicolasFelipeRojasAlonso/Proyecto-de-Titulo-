@@ -20,6 +20,11 @@ final class M15PlantillasCatalogo
                 'plantilla_version' => 1,
                 'destino_ruta' => 'socio.cartola.movimiento',
             ],
+            'ESCALACION_ANTIGUEDAD' => [
+                'titulo' => 'Escalación por antigüedad de expediente',
+                'plantilla_version' => 1,
+                'destino_ruta' => 'directorio.expediente.detalle',
+            ],
             default => throw new \InvalidArgumentException('Evento M15 no habilitado: '.$codigoEvento),
         };
     }

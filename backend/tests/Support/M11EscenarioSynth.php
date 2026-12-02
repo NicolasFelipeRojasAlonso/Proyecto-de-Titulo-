@@ -211,6 +211,7 @@ final class M11EscenarioSynth
             'bonos.liquidacion.confirmar',
             'bonos.liquidacion.despachar',
             'notificaciones.alerta.consultar',
+            'notificaciones.aviso.consultar',
             'incorporaciones.solicitud.revisar',
         ] as $codigo) {
             self::concederRolPermiso($politicaId, 'ADMIN_COMITE', $codigo, 'COMITE');

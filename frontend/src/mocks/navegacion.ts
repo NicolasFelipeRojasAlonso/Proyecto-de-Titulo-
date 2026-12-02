@@ -37,6 +37,12 @@ export const menuDirectorioGrupos: NavGroup[] = [
         icon: 'notificaciones',
         permisosM11: ['notificaciones.alerta.consultar'],
       },
+      {
+        label: 'Avisos portal',
+        to: '/directorio/notificaciones',
+        icon: 'notificaciones',
+        permisosM11: ['notificaciones.aviso.consultar'],
+      },
       { label: 'Solicitudes', to: '/directorio/solicitudes', icon: 'solicitudes' },
       { label: 'Socios', to: '/directorio/socios', icon: 'socios' },
       { label: 'Incorporaciones', to: '/directorio/incorporaciones', icon: 'incorporaciones' },

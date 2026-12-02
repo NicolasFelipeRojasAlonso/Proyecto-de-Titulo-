@@ -23,6 +23,7 @@ import AportesView from '../views/directorio/AportesView.vue'
 import AporteMunicipalView from '../views/directorio/AporteMunicipalView.vue'
 import FinanzasView from '../views/directorio/FinanzasView.vue'
 import AlertasAntiguedadView from '../views/directorio/AlertasAntiguedadView.vue'
+import NotificacionesDirectorioView from '../views/directorio/NotificacionesDirectorioView.vue'
 import BonosMasivosView from '../views/directorio/BonosMasivosView.vue'
 import IncorporacionView from '../views/socio/IncorporacionView.vue'
 import IncorporacionesView from '../views/directorio/IncorporacionesView.vue'
@@ -62,6 +63,12 @@ const directorio: RouteRecordRaw[] = [
     name: 'dir-alertas-antiguedad',
     component: AlertasAntiguedadView,
     meta: { titulo: 'Bandeja de antigüedad', rol: 'directorio' },
+  },
+  {
+    path: 'directorio/notificaciones',
+    name: 'dir-notificaciones',
+    component: NotificacionesDirectorioView,
+    meta: { titulo: 'Avisos del portal', rol: 'directorio' },
   },
   { path: 'directorio/solicitudes', name: 'dir-solicitudes', component: SolicitudesView, meta: { titulo: 'Solicitudes', rol: 'directorio' } },
   { path: 'directorio/solicitudes/:id', name: 'dir-revision', component: RevisionView, meta: { titulo: 'Revisión de solicitud', rol: 'directorio' } },
