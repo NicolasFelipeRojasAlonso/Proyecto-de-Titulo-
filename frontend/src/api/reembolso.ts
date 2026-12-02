@@ -6,8 +6,21 @@ export interface CupoSalud {
   anual: number
   utilizado: number
   disponible: number
+  reservado?: number
   carencia_cumplida: boolean
   fecha_ingreso: string
+}
+
+export interface PrevisualizacionReembolso {
+  anio_cupo: number
+  gasto_admisible_clp: number
+  tope_clp: number
+  consumo_neto_clp: number
+  reservado_clp: number
+  disponible_clp: number
+  monto_reservable_clp: number
+  requiere_confirmacion_recorte: boolean
+  recorte_rn07_clp: number
 }
 
 export interface CartolaResponse {
@@ -144,6 +157,17 @@ export async function fetchCupoSalud(): Promise<CupoSalud> {
   return apiFetch<CupoSalud>('/socio/cupo-salud')
 }
 
+export async function previsualizarReembolso(
+  fechaPrestacion: string,
+  montoSolicitado: number,
+): Promise<PrevisualizacionReembolso> {
+  const res = await apiFetch<{ data: PrevisualizacionReembolso }>('/socio/solicitudes/reembolso/previsualizar', {
+    method: 'POST',
+    body: JSON.stringify({ fecha_prestacion: fechaPrestacion, monto_solicitado: montoSolicitado }),
+  })
+  return res.data
+}
+
 export async function fetchMisSolicitudes(): Promise<Solicitud[]> {
   const res = await apiFetch<ResourceCollection<ApiSolicitud> | ApiSolicitud[]>('/socio/solicitudes')
   return unwrapList(res).map(mapSolicitud)
@@ -157,12 +181,19 @@ export async function crearSolicitudReembolso(
     prevision: string
   },
   archivos: Record<string, File>,
+  opciones?: { confirmarRecorte?: boolean; disponibleEsperadoClp?: number },
 ): Promise<Solicitud> {
   const body = new FormData()
   body.append('tipo_prestacion', datos.tipo_prestacion)
   body.append('fecha_prestacion', datos.fecha_prestacion)
   body.append('monto_solicitado', String(datos.monto_solicitado))
   body.append('prevision', datos.prevision)
+  if (opciones?.confirmarRecorte) {
+    body.append('confirmar_recorte', '1')
+  }
+  if (opciones?.disponibleEsperadoClp !== undefined) {
+    body.append('disponible_esperado_clp', String(opciones.disponibleEsperadoClp))
+  }
   Object.entries(archivos).forEach(([requisito, file]) => {
     body.append(`documento_${md5Hex(requisito)}`, file)
   })

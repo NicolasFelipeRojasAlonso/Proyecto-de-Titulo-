@@ -63,8 +63,16 @@ class DirectorioSolicitudController extends Controller
         $solicitud = Solicitud::query()->where('folio', $folio)->with('socio')->firstOrFail();
         $this->authorize('updateDirectorio', $solicitud);
 
+        $data = $request->validate([
+            'monto_aprobado' => ['sometimes', 'integer', 'min:1'],
+        ]);
+
         try {
-            $actualizada = $workflow->aprobar($solicitud, $request->user());
+            $actualizada = $workflow->aprobar(
+                $solicitud,
+                $request->user(),
+                isset($data['monto_aprobado']) ? (int) $data['monto_aprobado'] : null,
+            );
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

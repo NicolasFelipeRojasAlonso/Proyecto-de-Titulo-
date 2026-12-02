@@ -75,22 +75,22 @@ class M12M04M09BitacoraIntegracionTest extends TestCase
     #[Test]
     public function fallo_m12_en_pago_revierte_transaccion(): void
     {
-        M12BitacoraEscritor::forzarFalloEnPruebas(true);
+        $socioUser = User::query()->where('email', 'elena.vargas@ejemplo.cl')->firstOrFail();
+        $directorio = User::query()->where('email', 'directorio@peralillo.demo')->firstOrFail();
 
-        try {
-            $socioUser = User::query()->where('email', 'elena.vargas@ejemplo.cl')->firstOrFail();
-            $directorio = User::query()->where('email', 'directorio@peralillo.demo')->firstOrFail();
-
-            Sanctum::actingAs($socioUser);
-            $folio = $this->postJson('/api/socio/solicitudes/reembolso', [
+        Sanctum::actingAs($socioUser);
+        $folio = $this->postJson('/api/socio/solicitudes/reembolso', [
                 'tipo_prestacion' => 'medicamentos',
                 'fecha_prestacion' => now()->subDays(3)->toDateString(),
                 'monto_solicitado' => 10000,
                 'prevision' => 'fonasa',
                 'documento_'.md5('Receta médica') => UploadedFile::fake()->create('receta.pdf', 50, 'application/pdf'),
                 'documento_'.md5('Boleta') => UploadedFile::fake()->create('boleta.pdf', 50, 'application/pdf'),
-            ])->assertCreated()->json('data.id');
+        ])->assertCreated()->json('data.id');
 
+        M12BitacoraEscritor::forzarFalloEnPruebas(true);
+
+        try {
             Sanctum::actingAs($directorio);
             $this->postJson("/api/directorio/solicitudes/{$folio}/aprobar")->assertOk();
             $this->postJson("/api/directorio/solicitudes/{$folio}/pago", [
@@ -100,7 +100,8 @@ class M12M04M09BitacoraIntegracionTest extends TestCase
                 'monto' => 10000,
             ])->assertStatus(500);
 
-            $this->assertSame(0, M12BitacoraEvento::query()->count());
+            $this->assertSame(0, M12BitacoraEvento::query()->where('accion', 'PAGO_ACREDITADO')->count());
+            $this->assertSame(0, M12BitacoraEvento::query()->where('accion', 'CUPO_CONSUMIDO')->count());
             $this->assertDatabaseMissing('pagos', ['referencia' => 'CH-1']);
         } finally {
             M12BitacoraEscritor::forzarFalloEnPruebas(false);

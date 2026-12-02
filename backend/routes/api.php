@@ -205,6 +205,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/solicitudes/{id}/enviar', [SocioBeneficiosController::class, 'enviar'])->whereNumber('id');
         });
         Route::get('/cupo-salud', [SocioReembolsoController::class, 'cupo']);
+        Route::post('/solicitudes/reembolso/previsualizar', [SocioReembolsoController::class, 'previsualizar']);
         Route::get('/solicitudes', [SocioReembolsoController::class, 'index']);
         Route::post('/solicitudes/reembolso', [SocioReembolsoController::class, 'store']);
         Route::get('/cartola', [SocioCartolaController::class, 'index']);

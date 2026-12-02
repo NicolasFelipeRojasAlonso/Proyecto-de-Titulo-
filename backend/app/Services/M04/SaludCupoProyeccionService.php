@@ -11,6 +11,7 @@ final class SaludCupoProyeccionService
 {
     public function __construct(
         private readonly CupoSaludService $cupo,
+        private readonly M04SaludCupoReservaService $reservas,
     ) {}
 
     /**
@@ -27,7 +28,7 @@ final class SaludCupoProyeccionService
     public function resumenCupo(Socio $socio, int $anioCupo): array
     {
         $consumo = $this->cupo->utilizadoEnAnio($socio, $anioCupo);
-        $reservado = 0;
+        $reservado = $this->reservas->reservadoActivoEnAnio($socio, $anioCupo);
 
         return [
             'anio_cupo' => $anioCupo,
@@ -35,7 +36,7 @@ final class SaludCupoProyeccionService
             'reservado_clp' => $reservado,
             'consumo_neto_clp' => $consumo,
             'disponible_clp' => max(0, ReglasReembolso::TOPE_ANUAL_CLP - $reservado - $consumo),
-            'version_cupo' => 'M04-v1',
+            'version_cupo' => 'M04-v2-reservas',
             'fuente' => 'M04',
         ];
     }

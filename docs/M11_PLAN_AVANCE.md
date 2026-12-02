@@ -45,13 +45,14 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M15 avisos portal flujo 1 (M05/M09) | `8c612ab` | 304 passed | OK | `M15NotificacionFlujoTest` CP08/10–12/14/15; API socio + UI contador; E2E `E2E_M15_NOTIFICACIONES_OK` |
 | M15 bandeja antigüedad A01 (M04/M05/M02) | `ed80b24` | 311 passed | OK | `M15AntiguedadBandejaTest` CP01–CP06; E2E `E2E_M15_ANTIGUEDAD_OK` |
 | M15 escalaciones persistentes + portal dir. | `81cf1d3` | 316 passed | OK | `M15EscalacionAntiguedadTest` CP02/CP16; `m15:evaluar-escalaciones-antiguedad`; E2E `E2E_M15_ESCALACION_OK` |
-| M15 correo de prueba (transporte simulado) | `df6d2dd` | 320 passed | OK | `M15CorreoEntregaTest`; `m15:procesar-entregas-correo`; **productivo pendiente** |
+| M15 correo de prueba (transporte simulado) | `f1a5064` | 320 passed | OK | `M15CorreoEntregaTest`; `m15:procesar-entregas-correo`; **productivo pendiente** |
+| M04 reserva cupo salud + RN-07 | `fc02dd9` | 325 passed | OK (`index-CIh3YZzs.js`) | `M04SaludCupoReservaTest` CP RN-07; `VERIFY_M04_RESERVA_HTTP_OK` + `E2E_M04_RESERVA_CUPO_OK` (`prepare_e2e_m04_reserva_cupo.php`); **reenvío productivo PV-10 pendiente** |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    320 passed (2374 assertions)
-Duration: ~22s
+Tests:    325 passed (2414 assertions)
+Duration: ~20s
 ```
 
 ### Playwright (entregas 2026-12-02)
@@ -74,6 +75,7 @@ Duration: ~22s
 | Notificaciones M15 (`prepare_e2e_m15_notificaciones.php`, `e2e-m15-notificaciones.mjs`) | `E2E_M15_NOTIFICACIONES_OK avisos=2 contador_antes=2` (beneficio resuelto + pago acreditado; lectura y aislamiento titular) |
 | Bandeja antigüedad M15 (`prepare_e2e_m15_antiguedad.php`, `e2e-m15-antiguedad.mjs`) | `VERIFY_M15_ANTIGUEDAD_HTTP_OK` + `E2E_M15_ANTIGUEDAD_OK folio=SAL-E2E-ANTIG nivel=SEGUIMIENTO` |
 | Escalación M15 (`prepare_e2e_m15_escalacion.php`, `e2e-m15-escalacion.mjs`) | `E2E_M15_ESCALACION_OK folio=SAL-E2E-ANTIG` (avisos `ESCALACION_ANTIGUEDAD` en `/directorio/notificaciones`) |
+| Reserva cupo M04 RN-07 (`prepare_e2e_m04_reserva_cupo.php`, `verify_e2e_http_m04_reserva.php`, `e2e-m04-reserva-cupo.mjs`) | `VERIFY_M04_RESERVA_HTTP_OK disponible=7000` + `E2E_M04_RESERVA_CUPO_OK consumo=143000 reservado=0` |
 
 ### M15 · avisos portal (flujo 1 · pp. 4, 9, 17, 22)
 
@@ -112,6 +114,12 @@ Duration: ~22s
 ```bash
 cd backend && php artisan test
 cd frontend && npm run build
+# M04 reserva cupo RN-07
+cd backend && php scripts/prepare_e2e_m04_reserva_cupo.php
+php backend/scripts/serve_e2e_sqlite.php backend/database/m04_reserva_cupo_e2e.sqlite 8001
+php backend/scripts/verify_e2e_http_m04_reserva.php http://127.0.0.1:8001
+cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --port=5173
+E2E_API_BASE=http://127.0.0.1:8001 node scripts/e2e-m04-reserva-cupo.mjs
 # M10 cartola salud
 cd backend && php scripts/prepare_e2e_m10_cartola_salud.php
 DB_DATABASE=.../m10_cartola_salud_e2e.sqlite php artisan serve --port=8001

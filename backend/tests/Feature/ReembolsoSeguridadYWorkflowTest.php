@@ -116,7 +116,7 @@ class ReembolsoSeguridadYWorkflowTest extends TestCase
         Sanctum::actingAs($socio);
         $this->postJson('/api/socio/solicitudes/reembolso', $this->payloadMedicamentos(20_000))
             ->assertStatus(422)
-            ->assertJsonFragment(['message' => 'El monto máximo reembolsable con su saldo actual es 10000 CLP.']);
+            ->assertJsonFragment(['message' => 'El gasto supera el cupo disponible. Confirme el recorte RN-07 para continuar.']);
     }
 
     #[Test]
