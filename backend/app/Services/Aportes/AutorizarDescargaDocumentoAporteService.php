@@ -8,17 +8,24 @@ use App\Models\PeriodoAporte;
 use App\Models\User;
 use App\Policies\ImportacionDescuentoPolicy;
 use App\Policies\PeriodoAportePolicy;
+use App\Services\Aportes\AportesAccesoM11;
 use App\Support\AportesOperativo;
 
 final class AutorizarDescargaDocumentoAporteService
 {
+    public function __construct(
+        private readonly AportesAccesoM11 $accesoM11,
+    ) {}
+
     public function puedeDescargar(User $user, array $descriptor): bool
     {
         if (! AportesOperativo::disponible()) {
             return false;
         }
 
-        // PENDIENTE_M11: permiso atómico aportes.documento.descargar por tipo.
+        if (! $this->accesoM11->puedeDescargarDocumento($user)) {
+            return false;
+        }
 
         $tipo = (string) ($descriptor['tipo'] ?? '');
 

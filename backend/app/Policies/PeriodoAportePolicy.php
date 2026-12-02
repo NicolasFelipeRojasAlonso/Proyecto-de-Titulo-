@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\PeriodoAporte;
 use App\Models\User;
+use App\Services\Aportes\AportesAccesoM11;
 use App\Support\AportesOperativo;
 
 class PeriodoAportePolicy
@@ -45,15 +46,11 @@ class PeriodoAportePolicy
 
     public function historialConciliacion(User $user, PeriodoAporte $periodo): bool
     {
-        return $this->puedeConsultar($user);
+        return app(AportesAccesoM11::class)->puedeConsultarHistorial($user);
     }
 
     private function puedeConsultar(User $user): bool
     {
-        if (! AportesOperativo::disponible()) {
-            return false;
-        }
-
-        return $user->esDirectorio();
+        return app(AportesAccesoM11::class)->puedeConsultarPeriodos($user);
     }
 }

@@ -26,6 +26,8 @@ return [
             ],
         ],
         'carga_comprobantes_habilitada' => env('APORTES_CARGA_COMPROBANTES'),
+        /** Piloto M11 en M07: denegar por capacidades aunque users.rol sea directorio (solo local/testing). */
+        'piloto_permisos_m11' => env('APORTES_PILOTO_PERMISOS_M11'),
         'comprobantes_financieros' => [
             'max_bytes' => 2 * 1024 * 1024,
             'mimes' => ['application/pdf', 'image/jpeg', 'image/png'],
