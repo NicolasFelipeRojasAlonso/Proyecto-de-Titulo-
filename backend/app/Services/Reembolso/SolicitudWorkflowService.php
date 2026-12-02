@@ -2,7 +2,10 @@
 
 namespace App\Services\Reembolso;
 
+use App\Enums\EstadoRecepcionPago;
 use App\Enums\EstadoSolicitud;
+use App\Services\Finanzas\RegistrarEgresoReembolsoSaludService;
+use Illuminate\Support\Str;
 use App\Models\Solicitud;
 use App\Models\SolicitudHistorial;
 use App\Models\User;
@@ -13,6 +16,7 @@ class SolicitudWorkflowService
     public function __construct(
         private readonly CupoSaludService $cupo,
         private readonly ReembolsoPagoBitacoraRegistro $bitacora,
+        private readonly RegistrarEgresoReembolsoSaludService $egresoM09,
     ) {}
 
     public function observar(Solicitud $solicitud, User $actor, string $observacion): Solicitud
@@ -103,7 +107,11 @@ class SolicitudWorkflowService
                 'referencia' => $referencia,
                 'fecha_pago' => $fechaPago,
                 'monto' => $monto,
+                'cartola_movimiento_id' => (string) Str::uuid(),
+                'estado_recepcion' => EstadoRecepcionPago::Pendiente->value,
             ]);
+
+            $this->egresoM09->acreditar($pago->fresh(), $actor, (int) $pago->id);
 
             $anio = (int) $solicitud->fecha_prestacion->year;
             $cupoMovimiento = $this->cupo->registrarCargoPorPago(
@@ -121,6 +129,7 @@ class SolicitudWorkflowService
             $solicitud->save();
             $this->registrar($solicitud, $actor, 'pagada', "{$medio} {$referencia}");
 
+            $pago = $pago->fresh();
             $this->bitacora->registrarPagoAcreditadoYCupo($solicitud, $pago, $cupoMovimiento, $actor);
 
             return $solicitud->fresh(['documentos', 'historial', 'socio.user', 'pago']);

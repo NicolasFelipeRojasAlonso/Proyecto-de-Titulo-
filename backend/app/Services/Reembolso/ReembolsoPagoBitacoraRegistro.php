@@ -33,6 +33,7 @@ final class ReembolsoPagoBitacoraRegistro
             'monto_clp' => (int) $pago->monto,
             'medio' => $pago->medio,
             'fecha_pago' => $pago->fecha_pago?->toDateString(),
+            'movimiento_financiero_id' => $pago->movimiento_financiero_id,
         ]);
 
         $this->m12->agregarDesdeM09(

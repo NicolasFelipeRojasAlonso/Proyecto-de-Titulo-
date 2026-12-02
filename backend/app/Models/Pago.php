@@ -14,6 +14,10 @@ class Pago extends Model
         'referencia',
         'fecha_pago',
         'monto',
+        'cartola_movimiento_id',
+        'movimiento_financiero_id',
+        'estado_recepcion',
+        'colilla_documento_id',
     ];
 
     protected function casts(): array
@@ -31,5 +35,10 @@ class Pago extends Model
     public function registrador(): BelongsTo
     {
         return $this->belongsTo(User::class, 'registrado_por');
+    }
+
+    public function movimientoFinanciero(): BelongsTo
+    {
+        return $this->belongsTo(MovimientoFinanciero::class, 'movimiento_financiero_id');
     }
 }

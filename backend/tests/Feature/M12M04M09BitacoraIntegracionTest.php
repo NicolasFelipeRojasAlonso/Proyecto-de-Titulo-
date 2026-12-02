@@ -52,6 +52,7 @@ class M12M04M09BitacoraIntegracionTest extends TestCase
 
         $this->assertSame(1, M12BitacoraEvento::query()->where('accion', 'PAGO_ACREDITADO')->count());
         $this->assertSame(1, M12BitacoraEvento::query()->where('accion', 'CUPO_CONSUMIDO')->count());
+        $this->assertNotNull(\App\Models\Pago::query()->value('movimiento_financiero_id'));
         $pagoEv = M12BitacoraEvento::query()->where('accion', 'PAGO_ACREDITADO')->first();
         $cupoEv = M12BitacoraEvento::query()->where('accion', 'CUPO_CONSUMIDO')->first();
         $this->assertSame($pagoEv->operacion_id, $cupoEv->operacion_id);

@@ -6,7 +6,7 @@ final class M09BitacoraCambioSanitizer
 {
     /** @var array<string, list<string>> */
     private const PERMITIDOS = [
-        'PAGO_ACREDITADO' => ['solicitud_folio', 'pago_id', 'monto_clp', 'medio', 'fecha_pago'],
+        'PAGO_ACREDITADO' => ['solicitud_folio', 'pago_id', 'monto_clp', 'medio', 'fecha_pago', 'movimiento_financiero_id'],
     ];
 
     /**
