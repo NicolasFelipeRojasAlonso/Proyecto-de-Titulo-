@@ -26,8 +26,8 @@ Base rama: `dd1fb1e` (hash plan). Datos sintéticos en local/testing. Aprobacion
 | M10 cartola aportes (socio) | `cd30e6c` | 216 passed | OK | `E2E_M10_CARTOLA_APORTES_OK`, `M10CartolaAportesTest` |
 | M13 export cartola salud | `a6dbc1b` | 221 passed | OK | `E2E_M13_CARTOLA_EXPORT_SALUD_OK`, `M13CartolaSaludExportTest` |
 | M13 export cartola aportes | `8df39dd` | 223 passed | OK | `M13CartolaAportesExportTest` |
-| M13 export CON-09 (cierre) | *(commit M13)* | 230 passed | OK | `M13CartolaExportCon09Test`, Playwright `e2e-m13-cartola-export-con09.mjs` + `verify_e2e_m13_export_con09_xlsx.php` |
-| M14 configuración (flujo 1) | *(commit M14)* | 230 passed | OK | `M14ConfiguracionFlujoTest`, UI `ConfiguracionView.vue`, Playwright `e2e-m14-configuracion.mjs` |
+| M13 export CON-09 (cierre) | `4d5525a` | 230 passed | OK | `M13CartolaExportCon09Test`, Playwright `e2e-m13-cartola-export-con09.mjs` + `verify_e2e_m13_export_con09_xlsx.php` |
+| M14 configuración (flujo 1) | `ddcb517` | 230 passed | OK | `M14ConfiguracionFlujoTest`, UI `ConfiguracionView.vue`, Playwright `e2e-m14-configuracion.mjs` |
 
 ### Última salida PHPUnit
 
