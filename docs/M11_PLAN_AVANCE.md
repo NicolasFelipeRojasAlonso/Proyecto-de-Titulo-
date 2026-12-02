@@ -62,11 +62,13 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M09 bloqueo pago tercero BEN-07 · PAG-05 | `27d010f` | 363 passed | OK (`index-BQCKLJrP.js`) | `M09PagoTerceroBloqueoTest` (destinatario no vinculado, autorización obsoleta, orden legada, regresión M05 ordinario); visar/registrar validan `m09_entrega_destinatario_privado` |
 | M09 circuito pago tercero sintético · PAG-07/PAG-08 | `20a3eb2` | 367 passed | OK (`index-BQCKLJrP.js`) | `M09PagoTerceroCircuitoSynthTest`; `GET .../pago-tercero-sintetico` con `M09_PAGO_TERCERO_SYNTH=1`; idempotencia, rollback M12, cambio destinatario → nueva visación; **`M09_PAGO_TERCERO_SYNTH` obligatorio al servir E2E** |
 | M03 vigencia directorio · PV-01 sintética · VIG-02/03/07 | `4914d06` | 370 passed | OK (`index-BQCKLJrP.js`) | `M03VigenciaDirectorioTest`; API directorio baja/reactivación/rechazo; E2E `E2E_M03_VIGENCIA_OK`; matriz [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md); **PV-M03-01 productivo pendiente** |
+| M03 UI ficha socio · vigencia/historial · VIG-11 | `2937f9d` | 374 passed | OK (`index-CdpL5nct.js`) | `SocioFichaCargasPanel`; `GET …/historial-vigencia`; E2E **`E2E_M03_VIGENCIA_UI_OK`** (móvil+escritorio, perfil solo consulta) |
+| M02→M03 incorporación · CAR-09/10 · VIG-01 | `dc689a7` | 374 passed | OK | `IncorporacionM03CargaTest`; aprobación idempotente; `M02_FALLO_MATERIALIZACION_CARGA`; `fecha_efectiva` futura → carga `programada` |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    370 passed (2758 assertions)
+Tests:    374 passed (2775 assertions)
 Duration: ~23s
 ```
 
@@ -106,6 +108,7 @@ Duration: ~23s
 | M05 BEN-11 votación colegiada (`prepare_e2e_m05_ben11.php`, `e2e-m05-ben11-votacion.mjs`, SQLite `8001`, `M05_PV03_COLEGIADA_SYNTH=1`) | **`E2E_M05_BEN11_OK folio=BEN-2026-001 revision=2 votos_r1=2 entrega=1`** — reproducción: `cd backend && php scripts/prepare_e2e_m05_ben11.php && M05_PV03_COLEGIADA_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001` (otra terminal: Vite `5174`) → `cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB_BASE=http://127.0.0.1:5174 node scripts/e2e-m05-ben11-votacion.mjs` |
 | M09 BEN-07 pago tercero (`prepare_e2e_m09_ben07_pago.php`, `e2e-m09-ben07-pago-circuito.mjs`, SQLite `8001`, `M09_PAGO_TERCERO_SYNTH=1`) | **`E2E_M09_BEN07_PAGO_OK entrega=1 orden=1 huella=6789 importe=200000`** — reproducción: `cd backend && M09_PAGO_TERCERO_SYNTH=1 php scripts/prepare_e2e_m09_ben07_pago.php && M09_PAGO_TERCERO_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001` → `cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 node scripts/e2e-m09-ben07-pago-circuito.mjs` |
 | M03 vigencia baja/reactivación (`prepare_e2e_m03_vigencia.php`, `e2e-m03-vigencia-baja-reactivacion.mjs`, SQLite `8001`, `M03_PV01_VIGENCIA_SYNTH=1`) | **`E2E_M03_VIGENCIA_OK`** — baja 01/10/2026, reactivación 10/11/2026; consultas 30/09, 01/10, 09/11, 10/11; circuito M02 incorporación previo |
+| M03 UI ficha socio (`e2e-m03-vigencia-ui.mjs`, Vite `5173` + API `8001`) | **`E2E_M03_VIGENCIA_UI_OK socio=… vig11=movil+escritorio`** — baja/reactivación en pantalla; consultor `m03.consulta@peralillo.demo` solo consulta; validación HTML5 móvil |
 
 ### M15 · avisos portal (flujo 1 · pp. 4, 9, 17, 22)
 
@@ -198,6 +201,12 @@ cd frontend && NODE_PATH=../docs/evidencias-ea2/node_modules E2E_API_BASE=http:/
 cd backend && M03_PV01_VIGENCIA_SYNTH=1 php scripts/prepare_e2e_m03_vigencia.php
 M03_PV01_VIGENCIA_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001
 cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 node scripts/e2e-m03-vigencia-baja-reactivacion.mjs
+# M03 UI vigencia (reiniciar API tras prepare; Vite en 5173)
+cd backend && M03_PV01_VIGENCIA_SYNTH=1 php scripts/prepare_e2e_m03_vigencia.php
+M03_PV01_VIGENCIA_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001
+cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB_BASE=http://127.0.0.1:5173 \
+  NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m03-vigencia-ui.mjs
 ```
 
 ### Cierre M13 CON-09 (verificación)
