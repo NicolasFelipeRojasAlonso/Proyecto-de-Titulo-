@@ -33,7 +33,7 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M05 nacimiento (flujo 1) | `2a152cf` | 239 passed | OK | `M05BeneficioNacimientoFlujoTest`, `E2E_M05_BENEFICIOS_NACIMIENTO_OK` |
 | M05 directorio revisión (flujo 2) | `6d122cf` | 246 passed | OK | `M05BeneficioDirectorioFlujoTest`, `E2E_M05_DIRECTORIO_REVISION_OK` |
 | M05→M09 recibir y visar orden | `b3c57ef` | 250 passed | OK | `M09BeneficioFinanzasFlujoTest` |
-| M09→M10 acreditar egreso / cartola ayudas | `80710d9` | 252 passed | OK | `M09BeneficioCartolaAcreditacionTest`, `E2E_M09_M10_BENEFICIO_PAGO_OK` |
+| M09→M10 acreditar egreso / cartola ayudas | `dd2b3b2` | 252 passed | OK | `M09BeneficioCartolaAcreditacionTest`, `E2E_M09_M10_BENEFICIO_PAGO_OK` |
 
 ### Última salida PHPUnit
 
