@@ -18,6 +18,7 @@ import RevisionView from '../views/directorio/RevisionView.vue'
 import SociosView from '../views/directorio/SociosView.vue'
 import SocioFichaView from '../views/directorio/SocioFichaView.vue'
 import BeneficiosView from '../views/directorio/BeneficiosView.vue'
+import BeneficioRevisionView from '../views/directorio/BeneficioRevisionView.vue'
 import AportesView from '../views/directorio/AportesView.vue'
 import FinanzasView from '../views/directorio/FinanzasView.vue'
 import IncorporacionView from '../views/socio/IncorporacionView.vue'
@@ -63,6 +64,12 @@ const directorio: RouteRecordRaw[] = [
     meta: { titulo: 'Ficha del socio', rol: 'directorio' },
   },
   { path: 'directorio/beneficios', name: 'dir-beneficios', component: BeneficiosView, meta: { titulo: 'Beneficios', rol: 'directorio' } },
+  {
+    path: 'directorio/beneficios/:id',
+    name: 'dir-beneficio-revision',
+    component: BeneficioRevisionView,
+    meta: { titulo: 'Revisión beneficio', rol: 'directorio' },
+  },
   { path: 'directorio/aportes', name: 'dir-aportes', component: AportesView, meta: { titulo: 'Aportes', rol: 'directorio' } },
   { path: 'directorio/finanzas', name: 'dir-finanzas', component: FinanzasView, meta: { titulo: 'Finanzas', rol: 'directorio' } },
   {

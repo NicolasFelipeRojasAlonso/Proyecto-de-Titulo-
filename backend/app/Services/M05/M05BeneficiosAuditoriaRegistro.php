@@ -29,4 +29,24 @@ final class M05BeneficiosAuditoriaRegistro
             $operacionId,
         );
     }
+
+    /**
+     * @param  array<string, mixed>  $detalle
+     */
+    public function resolucion(
+        string $accionM12,
+        int $actorId,
+        int $solicitudId,
+        array $detalle,
+        string $operacionId,
+    ): void {
+        $this->m12->agregarDesdeM05(
+            $accionM12,
+            $actorId,
+            $detalle,
+            'beneficio_solicitud',
+            (string) $solicitudId,
+            $operacionId,
+        );
+    }
 }

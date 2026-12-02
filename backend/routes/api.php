@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\DirectorioSocioController;
 use App\Http\Controllers\Api\DirectorioSeguridadCuposController;
 use App\Http\Controllers\Api\DirectorioSeguridadDelegacionesController;
 use App\Http\Controllers\Api\DirectorioAuditoriaController;
+use App\Http\Controllers\Api\DirectorioBeneficiosController;
 use App\Http\Controllers\Api\DirectorioConfiguracionController;
 use App\Http\Controllers\Api\DirectorioSeguridadPoliticasController;
 use App\Http\Controllers\Api\DirectorioSeguridadPresidenciaController;
@@ -84,6 +85,15 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/eventos', [DirectorioAuditoriaController::class, 'index']);
             Route::get('/eventos/{id}', [DirectorioAuditoriaController::class, 'show'])
                 ->whereUuid('id');
+        });
+
+        Route::prefix('beneficios')->group(function () {
+            Route::get('/solicitudes', [DirectorioBeneficiosController::class, 'indexSolicitudes']);
+            Route::get('/solicitudes/{id}', [DirectorioBeneficiosController::class, 'showSolicitud'])->whereNumber('id');
+            Route::post('/solicitudes/{id}/tomar', [DirectorioBeneficiosController::class, 'tomar'])->whereNumber('id');
+            Route::post('/solicitudes/{id}/resolver', [DirectorioBeneficiosController::class, 'resolver'])->whereNumber('id');
+            Route::get('/solicitudes/{id}/documentos/{documento}/descarga', [DirectorioBeneficiosController::class, 'descargarDocumento'])
+                ->whereNumber(['id', 'documento']);
         });
 
         Route::prefix('configuracion')->group(function () {

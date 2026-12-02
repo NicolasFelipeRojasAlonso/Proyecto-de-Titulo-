@@ -31,12 +31,13 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M14 configuración (flujo 1) | `ddcb517` | 233 passed | OK | `M14ConfiguracionFlujoTest` |
 | M14 agenda/cierres VER-01–03 | `b08c9bc` | 233 passed | OK | `M14ConfiguracionAgendaVerTest`, `POST .../cierres`, `E2E_M14_CONFIGURACION_OK` |
 | M05 nacimiento (flujo 1) | `2a152cf` | 239 passed | OK | `M05BeneficioNacimientoFlujoTest`, `E2E_M05_BENEFICIOS_NACIMIENTO_OK` |
+| M05 directorio revisión (flujo 2) | *(commit M05-2)* | 246 passed | OK | `M05BeneficioDirectorioFlujoTest`, `E2E_M05_DIRECTORIO_REVISION_OK` |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    239 passed (1550 assertions)
-Duration: ~12s
+Tests:    246 passed (1625 assertions)
+Duration: ~14s
 ```
 
 ### Playwright (entregas 2026-12-02)
@@ -116,9 +117,25 @@ cd frontend && NODE_PATH=../docs/evidencias-ea2/node_modules E2E_API_BASE=http:/
 
 - Playwright (2026-12-02): `E2E_M05_BENEFICIOS_NACIMIENTO_OK folio=BEN-2026-001`.
 
-### Próxima entrega (M05 flujo 2)
+### M05 · directorio revisión (flujo 2)
 
-- Bandeja y **revisión** directorio (`beneficios.solicitud.revisar` / resolver), sin pago masivo (M06).
+- `GET/POST /api/directorio/beneficios/solicitudes`: bandeja paginada, `tomar` (PENDIENTE→EN_REVISION), `resolver` (observar/rechazar/aprobar) con acta sintética `evidencia_id=100`, Idempotency-Key.
+- Aprobación: importe congelado, M12 `RESOLUCION_APROBADA`, entrega **`m09_entregas_beneficio`** `PENDIENTE_M09` (idempotente por solicitud).
+- UI: `BeneficiosView.vue` (bandeja) + `BeneficioRevisionView.vue`.
+
+```bash
+php backend/scripts/prepare_e2e_m05_beneficios.php
+# serve :8001 + Vite si se valida UI
+NODE_PATH=../docs/evidencias-ea2/node_modules E2E_API_BASE=http://127.0.0.1:8001 node frontend/scripts/e2e-m05-directorio-revision.mjs
+```
+
+- Playwright: `E2E_M05_DIRECTORIO_REVISION_OK folio=BEN-2026-001`.
+
+### Pendientes M05
+
+- **PV-10** subsanación socio tras observación.
+- **M09** confirmar traspaso financiero desde entrega pendiente.
+- **PV-03** acta productiva (reemplazar evidencia sintética 100).
 
 ## Matriz de cierre M04 / M09 / M10 (etapa 4 · productores)
 

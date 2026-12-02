@@ -118,6 +118,9 @@ class M11CatalogoSeeder extends Seeder
             'beneficios.solicitud.consultar_propia' => 'Consultar solicitudes de beneficio propias',
             'beneficios.solicitud.crear' => 'Crear solicitud de beneficio',
             'beneficios.catalogo.consultar' => 'Consultar catálogo de beneficios',
+            'beneficios.solicitud.revisar' => 'Revisar solicitud de beneficio',
+            'beneficios.solicitud.resolver' => 'Resolver solicitud de beneficio',
+            'beneficios.documento.descargar' => 'Descargar documento de beneficio',
             'beneficios.solicitud.votar' => 'Votar beneficio',
         ] as $codigo => $nombre) {
             $agregar($codigo, $nombre, $ctxDom, false, true, ['ASIGNADO', 'COMITE']);

@@ -80,4 +80,43 @@ final class M05BeneficiosAccesoM11
         }
         throw new HttpException(403);
     }
+
+    public function puedeRevisarDirectorio(User $user): void
+    {
+        $this->operativo();
+        if ($this->autorizacion->autorizar($user, 'beneficios.solicitud.revisar', AlcanceM11::Comite)) {
+            return;
+        }
+        if ($this->autorizacion->autorizar($user, 'beneficios.solicitud.revisar', AlcanceM11::Global)) {
+            return;
+        }
+        throw new HttpException(403);
+    }
+
+    public function puedeResolverDirectorio(User $user): void
+    {
+        $this->operativo();
+        if ($this->autorizacion->autorizar($user, 'beneficios.solicitud.resolver', AlcanceM11::Comite)) {
+            return;
+        }
+        if ($this->autorizacion->autorizar($user, 'beneficios.solicitud.resolver', AlcanceM11::Global)) {
+            return;
+        }
+        throw new HttpException(403);
+    }
+
+    public function puedeDescargarDocumento(User $user): void
+    {
+        $this->operativo();
+        if ($this->autorizacion->autorizar($user, 'beneficios.documento.descargar', AlcanceM11::Comite)) {
+            return;
+        }
+        if ($this->autorizacion->autorizar($user, 'beneficios.documento.descargar', AlcanceM11::Global)) {
+            return;
+        }
+        if ($this->autorizacion->autorizar($user, 'beneficios.solicitud.revisar', AlcanceM11::Comite)) {
+            return;
+        }
+        throw new HttpException(403);
+    }
 }

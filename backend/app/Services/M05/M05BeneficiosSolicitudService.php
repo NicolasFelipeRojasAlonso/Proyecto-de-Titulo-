@@ -425,6 +425,7 @@ final class M05BeneficiosSolicitudService
             'importe_exacto_clp' => $solicitud->importe_exacto_clp,
             'base_clp' => $solicitud->base_clp,
             'tasa_pct' => $solicitud->tasa_pct,
+            'mensaje_socio' => $solicitud->mensaje_socio,
             'documentos' => $solicitud->relationLoaded('documentos')
                 ? $solicitud->documentos->map(fn ($d) => [
                     'id' => (int) $d->id,

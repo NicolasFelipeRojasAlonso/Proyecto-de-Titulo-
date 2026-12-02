@@ -30,6 +30,13 @@ class BeneficioSolicitud extends Model
         'elegibilidad',
         'calculo_snapshot',
         'idempotency_envio',
+        'revisor_id',
+        'en_revision_at',
+        'mensaje_socio',
+        'nota_interna',
+        'evidencia_acta_id',
+        'decision_at',
+        'decision',
     ];
 
     protected function casts(): array
@@ -39,6 +46,8 @@ class BeneficioSolicitud extends Model
             'fecha_referencia_regla' => 'date',
             'elegibilidad' => 'array',
             'calculo_snapshot' => 'array',
+            'en_revision_at' => 'datetime',
+            'decision_at' => 'datetime',
         ];
     }
 
@@ -50,5 +59,15 @@ class BeneficioSolicitud extends Model
     public function documentos(): HasMany
     {
         return $this->hasMany(BeneficioSolicitudDocumento::class, 'solicitud_id');
+    }
+
+    public function historial(): HasMany
+    {
+        return $this->hasMany(BeneficioSolicitudHistorial::class, 'solicitud_id');
+    }
+
+    public function entregaM09(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(M09EntregaBeneficio::class, 'beneficio_solicitud_id');
     }
 }

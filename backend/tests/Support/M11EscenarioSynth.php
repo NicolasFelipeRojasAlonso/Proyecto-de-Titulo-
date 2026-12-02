@@ -188,6 +188,14 @@ final class M11EscenarioSynth
         }
         self::matrizConfiguracionAdmin($politicaId);
         self::concederRolPermiso($politicaId, 'ADMIN_COMITE', 'reembolsos.solicitud.revisar', 'COMITE');
+        foreach ([
+            'beneficios.solicitud.revisar',
+            'beneficios.solicitud.resolver',
+            'beneficios.solicitud.consultar',
+            'beneficios.documento.descargar',
+        ] as $codigo) {
+            self::concederRolPermiso($politicaId, 'ADMIN_COMITE', $codigo, 'COMITE');
+        }
     }
 
     public static function politicaDelegable(
