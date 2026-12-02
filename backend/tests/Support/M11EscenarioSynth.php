@@ -217,6 +217,7 @@ final class M11EscenarioSynth
             'incorporaciones.solicitud.resolver',
             'cargas.vigencia.consultar',
             'cargas.vigencia.resolver',
+            'cargas.alta.materializar',
         ] as $codigo) {
             self::concederRolPermiso($politicaId, 'ADMIN_COMITE', $codigo, 'COMITE');
         }

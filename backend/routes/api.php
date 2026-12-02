@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\DirectorioSeguridadCuposController;
 use App\Http\Controllers\Api\DirectorioSeguridadDelegacionesController;
 use App\Http\Controllers\Api\DirectorioAuditoriaController;
 use App\Http\Controllers\Api\DirectorioBeneficiosController;
+use App\Http\Controllers\Api\DirectorioCargaAltaController;
 use App\Http\Controllers\Api\DirectorioCargaVigenciaController;
 use App\Http\Controllers\Api\DirectorioFinanzasController;
 use App\Http\Controllers\Api\DirectorioFinanzasRectificacionController;
@@ -62,6 +63,8 @@ Route::middleware('auth:sanctum')->group(function () {
             ->whereNumber(['socioId', 'cargaId']);
         Route::get('/socios/{socioId}/cargas/{cargaId}/historial-vigencia', [DirectorioCargaVigenciaController::class, 'historial'])
             ->whereNumber(['socioId', 'cargaId']);
+        Route::post('/socios/{socioId}/cargas', [DirectorioCargaAltaController::class, 'store'])
+            ->whereNumber('socioId');
         Route::post('/socios/{socioId}/cargas/{cargaId}/baja', [DirectorioCargaVigenciaController::class, 'baja'])
             ->whereNumber(['socioId', 'cargaId']);
         Route::post('/socios/{socioId}/cargas/{cargaId}/reactivacion', [DirectorioCargaVigenciaController::class, 'reactivacion'])

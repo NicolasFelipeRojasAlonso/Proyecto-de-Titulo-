@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Services\M03;
+
+use App\Exceptions\M11ConflictoException;
+use App\Models\CargaFamiliar;
+use App\Models\Socio;
+use App\Models\User;
+use App\Support\RunChileno;
+use Carbon\Carbon;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\HttpException;
+
+final class M03DirectorioAltaCargaService
+{
+    public function __construct(
+        private readonly M03Pv02RunCrucePolicy $pv02,
+        private readonly M03AccesoM11 $acceso,
+    ) {}
+
+    /**
+     * @return array{status: int, body: array<string, mixed>}
+     */
+    public function materializar(
+        User $actor,
+        int $socioId,
+        string $nombre,
+        string $run,
+        string $fechaEfectiva,
+        string $idempotencyKey,
+    ): array {
+        $this->acceso->puedeMaterializarAlta($actor);
+        if (! $this->pv02->sinteticoHabilitado()) {
+            throw new HttpException(503, 'PV-M03-02 alta sintética no habilitada.');
+        }
+
+        $runNorm = RunChileno::normalizar($run);
+        if (! RunChileno::valido($runNorm)) {
+            throw new HttpException(422, 'RUN de carga inválido.');
+        }
+        $nombre = trim($nombre);
+        if (strlen($nombre) < 3) {
+            throw new HttpException(422, 'Nombre de carga inválido.');
+        }
+        $fecha = Carbon::parse($fechaEfectiva)->toDateString();
+        $clave = trim($idempotencyKey);
+        if ($clave === '') {
+            throw new HttpException(422, 'Idempotency-Key es obligatoria.');
+        }
+
+        $previo = DB::table('m03_alta_carga_idempotencia')->where('clave', $clave)->first();
+        if ($previo !== null) {
+            return $this->respuestaCarga((int) $previo->carga_id, (int) $previo->socio_id, true);
+        }
+
+        Socio::query()->findOrFail($socioId);
+
+        if (! $this->pv02->politicaRunValidada()) {
+            $cruceAjeno = CargaFamiliar::query()
+                ->where('run', $runNorm)
+                ->where('socio_id', '!=', $socioId)
+                ->exists();
+            if ($cruceAjeno) {
+                $revisionId = DB::table('m03_run_cruce_revisiones')->insertGetId([
+                    'run_normalizado' => $runNorm,
+                    'socio_destino_id' => $socioId,
+                    'estado' => 'PENDIENTE',
+                    'actor_id' => $actor->id,
+                    'motivo' => 'Cruce de RUN detectado; revisión autorizada sin revelar otra ficha.',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                return [
+                    'status' => 202,
+                    'body' => [
+                        'data' => [
+                            'codigo' => 'REVISION_AUTORIZADA',
+                            'mensaje' => 'El RUN requiere revisión institucional. No se revelan datos de otras fichas.',
+                            'revision_id' => (int) $revisionId,
+                        ],
+                    ],
+                ];
+            }
+        } elseif (CargaFamiliar::query()->where('run', $runNorm)->where('socio_id', '!=', $socioId)->exists()) {
+            throw new M11ConflictoException(
+                'RUN_CRUCE_BLOQUEADO',
+                'El RUN ya está vinculado en otra ficha según política validada (sin detalle de terceros).',
+            );
+        }
+
+        try {
+            return DB::transaction(function () use ($actor, $socioId, $nombre, $runNorm, $fecha, $clave) {
+                Socio::query()->whereKey($socioId)->lockForUpdate()->firstOrFail();
+
+                $existente = CargaFamiliar::query()->where('socio_id', $socioId)->where('run', $runNorm)->first();
+                if ($existente !== null) {
+                    if (strcasecmp(trim($existente->nombre), $nombre) !== 0) {
+                        throw new M11ConflictoException(
+                            'CARGA_RUN_YA_VINCULADA',
+                            'El RUN ya está vinculado a este socio con otro registro.',
+                        );
+                    }
+                    DB::table('m03_alta_carga_idempotencia')->insert([
+                        'clave' => $clave,
+                        'socio_id' => $socioId,
+                        'carga_id' => $existente->id,
+                        'run_normalizado' => $runNorm,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                    return $this->respuestaCarga((int) $existente->id, $socioId, true);
+                }
+
+                $hoy = now()->startOfDay();
+                $fechaInicio = Carbon::parse($fecha)->startOfDay();
+                $estado = $fechaInicio->gt($hoy) ? 'programada' : 'vigente';
+                $carga = CargaFamiliar::query()->create([
+                    'socio_id' => $socioId,
+                    'nombre' => $nombre,
+                    'run' => $runNorm,
+                    'estado' => $estado,
+                    'revision_identidad' => 1,
+                ]);
+
+                DB::table('carga_familiar_vigencias')->insert([
+                    'carga_id' => $carga->id,
+                    'desde' => $fecha,
+                    'hasta_exclusivo' => null,
+                    'fuente' => 'M03_ALTA_POSTERIOR',
+                    'resolucion_ref' => 'ALTA|'.$clave,
+                    'identidad_version_id' => 1,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                DB::table('m03_alta_carga_idempotencia')->insert([
+                    'clave' => $clave,
+                    'socio_id' => $socioId,
+                    'carga_id' => $carga->id,
+                    'run_normalizado' => $runNorm,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                return $this->respuestaCarga((int) $carga->id, $socioId, false);
+            });
+        } catch (QueryException $e) {
+            if (str_contains($e->getMessage(), 'cargas_familiares_socio_run_unique')) {
+                $existente = CargaFamiliar::query()->where('socio_id', $socioId)->where('run', $runNorm)->firstOrFail();
+
+                return $this->respuestaCarga((int) $existente->id, $socioId, true);
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * @return array{status: int, body: array<string, mixed>}
+     */
+    private function respuestaCarga(int $cargaId, int $socioId, bool $reutilizada): array
+    {
+        $carga = CargaFamiliar::query()->findOrFail($cargaId);
+        $intervalos = DB::table('carga_familiar_vigencias')->where('carga_id', $cargaId)->count();
+
+        return [
+            'status' => 200,
+            'body' => [
+                'data' => [
+                    'carga_id' => $cargaId,
+                    'socio_id' => $socioId,
+                    'run' => $carga->run,
+                    'estado' => $carga->estado,
+                    'reutilizada' => $reutilizada,
+                    'intervalos' => $intervalos,
+                ],
+            ],
+        ];
+    }
+}

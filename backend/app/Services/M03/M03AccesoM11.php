@@ -26,4 +26,11 @@ final class M03AccesoM11
             throw new HttpException(403);
         }
     }
+
+    public function puedeMaterializarAlta(User $actor): void
+    {
+        if (! $this->autorizacion->autorizar($actor, 'cargas.alta.materializar', AlcanceM11::Comite)) {
+            throw new HttpException(403);
+        }
+    }
 }
