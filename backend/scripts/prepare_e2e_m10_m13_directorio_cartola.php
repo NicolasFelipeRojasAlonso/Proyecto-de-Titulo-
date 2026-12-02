@@ -27,19 +27,22 @@ $kernel->call('db:seed', ['--class' => Database\Seeders\M11CatalogoSeeder::class
 Illuminate\Support\Facades\Storage::fake('local');
 
 $politicaId = Tests\Support\M11EscenarioSynth::activarPoliticaVigente();
-Tests\Support\M11EscenarioSynth::vincularRolCupo($politicaId, 1, 'ADMIN_COMITE');
+Tests\Support\M11EscenarioSynth::matrizSeguridadAdmin($politicaId);
+Tests\Support\M11EscenarioSynth::evidenciaActoPolitica(91099);
+Tests\Support\M11EscenarioSynth::vincularRolCupo($politicaId, 2, 'FUNCIONAL_REF');
 foreach ([
     'cartola.cartola.consultar',
     'cartola.movimiento.consultar',
     'reportes.reporte.exportar',
 ] as $permiso) {
-    Tests\Support\M11EscenarioSynth::concederRolPermiso($politicaId, 'ADMIN_COMITE', $permiso, 'COMITE');
+    Tests\Support\M11EscenarioSynth::concederRolPermiso($politicaId, 'FUNCIONAL_REF', $permiso, 'COMITE');
 }
 
 $elena = App\Models\User::query()->where('email', 'elena.vargas@ejemplo.cl')->firstOrFail();
 $directorio = App\Models\User::query()->where('email', 'directorio@peralillo.demo')->firstOrFail();
 $socio = $elena->socio;
-Tests\Support\M11EscenarioSynth::ocuparCupo(1, $directorio->email, 'ADMIN_COMITE');
+Tests\Support\M11EscenarioSynth::ocuparCupo(1, 'admin.pol@synth', 'ADMIN_COMITE');
+Tests\Support\M11EscenarioSynth::ocuparCupo(2, $directorio->email, 'FUNCIONAL_REF');
 
 $crear = $app->make(App\Services\Reembolso\CrearSolicitudReembolsoService::class);
 $workflow = $app->make(App\Services\Reembolso\SolicitudWorkflowService::class);
@@ -69,6 +72,9 @@ file_put_contents(
         'revision_cartola' => $revision,
         'directorio_email' => $directorio->email,
         'directorio_password' => 'directorio123',
+        'admin_email' => 'admin.pol@synth',
+        'admin_password' => 'synth-test',
+        'evidencia_publicacion' => 91099,
         'consumo_esperado' => 22_000,
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES),
 );
