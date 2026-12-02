@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '../..')
 const meta = JSON.parse(readFileSync(join(root, 'backend/database/.e2e_m13_cartola_export_con09_meta.json'), 'utf8'))
 const webBase = process.env.E2E_WEB_BASE ?? 'http://127.0.0.1:5173'
-const apiBase = process.env.E2E_API_BASE ?? webBase
+const apiBase = process.env.E2E_API_BASE ?? 'http://127.0.0.1:8001'
 
 async function loginApi(page, email, password) {
   const login = await page.request.post(`${apiBase}/api/auth/login`, {
@@ -30,6 +30,14 @@ try {
 
   const token = await page.evaluate(() => localStorage.getItem('bienestar_token'))
   if (!token) throw new Error('Sin token de sesión')
+
+  const me = await page.request.get(`${apiBase}/api/auth/me`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+  })
+  const meJson = await me.json()
+  if (!meJson.tiene_socio) {
+    throw new Error('Sesión sin socio (reinicie artisan tras prepare sobre database.sqlite)')
+  }
   const revSalud = await page
     .request.get(`${apiBase}/api/socio/cartola/resumen?anio=${meta.anio}`, {
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
