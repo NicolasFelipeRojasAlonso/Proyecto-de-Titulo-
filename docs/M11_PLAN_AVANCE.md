@@ -7,8 +7,8 @@ Datos sintéticos en local/testing. Aprobaciones municipales en PV: pendiente de
 | CU | Commit | PHPUnit | Build | Playwright | Notas |
 |----|--------|---------|---------|------------|-------|
 | CU-06 Delegaciones | `24137023bd9b13047a72dfe72f3dd394ff162fa5` | 182 passed | OK | `E2E_M11_DELEGACIONES_OK` | SEC-04–06 verificados |
-| CU-07 Matrices | *(commit entrega 1)* | 189 passed | `vue-tsc` + `vite build` OK | `E2E_M11_POLITICA_OK` | ACC-09, SEC-08, rollback auditoría |
-| CU-01 Ficha/historial | *(commit entrega 2)* | 189 passed | OK | `E2E_M11_FICHA_OK` | Ficha + historial; 403 sin `seguridad.historial.consultar` |
+| CU-07 Matrices | `0ccf503` | 189 passed | `vue-tsc` + `vite build` OK | `E2E_M11_POLITICA_OK` | ACC-09, SEC-08, rollback auditoría |
+| CU-01 Ficha/historial | `60f3bf7d76980c3f2c66fde3fd2355ef90ed888f` | 189 passed | OK | `E2E_M11_FICHA_OK` | Ficha + historial; 403 sin `seguridad.historial.consultar` |
 
 ### Salida PHPUnit (cierre entrega 2)
 

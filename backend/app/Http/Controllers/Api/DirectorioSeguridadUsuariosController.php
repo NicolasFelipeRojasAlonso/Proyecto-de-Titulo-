@@ -6,6 +6,9 @@ use App\Enums\AlcanceM11;
 use App\Http\Controllers\Controller;
 use App\Services\M11\AutorizacionCapacidadM11;
 use App\Services\M11\Cupos\ConsultaUsuariosSeguridadService;
+use App\Services\M11\Usuarios\ConsultaFichaUsuarioSeguridadService;
+use App\Services\M11\Usuarios\ConsultaHistorialUsuarioSeguridadService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class DirectorioSeguridadUsuariosController extends Controller
@@ -14,6 +17,8 @@ class DirectorioSeguridadUsuariosController extends Controller
 
     public function __construct(
         private readonly ConsultaUsuariosSeguridadService $consulta,
+        private readonly ConsultaFichaUsuarioSeguridadService $ficha,
+        private readonly ConsultaHistorialUsuarioSeguridadService $historial,
         private readonly AutorizacionCapacidadM11 $autorizacion,
     ) {}
 
@@ -52,5 +57,25 @@ class DirectorioSeguridadUsuariosController extends Controller
                 'prev' => $paginator->previousPageUrl(),
             ],
         ]);
+    }
+
+    public function show(Request $request, int $id): JsonResponse
+    {
+        return response()->json($this->ficha->ficha($request->user(), $id));
+    }
+
+    public function historial(Request $request, int $id): JsonResponse
+    {
+        $data = $request->validate([
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        return response()->json($this->historial->historial(
+            $request->user(),
+            $id,
+            (int) ($data['page'] ?? 1),
+            (int) ($data['per_page'] ?? 20),
+        ));
     }
 }
