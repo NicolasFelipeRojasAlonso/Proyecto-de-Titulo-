@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\DirectorioIncorporacionController;
 use App\Http\Controllers\Api\DirectorioSocioController;
 use App\Http\Controllers\Api\DirectorioSeguridadCuposController;
 use App\Http\Controllers\Api\DirectorioSeguridadDelegacionesController;
+use App\Http\Controllers\Api\DirectorioAuditoriaController;
 use App\Http\Controllers\Api\DirectorioSeguridadPoliticasController;
 use App\Http\Controllers\Api\DirectorioSeguridadPresidenciaController;
 use App\Http\Controllers\Api\DirectorioSeguridadUsuariosController;
@@ -74,6 +75,12 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::patch('/politicas/{id}', [DirectorioSeguridadPoliticasController::class, 'update'])->whereNumber('id');
             Route::post('/politicas/{id}/publicar', [DirectorioSeguridadPoliticasController::class, 'publicar'])
                 ->whereNumber('id');
+        });
+
+        Route::prefix('auditoria')->group(function () {
+            Route::get('/eventos', [DirectorioAuditoriaController::class, 'index']);
+            Route::get('/eventos/{id}', [DirectorioAuditoriaController::class, 'show'])
+                ->whereUuid('id');
         });
 
         Route::prefix('aportes')->group(function () {

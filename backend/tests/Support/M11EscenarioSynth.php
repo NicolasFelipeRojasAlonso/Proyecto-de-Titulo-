@@ -169,6 +169,7 @@ final class M11EscenarioSynth
             'seguridad.delegacion.otorgar',
             'seguridad.delegacion.revocar',
             'seguridad.historial.consultar',
+            'auditoria.evento.consultar',
         ] as $codigo) {
             self::concederRolPermiso($politicaId, 'ADMIN_COMITE', $codigo, 'GLOBAL');
         }

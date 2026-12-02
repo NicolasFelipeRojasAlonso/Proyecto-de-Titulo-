@@ -143,7 +143,7 @@ class M11CatalogoSeeder extends Seeder
             'reportes.reporte.exportar' => 'Exportar reporte',
             'configuracion.regla.publicar' => 'Publicar regla de configuración',
         ] as $codigo => $nombre) {
-            $agregar($codigo, $nombre, $ctxDom, false, false, ['COMITE']);
+            $agregar($codigo, $nombre, $ctxDom, false, false, ['GLOBAL', 'COMITE']);
         }
 
         foreach ([

@@ -50,7 +50,12 @@ export const menuDirectorioGrupos: NavGroup[] = [
         icon: 'usuarios',
         permisosM11: ['seguridad.cupo.consultar', 'seguridad.politica.consultar', 'seguridad.delegacion.consultar'],
       },
-      { label: 'Auditoría', to: '/directorio/auditoria', icon: 'auditoria' },
+      {
+        label: 'Auditoría',
+        to: '/directorio/auditoria',
+        icon: 'auditoria',
+        permisosM11: ['auditoria.evento.consultar'],
+      },
       { label: 'Configuración', to: '/directorio/configuracion', icon: 'configuracion' },
     ],
   },

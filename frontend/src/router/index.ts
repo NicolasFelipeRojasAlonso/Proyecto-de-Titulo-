@@ -109,11 +109,10 @@ const directorio: RouteRecordRaw[] = [
   {
     path: 'directorio/auditoria',
     name: 'dir-auditoria',
-    component: PlaceholderView,
+    component: () => import('../views/directorio/AuditoriaView.vue'),
     meta: {
       titulo: 'Auditoría',
       rol: 'directorio',
-      detalle: 'Registro de acciones relevantes. Esta pantalla se detallará en una siguiente iteración.',
     },
   },
   {
