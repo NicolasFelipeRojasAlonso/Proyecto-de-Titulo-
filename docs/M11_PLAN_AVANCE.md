@@ -56,7 +56,7 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M05 fallecimiento familiar BEN-06 | `e5b1218` | 349 passed | OK | `M05BeneficioFallecimientoFlujoTest` (25 %, M03 histórico al evento, sin inferir ficha); `E2E_M05_FALLECIMIENTO_OK folio=BEN-2026-002 importe=100000`; regresión `E2E_M05_BENEFICIOS_NACIMIENTO_OK` (`prepare_e2e_m05_beneficios.php`, SQLite `8001`) |
 | M05 enfermedad catastrófica BEN-08 | `19191bb` | 355 passed | OK (`index-8zZHTUnJ.js`) | `M05BeneficioEnfermedadCatastroficaFlujoTest` (100 %, doc. clínico privado, bitácora sin contenido clínico); `E2E_M05_ENFERMEDAD_OK importe=400000` |
 | M05 catástrofe/siniestro BEN-09 | `a7e492d` | 355 passed | OK | `M05BeneficioCatastrofeFlujoTest` (50 %, FIBE/DIDECO, fuente no admitida); `E2E_M05_CATASTROFE_OK importe=200000` |
-| M05 fallecimiento afiliado BEN-07 | `8030217` | 355 passed | OK | `M05BeneficioFallecimientoAfiliadoFlujoTest` (M02, sin M09 si destinatario sin verificar; `m09_entrega_destinatario_privado` si verificado); regresión `E2E_M05_REGRESION_OK` |
+| M05 fallecimiento afiliado BEN-07 | *(cierre E2E)* | 355 passed | OK | `M05BeneficioFallecimientoAfiliadoFlujoTest` + **`prepare_e2e_m05_ben07_cierre.php`** → `E2E_M05_BEN07_CIERRE_OK` (motivo trazable sin M09; entrega única; sin fuga en API/cartola; límite M09 pago privado); base backend `8030217` |
 
 ### Última salida PHPUnit
 
@@ -96,6 +96,7 @@ Duration: ~23s
 | M05 enfermedad BEN-08 (`e2e-m05-enfermedad.mjs`) | `E2E_M05_ENFERMEDAD_OK importe=400000` |
 | M05 catástrofe BEN-09 (`e2e-m05-catastrofe.mjs`) | `E2E_M05_CATASTROFE_OK importe=200000` |
 | M05 regresión nacimiento/escolaridad/fallecimiento (`e2e-m05-beneficios-regresion.mjs`) | `E2E_M05_REGRESION_OK` |
+| M05 BEN-07 cierre fallecimiento afiliado (`prepare_e2e_m05_ben07_cierre.php`, `e2e-m05-fallecimiento-afiliado-cierre.mjs`, SQLite aislada) | **`E2E_M05_BEN07_CIERRE_OK sin_verificar=… motivo=DESTINATARIO_SIN_VERIFICAR con_verificado=… entrega=1 M09_LIMITE=registrarTransferencia_no_consume_m09_entrega_destinatario_privado`** |
 
 ### M15 · avisos portal (flujo 1 · pp. 4, 9, 17, 22)
 
