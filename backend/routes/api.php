@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\DirectorioDocumentoAporteController;
 use App\Http\Controllers\Api\DirectorioAportesImportacionController;
 use App\Http\Controllers\Api\DirectorioAportesPeriodoController;
 use App\Http\Controllers\Api\DirectorioAportesReversoController;
+use App\Http\Controllers\Api\DirectorioAporteMunicipalController;
 use App\Http\Controllers\Api\DirectorioIncorporacionController;
 use App\Http\Controllers\Api\DirectorioSocioController;
 use App\Http\Controllers\Api\DirectorioSeguridadCuposController;
@@ -166,6 +167,13 @@ Route::middleware('auth:sanctum')->group(function () {
                 'revertirRegularizacion',
             ]);
         });
+
+        Route::get('/padrones-aporte/{anio}', [DirectorioAporteMunicipalController::class, 'showPadronPorAnio'])
+            ->whereNumber('anio');
+        Route::post('/padrones-aporte', [DirectorioAporteMunicipalController::class, 'storePadron']);
+        Route::post('/padrones-aporte/{id}/confirmar', [DirectorioAporteMunicipalController::class, 'confirmarPadron'])
+            ->whereNumber('id');
+        Route::post('/aportes-municipales/calcular', [DirectorioAporteMunicipalController::class, 'calcular']);
     });
 
     Route::prefix('socio')->group(function () {

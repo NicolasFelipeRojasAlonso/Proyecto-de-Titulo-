@@ -119,4 +119,11 @@ return [
             ],
         ],
     ],
+
+    /** M08 Aporte municipal — datos y UTM sintéticos en local/testing (HU-08). */
+    'm08' => [
+        'habilitado' => env('M08_APORTE_MUNICIPAL_HABILITADO', true),
+        'factor_utm' => '4',
+        'fuente_demostracion_evidencia_id' => 8100,
+    ],
 ];

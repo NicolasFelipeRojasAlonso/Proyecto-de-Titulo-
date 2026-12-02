@@ -128,7 +128,10 @@ class M11CatalogoSeeder extends Seeder
 
         foreach ([
             'aportes.municipal.consultar' => 'Consultar aportes municipales',
+            'aportes.padron.consultar' => 'Consultar padrón municipal',
+            'aportes.padron.generar' => 'Generar borrador de padrón municipal',
             'aportes.padron.confirmar' => 'Confirmar padrón municipal',
+            'aportes.municipal.calcular' => 'Simular cálculo de aporte municipal',
             'aportes.municipal.confirmar' => 'Confirmar aporte municipal',
             'aportes.municipal.registrar_recepcion' => 'Registrar recepción municipal',
         ] as $codigo => $nombre) {

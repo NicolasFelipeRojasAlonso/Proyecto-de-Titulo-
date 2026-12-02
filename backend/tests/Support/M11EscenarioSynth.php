@@ -189,6 +189,11 @@ final class M11EscenarioSynth
         self::matrizConfiguracionAdmin($politicaId);
         self::concederRolPermiso($politicaId, 'ADMIN_COMITE', 'reembolsos.solicitud.revisar', 'COMITE');
         foreach ([
+            'aportes.municipal.consultar',
+            'aportes.padron.consultar',
+            'aportes.padron.generar',
+            'aportes.padron.confirmar',
+            'aportes.municipal.calcular',
             'beneficios.solicitud.revisar',
             'beneficios.solicitud.resolver',
             'beneficios.solicitud.consultar',
