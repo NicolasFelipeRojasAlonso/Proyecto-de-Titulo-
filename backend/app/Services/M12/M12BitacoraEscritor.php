@@ -13,6 +13,8 @@ final class M12BitacoraEscritor
 {
     private const PRODUCTOR_M11 = 'M11';
 
+    private const PRODUCTOR_M07 = 'M07';
+
     private static bool $falloForzadoPruebas = false;
 
     public static function forzarFalloEnPruebas(bool $fallo): void
@@ -34,6 +36,66 @@ final class M12BitacoraEscritor
         ?string $correlacionId = null,
         ?string $eventoM11Ref = null,
     ): M12BitacoraEvento {
+        return $this->agregar(
+            self::PRODUCTOR_M11,
+            'M11',
+            $accion,
+            $actorId,
+            $cambio,
+            $tipoEntidad,
+            $entidadId,
+            $operacionId,
+            $secuencia,
+            $correlacionId,
+            $eventoM11Ref,
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $cambio
+     */
+    public function agregarDesdeM07(
+        string $accion,
+        int $actorId,
+        array $cambio,
+        ?string $tipoEntidad = null,
+        ?string $entidadId = null,
+        ?string $operacionId = null,
+        int $secuencia = 1,
+        ?string $correlacionId = null,
+        ?string $eventoM07Ref = null,
+    ): M12BitacoraEvento {
+        return $this->agregar(
+            self::PRODUCTOR_M07,
+            'M07',
+            $accion,
+            $actorId,
+            $cambio,
+            $tipoEntidad,
+            $entidadId,
+            $operacionId,
+            $secuencia,
+            $correlacionId,
+            $eventoM07Ref,
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $cambio
+     */
+    private function agregar(
+        string $productor,
+        string $modulo,
+        string $accion,
+        int $actorId,
+        array $cambio,
+        ?string $tipoEntidad,
+        ?string $entidadId,
+        ?string $operacionId,
+        int $secuencia,
+        ?string $correlacionId,
+        ?string $eventoRef,
+    ): M12BitacoraEvento {
         if (self::$falloForzadoPruebas) {
             throw new \RuntimeException('Fallo simulado de escritura M12.');
         }
@@ -47,11 +109,11 @@ final class M12BitacoraEscritor
         try {
             return M12BitacoraEvento::query()->create([
                 'event_id' => $eventId,
-                'productor' => self::PRODUCTOR_M11,
+                'productor' => $productor,
                 'operacion_id' => $operacionId,
                 'secuencia' => $secuencia,
                 'correlacion_id' => $correlacionId,
-                'modulo' => 'M11',
+                'modulo' => $modulo,
                 'accion' => $accion,
                 'tipo_entidad' => $tipoEntidad,
                 'entidad_id' => $entidadId,
@@ -60,14 +122,14 @@ final class M12BitacoraEscritor
                 'version_esquema' => 1,
                 'cambio' => $cambio,
                 'registrado_at' => now('UTC'),
-                'evento_m11_ref' => $eventoM11Ref,
+                'evento_m11_ref' => $eventoRef,
             ]);
         } catch (QueryException $e) {
             if (! $this->esViolacionUnicidad($e)) {
                 throw $e;
             }
             $existente = M12BitacoraEvento::query()
-                ->where('productor', self::PRODUCTOR_M11)
+                ->where('productor', $productor)
                 ->where('operacion_id', $operacionId)
                 ->where('secuencia', $secuencia)
                 ->first();
@@ -85,7 +147,14 @@ final class M12BitacoraEscritor
      */
     private function sanitizarCambio(array $cambio): array
     {
-        unset($cambio['password'], $cambio['token'], $cambio['archivo'], $cambio['contenido']);
+        foreach (['password', 'token', 'archivo', 'contenido', 'ruta_interna', 'sha256', 'sha256_archivo', 'cuenta', 'iban'] as $clave) {
+            unset($cambio[$clave]);
+        }
+        array_walk_recursive($cambio, function (&$valor, $clave) {
+            if (is_string($clave) && preg_match('/(run|sueldo|ip|ruta|cuenta)/i', $clave)) {
+                $valor = '[omitido]';
+            }
+        });
 
         return $cambio;
     }

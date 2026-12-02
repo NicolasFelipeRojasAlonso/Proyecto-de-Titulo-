@@ -5,6 +5,7 @@ namespace App\Services\M12;
 use App\Enums\AlcanceM11;
 use App\Models\M12BitacoraEvento;
 use App\Models\User;
+use App\Services\Aportes\AportesAccesoM11;
 use App\Services\M11\AutorizacionCapacidadM11;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,6 +19,7 @@ final class ConsultaBitacoraM12Service
 
     public function __construct(
         private readonly AutorizacionCapacidadM11 $autorizacion,
+        private readonly AportesAccesoM11 $aportesAcceso,
     ) {}
 
     /**
@@ -117,9 +119,14 @@ final class ConsultaBitacoraM12Service
             return $query;
         }
 
-        return $query->where(function (Builder $q) {
+        $puedeM07 = $this->puedeConsultarEventosM07($actor);
+
+        return $query->where(function (Builder $q) use ($puedeM07) {
             $q->where('modulo', 'M11')
                 ->orWhereIn('actor_user_id', $this->idsUsuariosComite());
+            if ($puedeM07) {
+                $q->orWhere('modulo', 'M07');
+            }
         });
     }
 
@@ -133,8 +140,18 @@ final class ConsultaBitacoraM12Service
             return true;
         }
 
+        if ($evento->modulo === 'M07') {
+            return $this->puedeConsultarEventosM07($actor);
+        }
+
         return $evento->actor_user_id !== null
             && in_array((int) $evento->actor_user_id, $this->idsUsuariosComite(), true);
+    }
+
+    private function puedeConsultarEventosM07(User $actor): bool
+    {
+        return $this->aportesAcceso->puedeConsultarPeriodos($actor)
+            || $this->aportesAcceso->puedeConsultarHistorial($actor);
     }
 
     /**

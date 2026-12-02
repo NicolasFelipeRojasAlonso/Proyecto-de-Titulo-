@@ -8,7 +8,8 @@ use App\Enums\TipoCotejoFinancieroAporte;
 use App\Enums\TipoComprobanteFinancieroM07;
 use App\Enums\TipoRegularizacionAporte;
 use App\Exceptions\AporteConflictoException;
-use App\Models\AporteEvento;
+use App\Services\M07\M07EventoAuditoriaRegistro;
+use App\Services\M07\M07OperacionBitacora;
 use App\Models\AporteIdempotencia;
 use App\Models\ConciliacionAporte;
 use App\Models\CotejoFinancieroAporte;
@@ -229,23 +230,26 @@ final class RevertirRegularizacionAporteService
                 );
             }
 
-            AporteEvento::query()->create([
-                'codigo' => 'REVERSO_REGISTRADO',
-                'periodo_aporte_id' => $periodo->id,
-                'importacion_descuento_id' => $conciliacionVigente->importacion_descuento_id,
-                'user_id' => $actor->id,
-                'detalle' => [
+            app(M07EventoAuditoriaRegistro::class)->registrar(
+                'REVERSO_REGISTRADO',
+                $actor->id,
+                (int) $periodo->id,
+                (int) $conciliacionVigente->importacion_descuento_id,
+                [
                     'tipo' => 'REGULARIZACION',
+                    'regularizacion_id' => $reverso->id,
                     'regularizacion_original_id' => $original->id,
-                    'regularizacion_reverso_id' => $reverso->id,
                     'socio_id' => $original->socio_id,
-                    'movimiento_contramovimiento_id' => $contramovimiento->id,
+                    'movimiento_financiero_id' => $contramovimiento->id,
                     'movimiento_original_id' => $ingresoOriginal->id,
                     'monto_clp' => $monto,
                     'version_periodo' => $nuevaVersion,
                 ],
-                'created_at' => now(),
-            ]);
+                'periodo_aporte',
+                (string) $periodo->id,
+                M07OperacionBitacora::desdeIdempotencia(self::ACCION, $actor->id, 'periodo_aporte', $periodo->id, $clave),
+                correlacionId: (string) $periodo->id,
+            );
 
             $payload = [
                 'solicitud_huella' => $solicitudHuella,

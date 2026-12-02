@@ -5,7 +5,8 @@ namespace App\Services\Aportes;
 use App\Enums\EstadoConciliacionAporte;
 use App\Enums\EstadoImportacionDescuento;
 use App\Enums\EstadoImportacionFila;
-use App\Models\AporteEvento;
+use App\Services\M07\M07EventoAuditoriaRegistro;
+use App\Services\M07\M07OperacionBitacora;
 use App\Models\AporteIdempotencia;
 use App\Models\ConciliacionAporte;
 use App\Models\DescuentoSocio;
@@ -181,18 +182,21 @@ class ConfirmarImportacionNominaService
             $importacion->confirmado_at = now();
             $importacion->save();
 
-            AporteEvento::query()->create([
-                'codigo' => 'IMPORTACION_CONFIRMADA',
-                'periodo_aporte_id' => $periodo->id,
-                'importacion_descuento_id' => $importacion->id,
-                'user_id' => $actor->id,
-                'detalle' => [
+            app(M07EventoAuditoriaRegistro::class)->registrar(
+                'IMPORTACION_CONFIRMADA',
+                $actor->id,
+                (int) $periodo->id,
+                (int) $importacion->id,
+                [
                     'version_periodo' => $nuevaVersion,
                     'descuentos' => $filasValidas->count(),
                     'total_nomina_clp' => $totalNomina,
                 ],
-                'created_at' => now(),
-            ]);
+                'importacion_descuento',
+                (string) $importacion->id,
+                M07OperacionBitacora::desdeIdempotencia(self::ACCION, $actor->id, 'importacion_descuento', $importacion->id, $clave),
+                correlacionId: (string) $periodo->id,
+            );
 
             $payload = $this->payloadConfirmacion($importacion->fresh(['periodoAporte']));
 
@@ -361,19 +365,22 @@ class ConfirmarImportacionNominaService
                 $importacion->motivo_reemplazo = $motivoReemplazo;
                 $importacion->save();
 
-                AporteEvento::query()->create([
-                    'codigo' => 'IMPORTACION_SUSTITUIDA',
-                    'periodo_aporte_id' => $periodo->id,
-                    'importacion_descuento_id' => $importacion->id,
-                    'user_id' => $actor->id,
-                    'detalle' => [
+                app(M07EventoAuditoriaRegistro::class)->registrar(
+                    'IMPORTACION_SUSTITUIDA',
+                    $actor->id,
+                    (int) $periodo->id,
+                    (int) $importacion->id,
+                    [
                         'version_periodo' => $nuevaVersion,
                         'reemplaza_importacion_id' => $loteAnterior->id,
                         'motivo' => $motivoReemplazo,
                         'total_nomina_clp' => $totalNomina,
                     ],
-                    'created_at' => now(),
-                ]);
+                    'importacion_descuento',
+                    (string) $importacion->id,
+                    M07OperacionBitacora::desdeIdempotencia(self::ACCION, $actor->id, 'importacion_descuento', $importacion->id, $clave),
+                    correlacionId: (string) $periodo->id,
+                );
 
                 $payload = $this->payloadConfirmacion($importacion->fresh(['periodoAporte']), true, $loteAnterior->id);
 

@@ -4,8 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\TipoComprobanteFinancieroM07;
 use App\Http\Controllers\Controller;
-use App\Models\AporteEvento;
 use App\Models\PeriodoAporte;
+use App\Services\M07\M07EventoAuditoriaRegistro;
+use App\Services\M07\M07OperacionBitacora;
 use App\Services\Aportes\AutorizarDescargaDocumentoAporteService;
 use App\Services\Aportes\DocumentoPrivadoAporteResolver;
 use App\Services\Aportes\TipoDocumentoAporteDescargable;
@@ -14,7 +15,9 @@ use App\Services\Finanzas\CargarComprobanteFinancieroPrivadoService;
 use App\Support\ComprobanteCargaOperativo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class DirectorioDocumentoAporteController extends Controller
 {
@@ -118,18 +121,23 @@ class DirectorioDocumentoAporteController extends Controller
         }
 
         $periodo = PeriodoAporte::query()->find($descriptor['periodo_aporte_id']);
-        AporteEvento::query()->create([
-            'codigo' => 'DOCUMENTO_DESCARGADO',
-            'periodo_aporte_id' => $periodo?->id,
-            'importacion_descuento_id' => $descriptor['importacion']?->id,
-            'user_id' => $user->id,
-            'detalle' => [
-                'documento_id' => $id,
-                'tipo' => $descriptor['tipo'],
-                'periodo' => $periodo?->periodo?->format('Y-m'),
-            ],
-            'created_at' => now(),
-        ]);
+        DB::transaction(function () use ($user, $id, $descriptor, $periodo) {
+            app(M07EventoAuditoriaRegistro::class)->registrar(
+                'DOCUMENTO_DESCARGADO',
+                $user->id,
+                $periodo?->id,
+                $descriptor['importacion']?->id,
+                [
+                    'documento_id' => $id,
+                    'tipo' => $descriptor['tipo'],
+                    'periodo' => $periodo?->periodo?->format('Y-m'),
+                ],
+                'documento_aporte',
+                (string) $id,
+                M07OperacionBitacora::desdeReferencia('DOCUMENTO_DESCARGADO', $user->id.'|'.$id.'|'.$descriptor['tipo'].'|'.Str::uuid()),
+                correlacionId: $periodo !== null ? (string) $periodo->id : null,
+            );
+        });
 
         return response()->download($ruta, $descriptor['nombre_descarga'], [
             'Content-Type' => $descriptor['mime'],

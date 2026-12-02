@@ -7,7 +7,7 @@ import { usuario } from '../../composables/useSession'
 const fechaDesde = ref('')
 const fechaHasta = ref('')
 const accion = ref('')
-const modulo = ref('M11')
+const modulo = ref('')
 const eventos = ref<EventoAuditoriaResumen[]>([])
 const cursor = ref<string | null>(null)
 const nextCursor = ref<string | null>(null)
@@ -69,7 +69,7 @@ onMounted(() => {
       </label>
       <label class="field">
         <span>Módulo</span>
-        <input v-model="modulo" type="text" maxlength="8" />
+        <input v-model="modulo" type="text" maxlength="8" data-testid="filtro-auditoria-modulo" />
       </label>
       <label class="field">
         <span>Acción</span>

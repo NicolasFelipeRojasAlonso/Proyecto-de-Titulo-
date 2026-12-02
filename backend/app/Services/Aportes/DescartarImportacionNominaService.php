@@ -3,7 +3,8 @@
 namespace App\Services\Aportes;
 
 use App\Enums\EstadoImportacionDescuento;
-use App\Models\AporteEvento;
+use App\Services\M07\M07EventoAuditoriaRegistro;
+use App\Services\M07\M07OperacionBitacora;
 use App\Models\AporteIdempotencia;
 use App\Models\ImportacionDescuento;
 use App\Models\User;
@@ -84,16 +85,17 @@ class DescartarImportacionNominaService
             $importacion->descartado_at = now();
             $importacion->save();
 
-            AporteEvento::query()->create([
-                'codigo' => 'IMPORTACION_DESCARTADA',
-                'periodo_aporte_id' => $importacion->periodo_aporte_id,
-                'importacion_descuento_id' => $importacion->id,
-                'user_id' => $actor->id,
-                'detalle' => [
-                    'motivo' => $motivo,
-                ],
-                'created_at' => now(),
-            ]);
+            app(M07EventoAuditoriaRegistro::class)->registrar(
+                'IMPORTACION_DESCARTADA',
+                $actor->id,
+                (int) $importacion->periodo_aporte_id,
+                (int) $importacion->id,
+                ['motivo' => $motivo],
+                'importacion_descuento',
+                (string) $importacion->id,
+                M07OperacionBitacora::desdeIdempotencia(self::ACCION, $actor->id, 'importacion_descuento', $importacion->id, $clave),
+                correlacionId: (string) $importacion->periodo_aporte_id,
+            );
 
             $payload = $this->payload($importacion->fresh(['periodoAporte']));
 

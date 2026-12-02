@@ -9,7 +9,8 @@ use App\Enums\TipoComprobanteFinancieroM07;
 use App\Enums\TipoCotejoFinancieroAporte;
 use App\Exceptions\AporteConflictoException;
 use App\Models\AbonoAporte;
-use App\Models\AporteEvento;
+use App\Services\M07\M07EventoAuditoriaRegistro;
+use App\Services\M07\M07OperacionBitacora;
 use App\Models\AporteIdempotencia;
 use App\Models\ConciliacionAporte;
 use App\Models\CotejoFinancieroAporte;
@@ -229,22 +230,25 @@ final class RevertirAbonoAporteService
                 );
             }
 
-            AporteEvento::query()->create([
-                'codigo' => 'REVERSO_REGISTRADO',
-                'periodo_aporte_id' => $periodo->id,
-                'importacion_descuento_id' => $conciliacionVigente->importacion_descuento_id,
-                'user_id' => $actor->id,
-                'detalle' => [
+            app(M07EventoAuditoriaRegistro::class)->registrar(
+                'REVERSO_REGISTRADO',
+                $actor->id,
+                (int) $periodo->id,
+                (int) $conciliacionVigente->importacion_descuento_id,
+                [
                     'tipo' => 'ABONO',
+                    'abono_id' => $reverso->id,
                     'abono_original_id' => $original->id,
-                    'abono_reverso_id' => $reverso->id,
-                    'movimiento_contramovimiento_id' => $contramovimiento->id,
+                    'movimiento_financiero_id' => $contramovimiento->id,
                     'movimiento_original_id' => $ingresoOriginal->id,
                     'monto_clp' => $monto,
                     'version_periodo' => $nuevaVersion,
                 ],
-                'created_at' => now(),
-            ]);
+                'periodo_aporte',
+                (string) $periodo->id,
+                M07OperacionBitacora::desdeIdempotencia(self::ACCION, $actor->id, 'periodo_aporte', $periodo->id, $clave),
+                correlacionId: (string) $periodo->id,
+            );
 
             $payload = [
                 'solicitud_huella' => $solicitudHuella,

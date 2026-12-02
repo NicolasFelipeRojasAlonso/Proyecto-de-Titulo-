@@ -54,7 +54,7 @@ class DirectorioAportesImportacionController extends Controller
         $this->authorize('validar', $importacion);
 
         try {
-            $actualizada = $validar->ejecutar($importacion);
+            $actualizada = $validar->ejecutar($importacion, $request->user());
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

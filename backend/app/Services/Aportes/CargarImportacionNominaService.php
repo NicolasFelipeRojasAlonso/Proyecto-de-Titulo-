@@ -11,6 +11,8 @@ use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use App\Services\M07\M07EventoAuditoriaRegistro;
+use App\Services\M07\M07OperacionBitacora;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
@@ -80,6 +82,7 @@ class CargarImportacionNominaService
             $fechaPeriodo,
             $tamano,
             $mime,
+            $periodo,
         ) {
             $periodoModel = PeriodoAporte::query()->whereDate('periodo', $fechaPeriodo)->first();
             if (! $periodoModel) {
@@ -106,7 +109,7 @@ class CargarImportacionNominaService
             Storage::disk('local')->put($nombreAlmacen, $contenido);
 
             try {
-                return ImportacionDescuento::query()->create([
+                $importacion = ImportacionDescuento::query()->create([
                     'periodo_aporte_id' => $periodoModel->id,
                     'perfil_codigo' => $perfilCodigo,
                     'perfil_version' => $perfilVersion,
@@ -120,6 +123,25 @@ class CargarImportacionNominaService
                     'contadores' => null,
                     'total_monto_clp' => null,
                 ]);
+                app(M07EventoAuditoriaRegistro::class)->registrar(
+                    'IMPORTACION_CARGADA',
+                    $actor->id,
+                    (int) $periodoModel->id,
+                    (int) $importacion->id,
+                    [
+                        'periodo' => $periodo,
+                        'perfil_codigo' => $perfilCodigo,
+                        'perfil_version' => $perfilVersion,
+                        'estado' => EstadoImportacionDescuento::Cargada->value,
+                        'tamano_bytes' => $tamano,
+                    ],
+                    'importacion_descuento',
+                    (string) $importacion->id,
+                    M07OperacionBitacora::desdeReferencia('IMPORTACION_CARGADA', (string) $importacion->id),
+                    correlacionId: (string) $periodoModel->id,
+                );
+
+                return $importacion;
             } catch (\Illuminate\Database\QueryException $e) {
                 Storage::disk('local')->delete($nombreAlmacen);
                 if (str_contains($e->getMessage(), 'importaciones_descuento_periodo_aporte_id_sha256_archivo_unique')) {

@@ -5,6 +5,9 @@ namespace App\Services\Aportes;
 use App\Enums\EstadoImportacionDescuento;
 use App\Enums\EstadoImportacionFila;
 use App\Models\ImportacionDescuento;
+use App\Models\User;
+use App\Services\M07\M07EventoAuditoriaRegistro;
+use App\Services\M07\M07OperacionBitacora;
 use App\Models\ImportacionDescuentoFila;
 use App\Support\RunChileno;
 use Carbon\Carbon;
@@ -17,7 +20,7 @@ class ValidarImportacionNominaService
         private readonly LectorNominaXlsx $lector,
     ) {}
 
-    public function ejecutar(ImportacionDescuento $importacion): ImportacionDescuento
+    public function ejecutar(ImportacionDescuento $importacion, User $actor): ImportacionDescuento
     {
         if ($importacion->estado === EstadoImportacionDescuento::Descartada) {
             throw new \DomainException('El lote fue descartado.');
@@ -48,7 +51,7 @@ class ValidarImportacionNominaService
             return $this->marcarArchivoInvalido($importacion, 'La planilla no contiene filas de datos.');
         }
 
-        return DB::transaction(function () use ($importacion, $filasLeidas, $perfil, $codigoDescuento, $formatoFecha) {
+        return DB::transaction(function () use ($importacion, $filasLeidas, $perfil, $codigoDescuento, $formatoFecha, $actor) {
             $socios = new SocioPorRunResolver();
             ImportacionDescuentoFila::query()
                 ->where('importacion_descuento_id', $importacion->id)
@@ -259,6 +262,25 @@ class ValidarImportacionNominaService
                 $importacion->validada_at = now();
             }
             $importacion->save();
+
+            if ($importacion->estado === EstadoImportacionDescuento::Validada) {
+                $validadaAt = $importacion->validada_at?->format('Y-m-d H:i:s') ?? now('UTC')->format('Y-m-d H:i:s');
+                app(M07EventoAuditoriaRegistro::class)->registrar(
+                    'IMPORTACION_VALIDADA',
+                    $actor->id,
+                    (int) $importacion->periodo_aporte_id,
+                    (int) $importacion->id,
+                    [
+                        'estado' => $importacion->estado->value,
+                        'contadores' => $conteos,
+                        'total_nomina_clp' => $importacion->total_monto_clp,
+                    ],
+                    'importacion_descuento',
+                    (string) $importacion->id,
+                    M07OperacionBitacora::desdeReferencia('IMPORTACION_VALIDAR', $importacion->id.'|'.$validadaAt),
+                    correlacionId: (string) $importacion->periodo_aporte_id,
+                );
+            }
 
             return $importacion->fresh(['periodoAporte', 'filas']);
         });
