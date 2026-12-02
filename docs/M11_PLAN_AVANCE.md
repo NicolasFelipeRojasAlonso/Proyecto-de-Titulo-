@@ -296,5 +296,7 @@ NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m06-finanzas-cart
 - **PV-04 / PV-05:** bases y redondeo productivos (marcados pendientes en UI y plantillas).
 - **PV-06:** confirmación productiva de recepción conforme (solo lectura / PENDIENTE en esta entrega).
 - Sección **ayudas/bonos** (M05/M06) en cartola.
-- Cartola directiva `GET /directorio/socios/{id}/cartola` (exportación cartola propia: local/testing hasta aprobación municipal).
+- **M10 directivo** (`55ccd66`): `GET /api/directorio/socios/{id}/cartola/*` con `cartola.*` M11 y panel en ficha; evidencia `M10DirectorioCartolaTest`, Playwright `E2E_M10_M13_DIRECTORIO_CARTOLA_OK`.
+- **M13 directivo** (entrega local): `POST /api/directorio/socios/{id}/reportes/cartola` + descarga con `reportes.reporte.exportar` y lectura M10; `M13DirectorioCartolaExportTest`; revalidación al descargar y M12 `REPORTE_CARTOLA_DESCARGADO`.
+- Cartola propia socio (`/api/socio/cartola`) sin cambio. Exportación cartola propia en producción: pendiente aprobación municipal.
 - Activación productiva piloto M07 (`APORTES_PILOTO_PERMISOS_M11`) — aprobación municipal.

@@ -3,6 +3,7 @@
 namespace App\Services\M13;
 
 use App\Models\ReporteSocioSolicitud;
+use App\Models\Socio;
 use App\Models\User;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -15,14 +16,26 @@ final class ConsultarReporteCartolaSocioService
 
     public function ejecutar(User $user, string $publicId): array
     {
-        $this->autorizacion->revalidarPermisoExportacion($user);
-        $socio = $this->autorizacion->socioDesdeSesion($user);
-
         $solicitud = ReporteSocioSolicitud::query()->where('public_id', $publicId)->first();
-        if ($solicitud === null || (int) $solicitud->socio_id !== (int) $socio->id) {
+        if ($solicitud === null) {
             throw new NotFoundHttpException;
         }
-        $this->autorizacion->revalidarAlcancePropio($user, $socio);
+
+        if ($user->esDirectorio()) {
+            $this->autorizacion->revalidarPermisoExportacionDirectorio($user);
+            $socio = Socio::query()->findOrFail((int) $solicitud->socio_id);
+            if ((int) $solicitud->solicitante_user_id !== (int) $user->id) {
+                throw new NotFoundHttpException;
+            }
+            $this->autorizacion->revalidarLecturaCartolaDirectorio($user, $socio);
+        } else {
+            $this->autorizacion->revalidarPermisoExportacion($user);
+            $socio = $this->autorizacion->socioDesdeSesion($user);
+            if ((int) $solicitud->socio_id !== (int) $socio->id) {
+                throw new NotFoundHttpException;
+            }
+            $this->autorizacion->revalidarAlcancePropio($user, $socio);
+        }
 
         return [
             'reporte_id' => $solicitud->public_id,

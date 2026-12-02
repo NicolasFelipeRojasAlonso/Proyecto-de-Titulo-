@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\DirectorioNotificacionesController;
 use App\Http\Controllers\Api\DirectorioAporteMunicipalController;
 use App\Http\Controllers\Api\DirectorioIncorporacionController;
 use App\Http\Controllers\Api\DirectorioSocioController;
+use App\Http\Controllers\Api\DirectorioReportesController;
 use App\Http\Controllers\Api\DirectorioSocioCartolaController;
 use App\Http\Controllers\Api\DirectorioSeguridadCuposController;
 use App\Http\Controllers\Api\DirectorioSeguridadDelegacionesController;
@@ -56,6 +57,11 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/socios', [DirectorioSocioController::class, 'index'])->name('directorio.socios.index');
         Route::get('/socios/{id}', [DirectorioSocioController::class, 'show'])->name('directorio.socios.show');
+        Route::post('/socios/{socioId}/reportes/cartola', [DirectorioReportesController::class, 'storeCartolaSocio'])
+            ->whereNumber('socioId');
+        Route::get('/reportes/{reporteId}', [DirectorioReportesController::class, 'show']);
+        Route::get('/reportes/{reporteId}/descarga', [DirectorioReportesController::class, 'descarga']);
+
         Route::prefix('socios/{id}/cartola')->whereNumber('id')->group(function () {
             Route::get('/resumen', [DirectorioSocioCartolaController::class, 'resumen']);
             Route::get('/movimientos', [DirectorioSocioCartolaController::class, 'movimientos']);

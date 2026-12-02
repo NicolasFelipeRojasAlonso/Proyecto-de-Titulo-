@@ -4,6 +4,7 @@ import {
   fetchCartolaDirectorioMovimientos,
   fetchCartolaDirectorioResumen,
 } from '../api/cartolaDirectorio'
+import { consultarReporteDirectorio, descargarReporteDirectorio, solicitarCartolaDirectorio } from '../api/reportesDirectorio'
 import { clp, fechaCorta } from '../utils/formato'
 
 const props = defineProps<{ socioId: number }>()
@@ -17,6 +18,8 @@ const salud = ref<{ tope_clp: number; consumo_neto_clp: number; disponible_clp: 
 )
 const movimientos = ref<{ fecha?: string; concepto?: string; importe_clp?: number; folio_origen?: string }[]>([])
 const filtroSeccion = ref<'salud' | 'ayudas'>('salud')
+const exportando = ref(false)
+const exportMensaje = ref('')
 
 async function cargar() {
   cargando.value = true
@@ -45,6 +48,39 @@ async function cargar() {
   }
 }
 
+async function exportarExcel() {
+  if (!revision.value) return
+  exportando.value = true
+  exportMensaje.value = ''
+  try {
+    const idem = `dir-cartola-${props.socioId}-${crypto.randomUUID()}`
+    const creado = await solicitarCartolaDirectorio(
+      props.socioId,
+      {
+        tipo: 'CARTOLA_SOCIO',
+        anio,
+        secciones: [filtroSeccion.value === 'ayudas' ? 'ayudas' : 'salud'],
+        revision_cartola: revision.value,
+      },
+      idem,
+    )
+  let reporteId = creado.reporte_id
+    if (creado.estado !== 'LISTO') {
+      const poll = await consultarReporteDirectorio(reporteId)
+      if (!poll.descarga_disponible) {
+        exportMensaje.value = 'El archivo aún no está listo.'
+        return
+      }
+    }
+    await descargarReporteDirectorio(reporteId)
+    exportMensaje.value = 'Exportación descargada.'
+  } catch {
+    exportMensaje.value = 'No fue posible exportar (permisos M10/M13 o revisión obsoleta).'
+  } finally {
+    exportando.value = false
+  }
+}
+
 watch(() => [props.socioId, filtroSeccion.value], cargar, { immediate: true })
 onMounted(cargar)
 </script>
@@ -52,9 +88,15 @@ onMounted(cargar)
 <template>
   <section class="panel">
     <header class="panel__head">
-      <h2 class="h3">Cartola {{ anio }}</h2>
-      <p v-if="revision" class="muted">Revisión {{ revision }}</p>
+      <div>
+        <h2 class="h3">Cartola {{ anio }}</h2>
+        <p v-if="revision" class="muted">Revisión {{ revision }}</p>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" :disabled="exportando || !revision" @click="exportarExcel">
+        {{ exportando ? 'Exportando…' : 'Exportar Excel' }}
+      </button>
     </header>
+    <p v-if="exportMensaje" class="muted">{{ exportMensaje }}</p>
     <div class="panel__body stack">
       <p v-if="cargando" class="muted">Cargando cartola…</p>
       <p v-else-if="error" class="form-error">{{ error }}</p>
