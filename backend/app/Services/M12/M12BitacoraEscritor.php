@@ -19,6 +19,8 @@ final class M12BitacoraEscritor
 
     private const PRODUCTOR_M09 = 'M09';
 
+    private const PRODUCTOR_M10 = 'M10';
+
     private static bool $falloForzadoPruebas = false;
 
     public static function forzarFalloEnPruebas(bool $fallo): void
@@ -130,6 +132,35 @@ final class M12BitacoraEscritor
         return $this->agregar(
             self::PRODUCTOR_M09,
             'M09',
+            $accion,
+            $actorId,
+            $cambio,
+            $tipoEntidad,
+            $entidadId,
+            $operacionId,
+            $secuencia,
+            $correlacionId,
+            $eventoRef,
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $cambio
+     */
+    public function agregarDesdeM10(
+        string $accion,
+        int $actorId,
+        array $cambio,
+        ?string $tipoEntidad = null,
+        ?string $entidadId = null,
+        ?string $operacionId = null,
+        int $secuencia = 1,
+        ?string $correlacionId = null,
+        ?string $eventoRef = null,
+    ): M12BitacoraEvento {
+        return $this->agregar(
+            self::PRODUCTOR_M10,
+            'M10',
             $accion,
             $actorId,
             $cambio,

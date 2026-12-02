@@ -115,5 +115,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/solicitudes', [SocioReembolsoController::class, 'index']);
         Route::post('/solicitudes/reembolso', [SocioReembolsoController::class, 'store']);
         Route::get('/cartola', [SocioCartolaController::class, 'index']);
+        Route::get('/cartola/resumen', [SocioCartolaController::class, 'resumen']);
+        Route::get('/cartola/movimientos', [SocioCartolaController::class, 'movimientos']);
+        Route::get('/cartola/movimientos/{movimientoId}', [SocioCartolaController::class, 'movimientoDetalle']);
+        Route::get('/cartola/movimientos/{movimientoId}/recepcion', [SocioCartolaController::class, 'recepcion']);
+        Route::get('/cartola/movimientos/{movimientoId}/colilla', [SocioCartolaController::class, 'colilla']);
     });
 });

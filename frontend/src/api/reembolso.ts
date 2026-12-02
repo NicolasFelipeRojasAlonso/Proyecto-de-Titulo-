@@ -15,14 +15,35 @@ export interface CartolaResponse {
   anual: number
   utilizado: number
   disponible: number
+  reservado?: number
   movimientos: {
+    movimiento_id?: string
     fecha: string
     tipo: string
     medio: string
     referencia?: string
     monto: number
-    saldo: number
+    saldo: number | null
+    saldo_historico_etiqueta?: string | null
+    folio?: string
+    recepcion?: string
   }[]
+}
+
+export interface CartolaResumenM10 {
+  data: {
+    anio: number
+    revision_cartola: string
+    consultada_at: string
+    salud: {
+      estado: string
+      anio_cupo: number
+      tope_clp: number
+      reservado_clp: number
+      consumo_neto_clp: number
+      disponible_clp: number
+    }
+  }
 }
 
 interface ApiSolicitud {
@@ -128,6 +149,11 @@ export async function crearSolicitudReembolso(
 export async function fetchCartola(anio?: number): Promise<CartolaResponse> {
   const q = anio ? `?anio=${anio}` : ''
   return apiFetch<CartolaResponse>(`/socio/cartola${q}`)
+}
+
+export async function fetchCartolaResumen(anio?: number): Promise<CartolaResumenM10> {
+  const q = anio ? `?anio=${anio}` : ''
+  return apiFetch<CartolaResumenM10>(`/socio/cartola/resumen${q}`)
 }
 
 export async function fetchSolicitudesDirectorio(): Promise<Solicitud[]> {

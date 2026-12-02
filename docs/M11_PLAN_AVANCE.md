@@ -21,53 +21,48 @@ Base: `efa444582e3a31ea9d66f413a8eb2a3b267f2d9d`. Datos sintéticos en local/tes
 | M12 consulta bitácora (lectura) | `dadd8f4` | (véase cierre) | OK | `E2E_M12_AUDITORIA_OK`, API `directorio/auditoria/eventos` |
 | M07 → M12 Bitácora | `5416cc7` | 205 passed | OK | `E2E_M07_M12_AUDITORIA_ABONO_OK`, piloto `E2E_M07_PILOTO_PERMISOS_OK` |
 | M04/M09 → M12 (pago reembolso) | `3873eeb` | 208 passed | — | `M12M04M09BitacoraIntegracionTest`, correlación única operación |
+| M04/M09 fuente salud (cartola) | `39183a1` | 212 passed | — | egreso `REEMBOLSO_SALUD`, proyecciones cupo/pago |
+| M10 cartola salud (socio) | *(commit 2)* | 212 passed | OK | `E2E_M10_CARTOLA_SALUD_OK`, `M10CartolaSaludTest` |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    208 passed (1229 assertions)
-Duration: ~16s
+Tests:    212 passed (1266 assertions)
+Duration: ~10s
 ```
 
-### Playwright (entregas 2026-12-01)
+### Playwright (entregas 2026-12-02)
 
 | Escenario | Salida clave |
 |-----------|----------------|
-| Piloto M07 (`prepare_e2e_m07_piloto_m11.php`, `APORTES_PILOTO_PERMISOS_M11=true`) | `E2E_M07_PILOTO_PERMISOS_OK`, `E2E_M07_REVOKE_DESCARGA_OK` |
-| M07 abono + auditoría M12 (`prepare_e2e_m07_m12_auditoria_abono.php`) | `E2E_M07_M12_AUDITORIA_ABONO_OK` |
-| Legado descarga (sin piloto, `aportes_e2e_historial_descarga.sqlite`) | `E2E_APORTES_HISTORIAL_DESCARGA_OK` |
-| Auditoría M12 (`prepare_e2e_m12_auditoria.php`) | `E2E_M12_AUDITORIA_OK` |
+| Cartola salud M10 (`prepare_e2e_m10_cartola_salud.php`) | `E2E_M10_CARTOLA_SALUD_OK` |
+| Piloto M07 | `E2E_M07_PILOTO_PERMISOS_OK` |
+| M07 abono + auditoría M12 | `E2E_M07_M12_AUDITORIA_ABONO_OK` |
+| Auditoría M12 | `E2E_M12_AUDITORIA_OK` |
 
 ### Comandos de verificación
 
 ```bash
 cd backend && php artisan test
 cd frontend && npm run build
-# Piloto M07
-cd backend && php scripts/prepare_e2e_m07_piloto_m11.php
-DB_DATABASE=.../m07_piloto_m11_e2e.sqlite APORTES_PILOTO_PERMISOS_M11=true php artisan serve --port=8001
-cd frontend && node scripts/e2e-m07-piloto-permisos.mjs
-# Legado (regresión aparte)
-cd backend && php scripts/prepare_e2e_historial_descarga.php
-cd frontend && node scripts/e2e-aportes-historial-descarga.mjs
-# M12 auditoría
-cd backend && php scripts/prepare_e2e_m12_auditoria.php
-cd frontend && node scripts/e2e-m12-auditoria.mjs
-# M07 → M12 (abono/reverso en auditoría)
-cd backend && php scripts/prepare_e2e_m07_m12_auditoria_abono.php
-DB_DATABASE=.../m07_m12_auditoria_abono.sqlite APORTES_PILOTO_PERMISOS_M11=true php artisan serve --port=8001
-cd frontend && M11_E2E_SKIP_PREPARE=1 node scripts/e2e-m07-m12-auditoria-abono.mjs
+# M10 cartola salud
+cd backend && php scripts/prepare_e2e_m10_cartola_salud.php
+DB_DATABASE=.../m10_cartola_salud_e2e.sqlite php artisan serve --port=8001
+cd frontend && npm run dev -- --port=5173
+node scripts/e2e-m10-cartola-salud.mjs
 ```
 
 ## Matriz de cierre M04 / M09 / M10 (etapa 4 · productores)
 
 | Módulo | Estado | Notas |
 |--------|--------|-------|
-| M04 cupo salud | `3873eeb` | `CUPO_CONSUMIDO` al registrar pago de reembolso |
-| M09 finanzas / pago | `3873eeb` | `PAGO_ACREDITADO` secuencia 1, misma `operacion_id` que M04 |
-| M10 cartola | pendiente | consulta propia; eventos de exportación/descarga según M12 p.5 |
+| M04 cupo salud | `39183a1` | Proyección cupo + `CUPO_CONSUMIDO` M12 (`3873eeb`) |
+| M09 finanzas / pago | `39183a1` | Egreso acreditado, recepción en `pagos`, bitácora M12 |
+| M10 cartola salud | *(entrega 2)* | API resumen/movimientos/detalle/recepción/colilla; `GET /cartola` compatible |
 
 ## Pendiente siguiente (independiente del bloque anterior)
 
-- Activación productiva del piloto M07 (`APORTES_PILOTO_PERMISOS_M11`) sujeta a aprobación municipal.
-- Consulta identidad enmascarada / ampliaciones M12 según especificación PDF (fuera de esta entrega de solo lectura).
+- **PV-06:** confirmación productiva de recepción conforme (solo lectura / PENDIENTE en esta entrega).
+- Sección **aportes** en cartola (contrato M07) y **ayudas/bonos** (M05/M06).
+- Cartola directiva `GET /directorio/socios/{id}/cartola` y exportación M13.
+- Activación productiva piloto M07 (`APORTES_PILOTO_PERMISOS_M11`) — aprobación municipal.

@@ -12,8 +12,19 @@ const error = ref('')
 const anual = ref(150_000)
 const utilizado = ref(0)
 const disponible = ref(150_000)
+const reservado = ref(0)
 const movimientos = ref<
-  { fecha: string; tipo: string; medio: string; referencia?: string; monto: number; saldo: number }[]
+  {
+    movimiento_id?: string
+    fecha: string
+    tipo: string
+    medio: string
+    referencia?: string
+    monto: number
+    saldo: number | null
+    saldo_historico_etiqueta?: string | null
+    recepcion?: string
+  }[]
 >([])
 
 onMounted(async () => {
@@ -22,6 +33,7 @@ onMounted(async () => {
     anual.value = data.anual
     utilizado.value = data.utilizado
     disponible.value = data.disponible
+    reservado.value = data.reservado ?? 0
     movimientos.value = data.movimientos
   } catch {
     error.value = 'No fue posible cargar la cartola.'
@@ -46,7 +58,8 @@ function etiquetaMedio(medio: string, referencia?: string) {
     <StatStrip
       :items="[
         { label: 'Cupo anual salud', value: clp(anual) },
-        { label: 'Utilizado', value: clp(utilizado) },
+        { label: 'Reservado', value: clp(reservado) },
+        { label: 'Consumo neto', value: clp(utilizado) },
         { label: 'Disponible', value: clp(disponible) },
       ]"
     />
@@ -63,7 +76,8 @@ function etiquetaMedio(medio: string, referencia?: string) {
               <th>Concepto</th>
               <th>Medio / referencia</th>
               <th>Monto</th>
-              <th>Saldo</th>
+              <th>Saldo tras pago</th>
+              <th>Recepción</th>
             </tr>
           </thead>
           <tbody>
@@ -72,7 +86,13 @@ function etiquetaMedio(medio: string, referencia?: string) {
               <td>{{ movimiento.tipo }}</td>
               <td>{{ etiquetaMedio(movimiento.medio, movimiento.referencia) }}</td>
               <td>{{ clp(movimiento.monto) }}</td>
-              <td>{{ clp(movimiento.saldo) }}</td>
+              <td>
+                {{
+                  movimiento.saldo_historico_etiqueta ??
+                    (movimiento.saldo !== null ? clp(movimiento.saldo) : 'Saldo histórico no disponible')
+                }}
+              </td>
+              <td>{{ movimiento.recepcion ?? '—' }}</td>
             </tr>
           </tbody>
         </table>
@@ -94,8 +114,17 @@ function etiquetaMedio(medio: string, referencia?: string) {
               <dd>{{ etiquetaMedio(movimiento.medio, movimiento.referencia) }}</dd>
             </div>
             <div>
-              <dt>Saldo</dt>
-              <dd>{{ clp(movimiento.saldo) }}</dd>
+              <dt>Saldo tras pago</dt>
+              <dd>
+                {{
+                  movimiento.saldo_historico_etiqueta ??
+                    (movimiento.saldo !== null ? clp(movimiento.saldo) : 'Saldo histórico no disponible')
+                }}
+              </dd>
+            </div>
+            <div>
+              <dt>Recepción</dt>
+              <dd>{{ movimiento.recepcion ?? '—' }}</dd>
             </div>
           </dl>
         </article>

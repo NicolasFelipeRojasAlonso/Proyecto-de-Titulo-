@@ -3,37 +3,119 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\M09\SaludPagoProyeccionService;
+use App\Services\M10\CartolaSaludConsultaService;
+use App\Services\M10\EntregarColillaPagoSaludService;
+use App\Services\M04\SaludCupoProyeccionService;
 use App\Services\Reembolso\CupoSaludService;
-use App\Services\Reembolso\ReglasReembolso;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class SocioCartolaController extends Controller
 {
-    public function index(Request $request, CupoSaludService $cupo)
+    public function index(
+        Request $request,
+        CupoSaludService $cupo,
+        SaludCupoProyeccionService $cupoM04,
+        CartolaSaludConsultaService $cartola,
+    ): JsonResponse {
+        $socio = $request->user()->socio;
+        abort_unless($socio, 403);
+        $anio = (int) $request->integer('anio', now()->year);
+
+        $resumen = $cupoM04->resumenCupo($socio, $anio);
+        $pagos = $cartola->pagosSalud($socio, $anio, 1, 100);
+
+        $movimientos = collect($pagos['data'])->map(function (array $p) use ($cupoM04) {
+            $cupo = $cupoM04->cupoMovimientoPorPago((int) $p['pago_id']);
+            $saldo = $cupoM04->saldoHistorico($cupo);
+
+            return [
+                'movimiento_id' => $p['movimiento_id'],
+                'fecha' => $p['fecha_efectiva'],
+                'tipo' => $p['concepto'],
+                'medio' => $p['medio'] ?? '—',
+                'referencia' => $p['referencia'],
+                'monto' => $p['importe_clp'],
+                'saldo' => $saldo['saldo_resultante_clp'],
+                'saldo_historico_etiqueta' => $saldo['saldo_historico_etiqueta'],
+                'folio' => $p['folio'],
+                'recepcion' => $p['recepcion']['estado_etiqueta'],
+            ];
+        })->values()->all();
+
+        return response()->json([
+            'anio' => $anio,
+            'anual' => $resumen['tope_clp'],
+            'utilizado' => $resumen['consumo_neto_clp'],
+            'disponible' => $resumen['disponible_clp'],
+            'reservado' => $resumen['reservado_clp'],
+            'movimientos' => $movimientos,
+        ]);
+    }
+
+    public function resumen(Request $request, CartolaSaludConsultaService $cartola): JsonResponse
     {
         $socio = $request->user()->socio;
         abort_unless($socio, 403);
         $anio = (int) $request->integer('anio', now()->year);
 
-        $movimientos = $socio->movimientosCupo()
-            ->where('anio', $anio)
-            ->orderByDesc('created_at')
-            ->get()
-            ->map(fn ($m) => [
-                'fecha' => $m->created_at->format('Y-m-d'),
-                'tipo' => $m->concepto,
-                'medio' => $m->medio ?? '—',
-                'referencia' => $m->referencia,
-                'monto' => $m->monto,
-                'saldo' => $m->saldo_resultante,
-            ]);
+        return response()->json(['data' => $cartola->resumen($socio, $anio)]);
+    }
 
-        return response()->json([
-            'anio' => $anio,
-            'anual' => ReglasReembolso::TOPE_ANUAL_CLP,
-            'utilizado' => $cupo->utilizadoEnAnio($socio, $anio),
-            'disponible' => $cupo->saldoDisponible($socio, $anio),
-            'movimientos' => $movimientos,
-        ]);
+    public function movimientos(Request $request, CartolaSaludConsultaService $cartola): JsonResponse
+    {
+        $socio = $request->user()->socio;
+        abort_unless($socio, 403);
+        $anio = (int) $request->integer('anio', now()->year);
+        $seccion = $request->string('seccion', 'salud')->toString();
+        if ($seccion !== 'salud') {
+            return response()->json(['data' => [], 'meta' => ['total' => 0]]);
+        }
+
+        $page = max(1, (int) $request->integer('page', 1));
+        $perPage = min(100, max(1, (int) $request->integer('per_page', 20)));
+
+        return response()->json($cartola->pagosSalud($socio, $anio, $page, $perPage));
+    }
+
+    public function movimientoDetalle(
+        Request $request,
+        string $movimientoId,
+        CartolaSaludConsultaService $cartola,
+    ): JsonResponse {
+        $socio = $request->user()->socio;
+        abort_unless($socio, 403);
+
+        $detalle = $cartola->detalleSalud($socio, $movimientoId);
+        abort_if($detalle === null, 404);
+
+        return response()->json(['data' => $detalle]);
+    }
+
+    public function recepcion(
+        Request $request,
+        string $movimientoId,
+        CartolaSaludConsultaService $cartola,
+        SaludPagoProyeccionService $pagoM09,
+    ): JsonResponse {
+        $socio = $request->user()->socio;
+        abort_unless($socio, 403);
+
+        $pago = $cartola->pagoPropio($socio, $movimientoId);
+        abort_if($pago === null, 404);
+
+        return response()->json(['data' => $pagoM09->recepcion($pago)]);
+    }
+
+    public function colilla(
+        Request $request,
+        string $movimientoId,
+        EntregarColillaPagoSaludService $colilla,
+    ) {
+        $socio = $request->user()->socio;
+        abort_unless($socio, 403);
+
+        return $colilla->descargar($socio, $request->user(), $movimientoId);
     }
 }
