@@ -133,6 +133,61 @@ final class E2eHistorialCon09ApplicationSeeder extends TestCase
         ]);
     }
 
+    /**
+     * CON-09 con reverso (S-02 en revisión) + salud propia para exportación M13 E2E.
+     *
+     * @return array<string, mixed>
+     */
+    public function sembrarM13ExportCartolaCon09(): array
+    {
+        $ctx = $this->periodoCon06Regularizada();
+        Sanctum::actingAs($this->directorioCon09());
+
+        ComprobantePrivadoFactory::guardar(5600);
+        $this->postJson("/api/directorio/aportes/regularizaciones/{$ctx['reg_s02_id']}/revertir", [
+            'version_esperada' => $ctx['version_regularizada'],
+            'motivo' => 'CON-09 export M13 E2E',
+            'documento_id' => 5600,
+            'fecha_efectiva' => '2026-10-11',
+        ], ['Idempotency-Key' => 'e2e-m13-rev'])->assertCreated();
+
+        $maria = \App\Models\User::query()->where('email', 'maria.rechazo@ejemplo.cl')->firstOrFail();
+        $directorio = $this->directorioCon09();
+        $crear = $this->app->make(\App\Services\Reembolso\CrearSolicitudReembolsoService::class);
+        $workflow = $this->app->make(\App\Services\Reembolso\SolicitudWorkflowService::class);
+        $solicitud = $crear->ejecutar(
+            $maria,
+            'medicamentos',
+            now()->subDays(5)->toDateString(),
+            12_500,
+            'fonasa',
+            [
+                ['tipo_requisito' => 'Receta médica', 'archivo' => UploadedFile::fake()->create('receta.pdf', 40)],
+                ['tipo_requisito' => 'Boleta', 'archivo' => UploadedFile::fake()->create('boleta.pdf', 40)],
+            ],
+        );
+        $workflow->aprobar($solicitud, $directorio);
+        $workflow->registrarPago(
+            $solicitud->fresh(['socio']),
+            $directorio,
+            'transferencia',
+            'M13-E2E',
+            now()->subDays(3)->toDateString(),
+            12_500,
+        );
+
+        return array_merge($ctx, [
+            'anio' => 2026,
+            'periodo' => $ctx['periodo'],
+            's02_email' => 'maria.rechazo@ejemplo.cl',
+            's02_password' => 'socio123',
+            's01_email' => 'elena.vargas@ejemplo.cl',
+            'monto_s02_ultimo_publicado_clp' => 35_000,
+            'monto_s01_clp' => 40_000,
+            'salud_monto_clp' => 12_500,
+        ]);
+    }
+
     public function sembrarCon09ConReverso(): array
     {
         $ctx = $this->periodoCon06Regularizada();
