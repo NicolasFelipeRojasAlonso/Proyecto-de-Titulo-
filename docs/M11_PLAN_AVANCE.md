@@ -30,12 +30,13 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M13 Playwright CON-09 | `eaf0094` | — | OK | `E2E_M13_CARTOLA_EXPORT_CON09_OK`, `verify_e2e_http_m13.php` + `verify_e2e_m13_export_con09_xlsx.php` |
 | M14 configuración (flujo 1) | `ddcb517` | 233 passed | OK | `M14ConfiguracionFlujoTest` |
 | M14 agenda/cierres VER-01–03 | `b08c9bc` | 233 passed | OK | `M14ConfiguracionAgendaVerTest`, `POST .../cierres`, `E2E_M14_CONFIGURACION_OK` |
+| M05 nacimiento (flujo 1) | *(commit M05)* | 239 passed | OK | `M05BeneficioNacimientoFlujoTest`, `E2E_M05_BENEFICIOS_NACIMIENTO_OK` |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    233 passed (1483 assertions)
-Duration: ~11s
+Tests:    239 passed (1550 assertions)
+Duration: ~12s
 ```
 
 ### Playwright (entregas 2026-12-02)
@@ -99,9 +100,25 @@ cd frontend && M14_E2E_SKIP_PREPARE=1 NODE_PATH=../docs/evidencias-ea2/node_modu
 - UI: **Programar cierre** en `ConfiguracionView.vue`. Tests `M14ConfiguracionAgendaVerTest` (VER-01 víspera/día activación, VER-02 vigente hoy, VER-03 cierre e historial).
 - Playwright: simulación 50.126 CLP, publicación, cierre `2028-01-01`, agenda consultada → `E2E_M14_CONFIGURACION_OK`.
 
-### Próxima entrega (M05)
+### M05 · nacimiento socio (flujo 1)
 
-- Al **enviar solicitud**, consumir regla vigente a la fecha del trámite y **congelar** versión de beneficio, base, tasa/importe y referencias de programación en el expediente (trazabilidad spec p. 8).
+- Catálogo: `GET /api/socio/beneficios/catalogo` (reglas **BENEFICIO** vigentes M14).
+- Borrador → certificado → `POST .../previsualizar` → `POST .../enviar` con **Idempotency-Key** y versiones esperadas; **409** `REGLA_CAMBIADA` / `BASE_NO_VIGENTE` / `OTORGAMIENTO_DUPLICADO`.
+- Ejemplo sintético: base **$400.000 × 20 % = $80.000** congelados en expediente **PENDIENTE** + `SOLICITUD_ENVIADA` M12.
+- UI: `BeneficiosSocioView.vue` conectada a API.
+
+```bash
+php backend/scripts/prepare_e2e_m05_beneficios.php
+cd backend && php artisan optimize:clear && php artisan serve --port=8001
+cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --port=5173
+cd frontend && NODE_PATH=../docs/evidencias-ea2/node_modules E2E_API_BASE=http://127.0.0.1:8001 node scripts/e2e-m05-beneficios-nacimiento.mjs
+```
+
+- Playwright (2026-12-02): `E2E_M05_BENEFICIOS_NACIMIENTO_OK folio=BEN-2026-001`.
+
+### Próxima entrega (M05 flujo 2)
+
+- Bandeja y **revisión** directorio (`beneficios.solicitud.revisar` / resolver), sin pago masivo (M06).
 
 ## Matriz de cierre M04 / M09 / M10 (etapa 4 · productores)
 

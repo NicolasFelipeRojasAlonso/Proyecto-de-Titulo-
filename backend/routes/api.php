@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\DirectorioSeguridadUsuariosController;
 use App\Http\Controllers\Api\DirectorioSolicitudController;
 use App\Http\Controllers\Api\SocioCargaFamiliarController;
 use App\Http\Controllers\Api\SocioIncorporacionController;
+use App\Http\Controllers\Api\SocioBeneficiosController;
 use App\Http\Controllers\Api\SocioCartolaController;
 use App\Http\Controllers\Api\SocioReportesController;
 use App\Http\Controllers\Api\SocioReembolsoController;
@@ -134,6 +135,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/incorporacion', [SocioIncorporacionController::class, 'show']);
         Route::post('/incorporacion', [SocioIncorporacionController::class, 'store']);
         Route::get('/cargas-familiares', [SocioCargaFamiliarController::class, 'index']);
+
+        Route::prefix('beneficios')->group(function () {
+            Route::get('/catalogo', [SocioBeneficiosController::class, 'catalogo']);
+            Route::get('/solicitudes', [SocioBeneficiosController::class, 'indexSolicitudes']);
+            Route::post('/solicitudes', [SocioBeneficiosController::class, 'storeSolicitud']);
+            Route::get('/solicitudes/{id}', [SocioBeneficiosController::class, 'showSolicitud'])->whereNumber('id');
+            Route::patch('/solicitudes/{id}', [SocioBeneficiosController::class, 'patchSolicitud'])->whereNumber('id');
+            Route::post('/solicitudes/{id}/documentos', [SocioBeneficiosController::class, 'storeDocumento'])->whereNumber('id');
+            Route::post('/solicitudes/{id}/previsualizar', [SocioBeneficiosController::class, 'previsualizar'])->whereNumber('id');
+            Route::post('/solicitudes/{id}/enviar', [SocioBeneficiosController::class, 'enviar'])->whereNumber('id');
+        });
         Route::get('/cupo-salud', [SocioReembolsoController::class, 'cupo']);
         Route::get('/solicitudes', [SocioReembolsoController::class, 'index']);
         Route::post('/solicitudes/reembolso', [SocioReembolsoController::class, 'store']);

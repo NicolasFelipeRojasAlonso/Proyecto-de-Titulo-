@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class BeneficioSolicitud extends Model
+{
+    protected $table = 'beneficios_solicitudes';
+
+    protected $fillable = [
+        'socio_id',
+        'beneficio_codigo',
+        'regla_id',
+        'estado',
+        'revision',
+        'revision_expediente',
+        'folio',
+        'fecha_evento',
+        'carga_id',
+        'fecha_referencia_regla',
+        'regla_version_id',
+        'base_version_id',
+        'base_clp',
+        'tasa_pct',
+        'importe_exacto_clp',
+        'importe_calculado_clp',
+        'elegibilidad',
+        'calculo_snapshot',
+        'idempotency_envio',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'fecha_evento' => 'date',
+            'fecha_referencia_regla' => 'date',
+            'elegibilidad' => 'array',
+            'calculo_snapshot' => 'array',
+        ];
+    }
+
+    public function socio(): BelongsTo
+    {
+        return $this->belongsTo(Socio::class);
+    }
+
+    public function documentos(): HasMany
+    {
+        return $this->hasMany(BeneficioSolicitudDocumento::class, 'solicitud_id');
+    }
+}

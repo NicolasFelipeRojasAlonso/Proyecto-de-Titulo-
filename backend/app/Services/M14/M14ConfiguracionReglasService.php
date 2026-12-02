@@ -681,6 +681,31 @@ final class M14ConfiguracionReglasService
                 'fuente_ref' => 'Acuerdo ficticio DEMO-CFG-12',
             ];
         }
+        if ($clase === 'BASE' && $codigo === 'BASE_NACIMIENTO') {
+            return [
+                'concepto' => 'Base nacimiento · ejemplo M05',
+                'base_clp' => 400_000,
+                'moneda' => 'CLP',
+                'periodo_inicio' => '2026-01-01',
+                'periodo_fin_exclusivo' => '2027-01-01',
+                'fuente_ref' => 'DEMO-M05-BASE',
+            ];
+        }
+        if ($clase === 'BENEFICIO' && $codigo === 'NACIMIENTO') {
+            return [
+                'modalidad' => 'INDIVIDUAL',
+                'etiqueta' => 'Nacimiento',
+                'calculo' => [
+                    'metodo' => 'PORCENTAJE_BASE',
+                    'tasa_pct' => '20.0000',
+                    'base_codigo' => 'BASE_NACIMIENTO',
+                    'criterio_periodo' => 'FECHA_EVENTO',
+                    'redondeo_codigo' => 'HALF_UP',
+                ],
+                'requisitos_documento' => ['certificado_nacimiento'],
+                'requiere_carga' => true,
+            ];
+        }
         if ($clase === 'BENEFICIO' && $codigo === 'NAVIDAD') {
             return [
                 'modalidad' => 'LOTE',

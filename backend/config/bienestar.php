@@ -63,4 +63,8 @@ return [
     'reportes' => [
         'cartola_socio_habilitada' => env('REPORTES_CARTOLA_SOCIO_HABILITADA', true),
     ],
+
+    'beneficios' => [
+        'solicitudes_habilitadas' => env('BENEFICIOS_SOLICITUDES_HABILITADAS', true),
+    ],
 ];

@@ -1,0 +1,114 @@
+import { apiFetch, ApiError } from './client'
+
+export interface BeneficioCatalogoItem {
+  codigo: string
+  regla_id: number
+  etiqueta: string
+  modalidad: string | null
+  regla_version_id: number
+  requisitos_documento: string[]
+  requiere_carga: boolean
+  calculo_resumen?: { tasa_pct: string; base_codigo: string | null } | null
+}
+
+export interface BeneficioSolicitud {
+  id: number
+  beneficio_codigo: string
+  estado: string
+  folio: string | null
+  revision: number
+  revision_expediente: number | null
+  fecha_evento: string | null
+  carga_id: number | null
+  regla_version_id: number | null
+  base_version_id: number | null
+  importe_calculado_clp: number | null
+  importe_exacto_clp: string | null
+  base_clp: number | null
+  tasa_pct: string | null
+  documentos: { id: number; proposito: string; nombre_original: string }[]
+}
+
+export interface PrevisualizarBeneficio {
+  solicitud_id: number
+  revision: number
+  regla_version_id: number
+  base_version_id: number | null
+  calculo: {
+    base_clp: number
+    tasa_pct: string
+    importe_exacto_clp: string
+    importe_redondeado_clp: number
+  }
+  documento_ids: number[]
+}
+
+export async function fetchBeneficiosCatalogo(): Promise<BeneficioCatalogoItem[]> {
+  const res = await apiFetch<{ data: BeneficioCatalogoItem[] }>('/socio/beneficios/catalogo')
+  return res.data
+}
+
+export async function crearBorradorBeneficio(beneficioCodigo: string): Promise<BeneficioSolicitud> {
+  const res = await apiFetch<{ data: BeneficioSolicitud }>('/socio/beneficios/solicitudes', {
+    method: 'POST',
+    body: JSON.stringify({ beneficio_codigo: beneficioCodigo }),
+  })
+  return res.data
+}
+
+export async function actualizarBorradorBeneficio(
+  id: number,
+  payload: { version_esperada: number; fecha_evento?: string; carga_id?: number | null },
+): Promise<BeneficioSolicitud> {
+  const res = await apiFetch<{ data: BeneficioSolicitud }>(`/socio/beneficios/solicitudes/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+  return res.data
+}
+
+export async function adjuntarDocumentoBeneficio(id: number, proposito: string, archivo: File): Promise<void> {
+  const body = new FormData()
+  body.append('proposito', proposito)
+  body.append('archivo', archivo)
+  await apiFetch(`/socio/beneficios/solicitudes/${id}/documentos`, { method: 'POST', body })
+}
+
+export async function previsualizarBeneficio(id: number): Promise<PrevisualizarBeneficio> {
+  const res = await apiFetch<{ data: PrevisualizarBeneficio }>(`/socio/beneficios/solicitudes/${id}/previsualizar`, {
+    method: 'POST',
+  })
+  return res.data
+}
+
+export async function enviarBeneficio(
+  id: number,
+  payload: {
+    version_esperada: number
+    regla_version_esperada_id: number
+    base_version_esperada_id: number | null
+    documento_ids?: number[]
+  },
+  idempotencyKey: string,
+): Promise<BeneficioSolicitud> {
+  try {
+    const res = await apiFetch<{ data: BeneficioSolicitud }>(`/socio/beneficios/solicitudes/${id}/enviar`, {
+      method: 'POST',
+      headers: { 'Idempotency-Key': idempotencyKey },
+      body: JSON.stringify(payload),
+    })
+    return res.data
+  } catch (e) {
+    if (e instanceof ApiError && e.code) {
+      throw e
+    }
+    throw e
+  }
+}
+
+export async function fetchCargasFamiliares(): Promise<{ id: number; nombre: string; run: string; estado: string }[]> {
+  const res = await apiFetch<{ cargas: { id: number; nombre: string; run: string; estado: string }[] }>(
+    '/socio/cargas-familiares',
+  )
+  return res.cargas
+}
