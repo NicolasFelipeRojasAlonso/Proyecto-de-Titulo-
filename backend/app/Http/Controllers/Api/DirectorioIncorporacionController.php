@@ -36,10 +36,18 @@ class DirectorioIncorporacionController extends Controller
     {
         $solicitud = SolicitudIncorporacion::query()->where('folio', $folio)->with('cargas', 'user')->firstOrFail();
         $this->authorize('resolver', $solicitud);
-        $data = $request->validate(['observacion' => ['nullable', 'string', 'max:500']]);
+        $data = $request->validate([
+            'observacion' => ['nullable', 'string', 'max:500'],
+            'fecha_efectiva' => ['nullable', 'date', 'date_format:Y-m-d'],
+        ]);
 
         try {
-            $actualizada = $service->ejecutar($solicitud, $request->user(), $data['observacion'] ?? null);
+            $actualizada = $service->ejecutar(
+                $solicitud,
+                $request->user(),
+                $data['observacion'] ?? null,
+                $data['fecha_efectiva'] ?? null,
+            );
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

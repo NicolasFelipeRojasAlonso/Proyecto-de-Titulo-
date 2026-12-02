@@ -192,7 +192,9 @@ class IncorporacionFlujoTest extends TestCase
         );
         $this->assertCount(1, CargaFamiliar::query()->where('socio_id', $socio->id)->get());
 
-        $this->postJson("/api/directorio/incorporaciones/{$folioOk}/aprobar")->assertStatus(422);
+        $cargaIdAntes = CargaFamiliar::query()->where('socio_id', $socio->id)->value('id');
+        $this->postJson("/api/directorio/incorporaciones/{$folioOk}/aprobar")->assertOk();
+        $this->assertSame($cargaIdAntes, CargaFamiliar::query()->where('socio_id', $socio->id)->value('id'));
 
         $this->postJson("/api/directorio/incorporaciones/{$folioRechazo}/rechazar", [
             'causal' => 'No cumple antigüedad mínima municipal',

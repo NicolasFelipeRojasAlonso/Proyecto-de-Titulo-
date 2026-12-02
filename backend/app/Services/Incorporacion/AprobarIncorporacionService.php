@@ -9,6 +9,8 @@ use App\Models\Socio;
 use App\Models\SolicitudIncorporacion;
 use App\Models\User;
 use App\Services\Reembolso\ReglasReembolso;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -16,8 +18,16 @@ use Illuminate\Support\Facades\DB;
  */
 class AprobarIncorporacionService
 {
-    public function ejecutar(SolicitudIncorporacion $solicitud, User $actor, ?string $observacion = null): SolicitudIncorporacion
-    {
+    public function ejecutar(
+        SolicitudIncorporacion $solicitud,
+        User $actor,
+        ?string $observacion = null,
+        ?string $fechaEfectiva = null,
+    ): SolicitudIncorporacion {
+        if ($solicitud->estado === EstadoIncorporacion::Aprobada) {
+            return $solicitud->fresh(['cargas', 'historial', 'user.socio']);
+        }
+
         if ($solicitud->estado !== EstadoIncorporacion::Pendiente) {
             throw new \DomainException('Solo se pueden aprobar solicitudes pendientes.');
         }
@@ -26,9 +36,12 @@ class AprobarIncorporacionService
             throw new \DomainException('El postulante ya tiene un registro de socio.');
         }
 
-        return DB::transaction(function () use ($solicitud, $actor, $observacion) {
-            $fechaIngreso = now()->startOfDay();
+        return DB::transaction(function () use ($solicitud, $actor, $observacion, $fechaEfectiva) {
+            $fechaIngreso = $fechaEfectiva !== null && $fechaEfectiva !== ''
+                ? Carbon::parse($fechaEfectiva)->startOfDay()
+                : now()->startOfDay();
             $fechaHabilitacion = ReglasReembolso::fechaHabilitacionBeneficios($fechaIngreso);
+            $hoy = now()->startOfDay();
 
             Socio::query()->create([
                 'user_id' => $solicitud->user_id,
@@ -43,12 +56,17 @@ class AprobarIncorporacionService
 
             $socio = Socio::query()->where('user_id', $solicitud->user_id)->firstOrFail();
 
-            foreach ($solicitud->cargas as $carga) {
+            foreach ($solicitud->cargas as $index => $carga) {
+                if (Config::get('bienestar.incorporacion.simular_fallo_materializacion_carga') && $index === 0) {
+                    throw new \RuntimeException('M02_FALLO_MATERIALIZACION_CARGA_SIMULADO');
+                }
+
+                $estadoCarga = $fechaIngreso->gt($hoy) ? 'programada' : 'vigente';
                 $nueva = CargaFamiliar::query()->create([
                     'socio_id' => $socio->id,
                     'nombre' => $carga->nombre,
                     'run' => $carga->run,
-                    'estado' => 'vigente',
+                    'estado' => $estadoCarga,
                     'revision_identidad' => 1,
                 ]);
                 DB::table('carga_familiar_vigencias')->insert([

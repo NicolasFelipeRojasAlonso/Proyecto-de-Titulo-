@@ -7,6 +7,8 @@ return [
     'incorporacion' => [
         'periodo_incorporacion_bloqueante' => false,
         'mensaje_periodo_ordinario' => 'Según la regla documentada, el período ordinario de incorporación corresponde a enero–junio. Esta condición se encuentra pendiente de validación operativa.',
+        /** Solo testing: fuerza excepción al materializar cargas para CAR-10 (rollback transaccional). */
+        'simular_fallo_materializacion_carga' => env('M02_FALLO_MATERIALIZACION_CARGA', false),
     ],
 
     /**
