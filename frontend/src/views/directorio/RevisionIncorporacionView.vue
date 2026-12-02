@@ -145,7 +145,9 @@ async function rechazar() {
         <textarea v-model="observacion" rows="2" />
       </label>
       <div class="actions">
-        <button type="button" class="btn btn-primary" :disabled="procesando" @click="aprobar">Aprobar</button>
+        <button type="button" class="btn btn-primary" data-testid="incorporacion-aprobar" :disabled="procesando" @click="aprobar">
+          Aprobar
+        </button>
         <button type="button" class="btn btn-secondary" @click="panel = panel === 'rechazo' ? 'ninguno' : 'rechazo'">
           Rechazar
         </button>

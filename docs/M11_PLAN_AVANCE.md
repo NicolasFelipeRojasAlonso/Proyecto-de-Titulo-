@@ -48,7 +48,8 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M15 correo de prueba (transporte simulado) | `f1a5064` | 320 passed | OK | `M15CorreoEntregaTest`; `m15:procesar-entregas-correo`; **productivo pendiente** |
 | M04 reserva cupo salud + RN-07 | `fc02dd9` | 325 passed | OK (`index-CIh3YZzs.js`) | `M04SaludCupoReservaTest` CP RN-07; `VERIFY_M04_RESERVA_HTTP_OK` + `E2E_M04_RESERVA_CUPO_OK` (`prepare_e2e_m04_reserva_cupo.php`); **reenvío productivo PV-10 pendiente** |
 | M09 rectificación reembolso salud (M04 restitución + contramovimiento) | `2d628c0` | 331 passed | OK (`index-CIh3YZzs.js`) | API + `M09RectificacionReembolsoSaludTest`; E2E cartola `E2E_M09_RECTIFICACION_REEMBOLSO_OK`; **PV-10 sin cambios** |
-| M09 P06 Finanzas · rectificar desde UI | *(commit local)* | 333 passed | OK (`index-uTCHMCkL.js` · `10400f68a6f3763d0b6951c5e781d2bbc17835a1554be16b0b5157c6834afa6a`) | `GET .../finanzas/movimientos` + detalle; pantalla P06; `M09FinanzasMovimientoP06Test`; E2E `E2E_M09_P06_RECTIFICACION_OK`; **PV-10 sin cambios** |
+| M09 P06 Finanzas · rectificar desde UI | **`8454b6e`** | 333 passed | OK (`index-uTCHMCkL.js` · `10400f68a6f3763d0b6951c5e781d2bbc17835a1554be16b0b5157c6834afa6a`) | `GET .../finanzas/movimientos` + detalle; `M09FinanzasMovimientoP06Test`; **`E2E_M09_P06_RECTIFICACION_OK consumo=120000 disponible=30000 contramovimiento=2`**; **PV-10 sin cambios** |
+| Matriz cierre INT-01…12 + E2E M02 | *(commit local)* | 333 passed | OK | [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md): **10 V / 1 P / 0 Pen** (sintético); `E2E_M02_INCORPORACION_OK`; controles permisos/duplicidad/saldos **V** |
 
 ### Última salida PHPUnit
 
@@ -80,6 +81,7 @@ Duration: ~27s
 | Reserva cupo M04 RN-07 (`prepare_e2e_m04_reserva_cupo.php`, `verify_e2e_http_m04_reserva.php`, `e2e-m04-reserva-cupo.mjs`) | `VERIFY_M04_RESERVA_HTTP_OK disponible=7000` + `E2E_M04_RESERVA_CUPO_OK consumo=143000 reservado=0` |
 | Rectificación reembolso salud M09 (`prepare_e2e_m09_rectificacion_reembolso.php`, `verify_e2e_http_m09_rectificacion.php`, `e2e-m09-rectificacion-reembolso.mjs`) | `VERIFY_M09_RECTIFICACION_HTTP_OK consumo=120000` + `E2E_M09_RECTIFICACION_REEMBOLSO_OK consumo=120000 disponible=30000 estado=REVERTIDO` |
 | P06 Finanzas rectificación UI (`prepare_e2e_m09_p06_rectificacion.php`, `e2e-m09-p06-rectificacion.mjs`) | `E2E_M09_P06_RECTIFICACION_OK consumo=120000 disponible=30000 contramovimiento=2` (formulario pantalla; 403 socio; cartola REVERTIDO) |
+| M02 incorporación UI (`prepare_e2e_m02_incorporacion.php`, `e2e-m02-incorporacion.mjs`) | `E2E_M02_INCORPORACION_OK` (aprobación única → socio + 2 cargas) |
 
 ### M15 · avisos portal (flujo 1 · pp. 4, 9, 17, 22)
 
