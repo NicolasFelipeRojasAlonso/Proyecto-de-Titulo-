@@ -5,10 +5,19 @@ import {
   ANIO_DEMO_M08,
   EVIDENCIA_PADRON_M08,
   FUENTE_DEMOSTRACION_M08,
+  CUENTA_DEMO_ID,
+  DOC_TRANSFERENCIA_1,
+  DOC_TRANSFERENCIA_2,
+  confirmarAporteMunicipal,
   confirmarPadronAporte,
+  fetchAporteMunicipal,
   fetchPadronAporte,
   generarPadronAporte,
+  guardarAporteMunicipal,
+  listarAportesMunicipales,
+  registrarTransferenciaMunicipal,
   simularAporteMunicipal,
+  type AporteMunicipal,
   type PadronAporte,
   type SimulacionAporte,
 } from '../../api/aporteMunicipal'
@@ -19,6 +28,8 @@ import { clp } from '../../utils/formato'
 const anio = ref(ANIO_DEMO_M08)
 const padron = ref<PadronAporte | null>(null)
 const simulacion = ref<SimulacionAporte | null>(null)
+const aporte = ref<AporteMunicipal | null>(null)
+const listado = ref<AporteMunicipal[]>([])
 const mesUtm = ref('2027-08')
 const valorUtm = ref('70000')
 const cargando = ref(false)
@@ -115,17 +126,95 @@ async function simular() {
   }
 }
 
-onMounted(() => void refrescar())
+async function cargarListado() {
+  try {
+    const res = await listarAportesMunicipales()
+    listado.value = res.data
+    if (res.data[0]) {
+      const det = await fetchAporteMunicipal(res.data[0].id)
+      aporte.value = det.data
+    }
+  } catch {
+    listado.value = []
+  }
+}
+
+async function guardarCalculoAnual() {
+  if (!padron.value || padron.value.estado !== 'CONGELADO') return
+  cargando.value = true
+  mensajeError.value = ''
+  try {
+    const res = await guardarAporteMunicipal(padron.value.id, mesUtm.value, valorUtm.value)
+    aporte.value = res.data
+    mensajeExito.value = 'Cálculo anual guardado.'
+    await cargarListado()
+  } catch (err) {
+    mensajeError.value = traducir(err)
+  } finally {
+    cargando.value = false
+  }
+}
+
+async function confirmarCalculoAnual() {
+  if (!aporte.value) return
+  cargando.value = true
+  try {
+    const res = await confirmarAporteMunicipal(
+      aporte.value.id,
+      aporte.value.version,
+      EVIDENCIA_PADRON_M08,
+      `m08-ui-confirm-${aporte.value.id}`,
+    )
+    aporte.value = res.data
+    mensajeExito.value = 'Cálculo anual confirmado (caja sin movimiento).'
+    await cargarListado()
+  } catch (err) {
+    mensajeError.value = traducir(err)
+  } finally {
+    cargando.value = false
+  }
+}
+
+async function registrarRecepcion(monto: number, ref: string, docId: number, testKey: string) {
+  if (!aporte.value || aporte.value.estado !== 'CONFIRMADO') return
+  cargando.value = true
+  try {
+    await registrarTransferenciaMunicipal(
+      aporte.value.id,
+      {
+        cuenta_id: CUENTA_DEMO_ID,
+        medio: 'TRANSFERENCIA',
+        fecha_efectiva: '2027-08-15',
+        monto_clp: monto,
+        referencia: ref,
+        documento_id: docId,
+      },
+      testKey,
+    )
+    const det = await fetchAporteMunicipal(aporte.value.id)
+    aporte.value = det.data
+    mensajeExito.value = 'Recepción registrada en Finanzas.'
+    await cargarListado()
+  } catch (err) {
+    mensajeError.value = traducir(err)
+  } finally {
+    cargando.value = false
+  }
+}
+
+onMounted(() => {
+  void refrescar()
+  void cargarListado()
+})
 </script>
 
 <template>
   <PageHeader
-    descripcion="Subvención municipal: padrón histórico al corte, congelación y simulación HU-08 (sin movimiento de caja)."
+    descripcion="Subvención municipal: padrón, cálculo anual confirmado, recepciones en Finanzas (política sintética PV-M08)."
   />
 
   <p v-if="modoSintetico" class="note" data-testid="m08-sintetico-aviso">
-    UTM y padrón <strong>sintéticos</strong> (local/testing). Siguiente etapa: confirmación del cálculo y recepción en
-    M09.
+    UTM y padrón <strong>sintéticos</strong>. Diferencia recibido vs cálculo es informativa mientras PV-M08 siga pendiente.
   </p>
 
   <section class="panel" data-testid="m08-aporte-panel">
@@ -232,6 +321,81 @@ onMounted(() => void refrescar())
           Total simulado: <strong>{{ clp(Number(simulacion.monto_calculado)) }}</strong>
         </p>
       </template>
+    </div>
+  </section>
+
+  <section class="panel" style="margin-top: 0.75rem" data-testid="m08-aporte-anual-panel">
+    <div class="panel__body stack">
+      <h3 class="panel__title">Cálculo anual</h3>
+      <div class="actions">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          data-testid="m08-guardar-calculo"
+          :disabled="cargando || padron?.estado !== 'CONGELADO'"
+          @click="guardarCalculoAnual"
+        >
+          Guardar cálculo
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-testid="m08-confirmar-calculo"
+          :disabled="cargando || !aporte || aporte.estado === 'CONFIRMADO'"
+          @click="confirmarCalculoAnual"
+        >
+          Confirmar cálculo
+        </button>
+      </div>
+      <template v-if="aporte">
+        <p data-testid="m08-calculo-resumen">
+          Anual {{ clp(aporte.monto_calculado_clp) }} · Recibido {{ clp(aporte.total_recibido_clp) }} · Diferencia
+          {{ clp(aporte.diferencia_clp) }}
+        </p>
+      </template>
+      <ul v-if="listado.length" class="muted" data-testid="m08-listado-aportes">
+        <li v-for="f in listado" :key="f.id">
+          #{{ f.id }} {{ f.estado }} · {{ clp(f.monto_calculado_clp) }} · recibido {{ clp(f.total_recibido_clp) }}
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section v-if="aporte?.estado === 'CONFIRMADO'" class="panel" style="margin-top: 0.75rem" data-testid="m08-recepciones-panel">
+    <div class="panel__body stack">
+      <h3 class="panel__title">Recepciones efectivas (M09)</h3>
+      <div class="actions">
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-testid="m08-recepcion-1"
+          :disabled="cargando"
+          @click="registrarRecepcion(8_000_000, 'M08-E2E-A', DOC_TRANSFERENCIA_1, 'm08-e2e-t1')"
+        >
+          Registrar $8.000.000
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          data-testid="m08-recepcion-2"
+          :disabled="cargando"
+          @click="registrarRecepcion(7_000_000, 'M08-E2E-B', DOC_TRANSFERENCIA_2, 'm08-e2e-t2')"
+        >
+          Registrar $7.000.000
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          data-testid="m08-recepcion-dup"
+          :disabled="cargando"
+          @click="registrarRecepcion(8_000_000, 'M08-E2E-A', DOC_TRANSFERENCIA_1, 'm08-e2e-t1')"
+        >
+          Reintentar idempotente
+        </button>
+      </div>
+      <p v-if="aporte" data-testid="m08-totales-recepcion">
+        Cálculo anual {{ clp(aporte.monto_calculado_clp) }} · Total recibido {{ clp(aporte.total_recibido_clp) }}
+      </p>
     </div>
   </section>
 </template>

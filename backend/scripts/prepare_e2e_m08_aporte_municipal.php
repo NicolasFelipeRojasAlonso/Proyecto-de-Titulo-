@@ -30,6 +30,7 @@ Tests\Support\M11EscenarioSynth::matrizSeguridadAdmin($politicaId);
 $dir = Tests\Support\M11EscenarioSynth::ocuparCupo(1, 'directorio@peralillo.demo', 'ADMIN_COMITE')['user'];
 $dir->forceFill(['password' => Illuminate\Support\Facades\Hash::make('directorio123')])->save();
 Tests\Support\M08EscenarioSynth::evidenciasM08();
+Tests\Support\M08EscenarioSynth::comprobantesTransferenciaDemo();
 Tests\Support\M08EscenarioSynth::padronCincuentaCuatroCompleto();
 
 copy($snapshot, $target);
@@ -43,8 +44,9 @@ file_put_contents($root.'/database/.e2e_m08_aporte_municipal_meta.json', json_en
     'importe_esperado_clp' => 15_120_000,
     'valor_utm' => '70000',
     'mes_utm' => '2027-08',
-    'pendiente_confirmacion_calculo_m09' => true,
-    'pendiente_recepcion_efectiva_m09' => true,
+    'documento_transferencia_1' => Tests\Support\M08EscenarioSynth::DOCUMENTO_TRANSFERENCIA_1,
+    'documento_transferencia_2' => Tests\Support\M08EscenarioSynth::DOCUMENTO_TRANSFERENCIA_2,
+    'total_recibido_esperado_clp' => 15_000_000,
 ], JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT));
 
 echo "E2E_M08_APORTE_MUNICIPAL_PREPARE_OK\n";

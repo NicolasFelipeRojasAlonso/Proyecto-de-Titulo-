@@ -10,6 +10,24 @@ const meta = JSON.parse(readFileSync(join(backendRoot, 'database/.e2e_m08_aporte
 const apiBase = process.env.E2E_API_BASE ?? 'http://127.0.0.1:8001'
 const webBase = process.env.E2E_WEB_BASE ?? 'http://127.0.0.1:5175'
 
+function contarMovimientosSqlite() {
+  const r = spawnSync('php', ['scripts/count_e2e_sqlite_movimientos.php'], { cwd: backendRoot, encoding: 'utf8' })
+  if (r.status !== 0) throw new Error('No se pudo contar movimientos E2E')
+  return parseInt(String(r.stdout).trim(), 10)
+}
+
+async function fetchAporteDetalle(request, token) {
+  const headers = { Authorization: `Bearer ${token}`, Accept: 'application/json' }
+  const listRes = await request.get(`${apiBase}/api/directorio/aportes-municipales`, { headers })
+  if (!listRes.ok()) return null
+  const list = await listRes.json()
+  const id = list.data?.[0]?.id
+  if (!id) return null
+  const detRes = await request.get(`${apiBase}/api/directorio/aportes-municipales/${id}`, { headers })
+  if (!detRes.ok()) return null
+  return (await detRes.json()).data
+}
+
 if (process.env.M08_E2E_SKIP_PREPARE !== '1') {
   const p = spawnSync('php', ['scripts/prepare_e2e_m08_aporte_municipal.php'], { cwd: backendRoot, stdio: 'inherit' })
   if (p.status !== 0) throw new Error('prepare E2E M08 falló')
@@ -33,11 +51,7 @@ try {
   await page.goto(`${webBase}/login?perfil=directorio`)
   await page.evaluate((t) => localStorage.setItem('bienestar_token', t), token)
 
-  const movsAntes = await page.request
-    .get(`${apiBase}/api/directorio/finanzas/movimientos?per_page=1`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-    })
-    .then((r) => (r.ok() ? r.json().then((j) => j.meta?.total ?? 0) : 0))
+  const movsAntes = contarMovimientosSqlite()
 
   await page.goto(`${webBase}/directorio/aporte-municipal`)
   await page.waitForSelector('[data-testid="m08-aporte-panel"]', { timeout: 15000 })
@@ -70,18 +84,71 @@ try {
     throw new Error('Monto simulado inesperado: ' + total)
   }
 
-  const movsDespues = await page.request
-    .get(`${apiBase}/api/directorio/finanzas/movimientos?per_page=1`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-    })
-    .then((r) => (r.ok() ? r.json().then((j) => j.meta?.total ?? movsAntes) : movsAntes))
-  if (movsDespues !== movsAntes) throw new Error('La caja cambió tras simulación M08')
+  if (contarMovimientosSqlite() !== movsAntes) throw new Error('La caja cambió tras simulación M08')
+
+  await page.getByTestId('m08-guardar-calculo').click()
+  await page.waitForSelector('[data-testid="m08-calculo-resumen"]', { timeout: 15000 })
+  if (contarMovimientosSqlite() !== movsAntes) throw new Error('La caja cambió tras guardar cálculo M08')
+
+  await page.getByTestId('m08-confirmar-calculo').click()
+  await page.waitForSelector('text=Cálculo anual confirmado', { timeout: 15000 })
+  const resumen = await page.getByTestId('m08-calculo-resumen').innerText()
+  if (!resumen.includes('15.120.000') && !resumen.includes('15120000')) {
+    throw new Error('Cálculo confirmado inesperado: ' + resumen)
+  }
+  if (contarMovimientosSqlite() !== movsAntes) throw new Error('La caja cambió tras confirmar cálculo M08')
+  const trasConfirmar = await fetchAporteDetalle(page.request, token)
+  if (!trasConfirmar || trasConfirmar.estado !== 'CONFIRMADO' || trasConfirmar.monto_calculado_clp !== meta.importe_esperado_clp) {
+    throw new Error('Aporte confirmado inconsistente')
+  }
+
+  await page.getByTestId('m08-recepcion-1').click()
+  await page.waitForFunction(
+    () => {
+      const el = document.querySelector('[data-testid="m08-totales-recepcion"]')
+      return el?.textContent?.includes('8.000.000') || el?.textContent?.includes('8000000')
+    },
+    { timeout: 20000 },
+  )
+  await page.getByTestId('m08-recepcion-2').click()
+  await page.waitForFunction(
+    () => {
+      const el = document.querySelector('[data-testid="m08-totales-recepcion"]')
+      const t = el?.textContent ?? ''
+      return (
+        (t.includes('15.000.000') || t.includes('15000000')) &&
+        (t.includes('15.120.000') || t.includes('15120000'))
+      )
+    },
+    { timeout: 20000 },
+  )
+
+  const trasRecepciones = await fetchAporteDetalle(page.request, token)
+  if (
+    !trasRecepciones ||
+    (trasRecepciones.transferencias?.length ?? 0) !== 2 ||
+    trasRecepciones.total_recibido_clp !== meta.total_recibido_esperado_clp ||
+    trasRecepciones.monto_calculado_clp !== meta.importe_esperado_clp
+  ) {
+    throw new Error('Recepciones o totales inconsistentes')
+  }
+  if (contarMovimientosSqlite() !== movsAntes + 2) {
+    throw new Error(`Se esperaban 2 ingresos nuevos en caja (antes=${movsAntes})`)
+  }
+
+  await page.getByTestId('m08-recepcion-dup').click()
+  await page.waitForTimeout(800)
+  const trasDup = await fetchAporteDetalle(page.request, token)
+  if ((trasDup?.transferencias?.length ?? 0) !== 2) throw new Error('Idempotencia falló: duplicó ingreso')
+  if (contarMovimientosSqlite() !== movsAntes + 2) throw new Error('Idempotencia falló: duplicó movimiento en caja')
 
   console.log(
     'E2E_M08_APORTE_MUNICIPAL_OK socios=' +
       meta.cantidad_socios +
       ' importe=' +
       meta.importe_esperado_clp +
+      ' recibido=' +
+      meta.total_recibido_esperado_clp +
       ' utm_sintetica=' +
       meta.valor_utm,
   )

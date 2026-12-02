@@ -39,13 +39,15 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M06 acreditación / cartola (LIQ-09) | `d0b9db3` | 263 passed | OK | avance parcial, `PROCESADA`, `E2E_M06_FINANZAS_CARTOLA_OK` |
 | M06 Navidad importación XLSX (LOT-03–05) | `d929487` + verify | 270 passed | OK | `M06BonosNavidadImportacionTest`, `e2e-m06-navidad-importacion.mjs`; **E2E real** `VERIFY_M06_NAVIDAD_HTTP_OK` + `E2E_M06_NAVIDAD_IMPORTACION_OK` hash fixture `7d366a9165c36f59b4b2f0eb12b115c6a565fc6955dd01e53027ea8f0ad71b8d`; **homologación Excel productivo pendiente** |
 | M05/M06 Vacaciones UI + E2E (LOT-06/07/10) | `8469e11` | 277 passed | OK | `M05M06VacacionesOtorgamientoTest`, E2E `E2E_M05_M06_VACACIONES_OK` importe=60151 |
-| M08 aporte municipal flujo 1 (CU-02–CU-04) | *(commits locales)* | 289 passed | OK | `M08PadronAporteTest` + `M08CalculoAporteMunicipalTest` (CP01–CP10); E2E `VERIFY_M08_APORTE_MUNICIPAL_HTTP_OK` + `E2E_M08_APORTE_MUNICIPAL_OK socios=54 importe=15120000 utm_sintetica=70000`; **confirmación cálculo + recepción M09 pendiente** (política municipal) |
+| M08 aporte municipal flujo 1 (CU-02–CU-04) | `ff0abb7` | 289 passed | OK | `M08PadronAporteTest` + `M08CalculoAporteMunicipalTest` (CP01–CP10); E2E flujo padrón/simulación |
+| M08 confirmación cálculo anual (guardar/confirmar) | *(commit local 1)* | 297 passed | — | `M08ConfirmacionAporteTest` (CP13, CP18); POST guardar/confirmar; caja intacta en confirmación; padrón/UTM congelados |
+| M08 recepciones M09 + UI (CU-05–CU-06) | *(commit local 2)* | 297 passed | OK | `M08TransferenciaAporteTest` (CP11–CP15, CP17); UI listado/detalle/recepciones; E2E extendido abajo |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    289 passed (2198 assertions)
-Duration: ~17s
+Tests:    297 passed (2254 assertions)
+Duration: ~20s
 ```
 
 ### Playwright (entregas 2026-12-02)
@@ -64,7 +66,14 @@ Duration: ~17s
 | Bonos → Finanzas → Cartola M06 | `E2E_M06_FINANZAS_CARTOLA_OK` (2×50.126, avance parcial, `PROCESADA`) |
 | Navidad importación M06 (`prepare_e2e_m06_navidad_importacion.php`) | `VERIFY_M06_NAVIDAD_HTTP_OK` + `E2E_M06_NAVIDAD_IMPORTACION_OK` (errores bloquean confirmar; válido 100.252 CLP; caja en PHPUnit) |
 | Vacaciones M05/M06 (`prepare_e2e_m05_m06_vacaciones.php`, `e2e-m05-m06-vacaciones.mjs`) | `VERIFY_M05_M06_VACACIONES_HTTP_OK` + `E2E_M05_M06_VACACIONES_OK hash_xlsx_elena=c02af2fec46e628109c3a317e34bb632aee44af583abda8526c38f2b8d71861b importe=60151` |
-| Aporte municipal M08 (`prepare_e2e_m08_aporte_municipal.php`, `e2e-m08-aporte-municipal.mjs`) | `VERIFY_M08_APORTE_MUNICIPAL_HTTP_OK` + `E2E_M08_APORTE_MUNICIPAL_OK socios=54 importe=15120000 utm_sintetica=70000` |
+| Aporte municipal M08 (`prepare_e2e_m08_aporte_municipal.php`, `e2e-m08-aporte-municipal.mjs`) | `VERIFY_M08_APORTE_MUNICIPAL_HTTP_OK` + `E2E_M08_APORTE_MUNICIPAL_OK socios=54 importe=15120000 recibido=15000000 utm_sintetica=70000` (2 recepciones $8M+$7M; idempotencia; caja +2 ingresos) |
+
+### M08 · confirmación y recepción (2026-12-02)
+
+- **Política sintética** en `local/testing` (`bienestar.m08`): cuota municipal, UTM y rectificaciones siguen en [`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md) (PV-M08).
+- API: `POST /api/directorio/aportes-municipales`, `POST .../{id}/confirmar`, `POST .../{id}/transferencias`; listado/detalle/historial y descarga respaldo transferencia.
+- PHPUnit: CP11–CP15, CP17, CP18 (`M08TransferenciaAporteTest`, `M08ConfirmacionAporteTest`); rollback Finanzas/M12 en CP14/CP15.
+- Build frontend: `vue-tsc -b && vite build` OK (`index-CIQFV9fU.js` tras cambio UI M08).
 
 ### Comandos de verificación
 

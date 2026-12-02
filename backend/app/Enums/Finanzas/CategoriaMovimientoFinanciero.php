@@ -8,4 +8,5 @@ enum CategoriaMovimientoFinanciero: string
     case RegularizacionSocio = 'REGULARIZACION_SOCIO';
     case ReembolsoSalud = 'REEMBOLSO_SALUD';
     case BeneficioSocio = 'BENEFICIO_SOCIO';
+    case AporteMunicipal = 'APORTE_MUNICIPAL';
 }

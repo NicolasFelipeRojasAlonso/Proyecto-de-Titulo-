@@ -82,3 +82,83 @@ export async function simularAporteMunicipal(padronId: number, mes: string, valo
     }),
   })
 }
+
+export interface AporteMunicipal {
+  id: number
+  padron_id: number
+  anio_presupuestario: number
+  version: number
+  estado: string
+  monto_calculado_clp: number
+  total_recibido_clp: number
+  diferencia_clp: number
+  diferencia_informativa: boolean
+  mes_referencia_utm?: string
+  valor_utm?: string
+  transferencias?: Array<{
+    id: number
+    monto_clp: number
+    referencia: string
+    fecha_transferencia: string
+  }>
+}
+
+export const DOC_TRANSFERENCIA_1 = 8201
+export const DOC_TRANSFERENCIA_2 = 8202
+export const CUENTA_DEMO_ID = 1
+
+export async function listarAportesMunicipales(page = 1) {
+  return apiFetch<{ data: AporteMunicipal[]; meta: { total: number } }>(
+    `/directorio/aportes-municipales?page=${page}`,
+  )
+}
+
+export async function fetchAporteMunicipal(id: number) {
+  return apiFetch<{ data: AporteMunicipal }>(`/directorio/aportes-municipales/${id}`)
+}
+
+export async function guardarAporteMunicipal(padronId: number, mes: string, valorUtm: string) {
+  return apiFetch<{ data: AporteMunicipal }>('/directorio/aportes-municipales', {
+    method: 'POST',
+    body: JSON.stringify({
+      padron_id: padronId,
+      mes_referencia_utm: mes,
+      valor_utm: valorUtm,
+    }),
+  })
+}
+
+export async function confirmarAporteMunicipal(
+  aporteId: number,
+  version: number,
+  evidenciaActaId: number,
+  idempotencyKey: string,
+) {
+  return apiFetch<{ data: AporteMunicipal }>(`/directorio/aportes-municipales/${aporteId}/confirmar`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey },
+    body: JSON.stringify({ evidencia_acta_id: evidenciaActaId, version }),
+  })
+}
+
+export async function registrarTransferenciaMunicipal(
+  aporteId: number,
+  payload: {
+    cuenta_id: number
+    medio: string
+    fecha_efectiva: string
+    monto_clp: number
+    referencia: string
+    documento_id: number
+  },
+  idempotencyKey: string,
+) {
+  return apiFetch<{ data: { total_recibido_clp: number; monto_calculado_clp: number } }>(
+    `/directorio/aportes-municipales/${aporteId}/transferencias`,
+    {
+      method: 'POST',
+      headers: { 'Idempotency-Key': idempotencyKey },
+      body: JSON.stringify(payload),
+    },
+  )
+}

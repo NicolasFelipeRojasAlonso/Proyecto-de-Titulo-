@@ -9,4 +9,5 @@ enum OrigenMovimientoFinanciero: string
     case FinanzasManual = 'FINANZAS_MANUAL';
     case ReembolsoSalud = 'REEMBOLSO_SALUD';
     case BeneficioSocio = 'BENEFICIO_SOCIO';
+    case AporteMunicipal = 'APORTE_MUNICIPAL';
 }
