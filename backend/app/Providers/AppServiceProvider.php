@@ -23,6 +23,8 @@ use App\Services\M11\Cupos\CupoOcupacionCicloService;
 use App\Services\M11\Cupos\PresidenciaTransferenciaService;
 use App\Services\M11\Delegaciones\ConsultaDelegacionesSeguridadService;
 use App\Services\M11\Delegaciones\DelegacionPermisoService;
+use App\Services\M12\M12BitacoraEscritor;
+use App\Services\Aportes\AportesAccesoM11;
 use App\Services\M11\Cupos\M11EventoAuditoriaRegistro;
 use App\Services\M11\Cupos\ReconciliarOcupacionesVencidasService;
 use App\Services\M11\EvaluadorAlcanceObjetoM11;
@@ -38,7 +40,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ResolverCapacidadesEfectivas::class);
         $this->app->singleton(AutorizacionCapacidadM11::class);
         $this->app->singleton(ReconciliarOcupacionesVencidasService::class);
+        $this->app->singleton(M12BitacoraEscritor::class);
         $this->app->singleton(M11EventoAuditoriaRegistro::class);
+        $this->app->singleton(AportesAccesoM11::class);
         $this->app->singleton(ConsultaCuposDirectivosService::class);
         $this->app->singleton(ConsultaUsuariosSeguridadService::class);
         $this->app->singleton(CupoOcupacionCicloService::class);
