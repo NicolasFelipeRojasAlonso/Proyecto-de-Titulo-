@@ -38,6 +38,8 @@ export interface Solicitud {
   fecha: string
   diasPendientes: number
   monto: number
+  revisionExpediente?: number
+  ultimaObservacion?: string | null
   estado: EstadoSolicitud
   propia: boolean
   saldoDisponible: number

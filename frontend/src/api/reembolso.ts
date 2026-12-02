@@ -86,6 +86,14 @@ export interface CartolaAportesResponse {
   }
 }
 
+export interface PoliticaSubsanacionPv10 {
+  habilitada: boolean
+  productiva_pendiente: boolean
+  dias_ventana: number
+  evidencia_declaracion_id: number
+  campos_editables: string[]
+}
+
 interface ApiSolicitud {
   id: string
   socio?: string
@@ -93,6 +101,8 @@ interface ApiSolicitud {
   fecha: string
   monto: number
   monto_aprobado?: number | null
+  revision_expediente?: number
+  ultima_observacion?: string | null
   estado: string
   prevision?: string
   beneficiario?: string
@@ -139,6 +149,8 @@ export function mapSolicitud(item: ApiSolicitud): Solicitud {
     fecha: item.fecha,
     diasPendientes: diasDesde(referenciaFecha),
     monto,
+    revisionExpediente: item.revision_expediente,
+    ultimaObservacion: item.ultima_observacion,
     estado: item.estado as EstadoSolicitud,
     propia: true,
     saldoDisponible: item.saldo_disponible ?? 0,
@@ -171,6 +183,47 @@ export async function previsualizarReembolso(
 export async function fetchMisSolicitudes(): Promise<Solicitud[]> {
   const res = await apiFetch<ResourceCollection<ApiSolicitud> | ApiSolicitud[]>('/socio/solicitudes')
   return unwrapList(res).map(mapSolicitud)
+}
+
+export async function fetchPoliticaSubsanacion(): Promise<PoliticaSubsanacionPv10> {
+  const res = await apiFetch<{ data: PoliticaSubsanacionPv10 }>('/socio/solicitudes/reembolso/politica-subsanacion')
+  return res.data
+}
+
+export async function reenviarSolicitudReembolso(
+  folio: string,
+  datos: {
+    monto_solicitado: number
+    revision_expediente_esperada: number
+    evidencia_declaracion_id: number
+    declaracion_subsanacion: boolean
+    confirmar_recorte?: boolean
+    disponible_esperado_clp?: number
+  },
+  archivos: Record<string, File>,
+  idempotencyKey: string,
+): Promise<Solicitud> {
+  const body = new FormData()
+  body.append('monto_solicitado', String(datos.monto_solicitado))
+  body.append('revision_expediente_esperada', String(datos.revision_expediente_esperada))
+  body.append('evidencia_declaracion_id', String(datos.evidencia_declaracion_id))
+  body.append('declaracion_subsanacion', datos.declaracion_subsanacion ? '1' : '0')
+  if (datos.confirmar_recorte) body.append('confirmar_recorte', '1')
+  if (datos.disponible_esperado_clp !== undefined) {
+    body.append('disponible_esperado_clp', String(datos.disponible_esperado_clp))
+  }
+  Object.entries(archivos).forEach(([requisito, file]) => {
+    body.append(`documento_${md5Hex(requisito)}`, file)
+  })
+  const res = await apiFetch<{ data: ApiSolicitud } | ApiSolicitud>(
+    `/socio/solicitudes/reembolso/${encodeURIComponent(folio)}/reenviar`,
+    {
+      method: 'POST',
+      body,
+      headers: { 'Idempotency-Key': idempotencyKey },
+    },
+  )
+  return mapSolicitud(unwrapOne(res))
 }
 
 export async function crearSolicitudReembolso(

@@ -19,6 +19,8 @@ class SolicitudResource extends JsonResource
             'monto' => $this->monto_solicitado,
             'monto_aprobado' => $this->monto_aprobado,
             'estado' => $this->estado->value,
+            'revision_expediente' => (int) ($this->revision_expediente ?? 1),
+            'ultima_observacion' => $this->ultima_observacion,
             'prevision' => $this->prevision,
             'beneficiario' => 'Socio',
             'saldo_disponible' => app(\App\Services\Reembolso\CupoSaludService::class)

@@ -8,6 +8,7 @@ import InicioView from '../views/socio/InicioView.vue'
 import PerfilView from '../views/socio/PerfilView.vue'
 import CargasView from '../views/socio/CargasView.vue'
 import ReembolsoView from '../views/socio/ReembolsoView.vue'
+import ReembolsoSubsanarView from '../views/socio/ReembolsoSubsanarView.vue'
 import BeneficiosSocioView from '../views/socio/BeneficiosSocioView.vue'
 import SolicitudesSocioView from '../views/socio/SolicitudesSocioView.vue'
 import CartolaView from '../views/socio/CartolaView.vue'
@@ -53,6 +54,12 @@ const socio: RouteRecordRaw[] = [
   { path: 'socio/reembolsos', name: 'socio-reembolso', component: ReembolsoView, meta: { titulo: 'Reembolso de salud', rol: 'socio' } },
   { path: 'socio/beneficios', name: 'socio-beneficios', component: BeneficiosSocioView, meta: { titulo: 'Beneficios', rol: 'socio' } },
   { path: 'socio/solicitudes', name: 'socio-solicitudes', component: SolicitudesSocioView, meta: { titulo: 'Mis solicitudes', rol: 'socio' } },
+  {
+    path: 'socio/solicitudes/:folio/subsanar',
+    name: 'socio-reembolso-subsanar',
+    component: ReembolsoSubsanarView,
+    meta: { titulo: 'Subsanar reembolso', rol: 'socio' },
+  },
   { path: 'socio/cartola', name: 'socio-cartola', component: CartolaView, meta: { titulo: 'Mi cartola', rol: 'socio' } },
   { path: 'socio/notificaciones', name: 'socio-notificaciones', component: NotificacionesView, meta: { titulo: 'Notificaciones', rol: 'socio' } },
 ]

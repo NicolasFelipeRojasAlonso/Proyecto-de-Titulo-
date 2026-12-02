@@ -9,6 +9,17 @@ return [
         'mensaje_periodo_ordinario' => 'Según la regla documentada, el período ordinario de incorporación corresponde a enero–junio. Esta condición se encuentra pendiente de validación operativa.',
     ],
 
+    /**
+     * M04 salud — PV-10 subsanación socio tras observación (sintético local/testing; productivo pendiente municipal).
+     */
+    'm04' => [
+        'pv10_subsanacion_sintetica' => env('M04_PV10_SUBSANACION_SYNTH', true),
+        'pv10_subsanacion_productiva_pendiente' => true,
+        'pv10_dias_ventana_subsanacion' => (int) env('M04_PV10_DIAS_VENTANA', 60),
+        'pv10_evidencia_declaracion_id' => (int) env('M04_PV10_EVIDENCIA_ID', 1040),
+        'pv10_campos_editables' => ['monto_solicitado', 'documentos'],
+    ],
+
     /** PV-12: plantilla oficial RR.HH. pendiente; perfil sintético versionado para local/testing. */
     'aportes' => [
         'habilitado' => env('APORTES_API_HABILITADO'),

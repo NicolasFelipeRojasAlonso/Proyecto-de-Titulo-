@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import EmptyState from '../../components/EmptyState.vue'
 import PageHeader from '../../components/PageHeader.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
@@ -44,6 +45,7 @@ onMounted(async () => {
             <th>Fecha</th>
             <th>Monto</th>
             <th>Estado</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -54,6 +56,15 @@ onMounted(async () => {
             <td>{{ clp(item.monto) }}</td>
             <td>
               <StatusBadge :texto="etiquetaSolicitud(item.estado)" :tono="tonoSolicitud(item.estado)" />
+            </td>
+            <td>
+              <RouterLink
+                v-if="item.estado === 'observada'"
+                class="btn btn-secondary btn-sm"
+                :to="`/socio/solicitudes/${item.id}/subsanar`"
+              >
+                Subsanar
+              </RouterLink>
             </td>
           </tr>
         </tbody>
@@ -76,6 +87,13 @@ onMounted(async () => {
             <dd>{{ clp(item.monto) }}</dd>
           </div>
         </dl>
+        <RouterLink
+          v-if="item.estado === 'observada'"
+          class="btn btn-secondary btn-sm"
+          :to="`/socio/solicitudes/${item.id}/subsanar`"
+        >
+          Subsanar y reenviar
+        </RouterLink>
       </article>
     </div>
   </template>

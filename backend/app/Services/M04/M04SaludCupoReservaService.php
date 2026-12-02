@@ -137,6 +137,75 @@ final class M04SaludCupoReservaService
         return $reserva;
     }
 
+    /**
+     * Tras liberar por observación, reutiliza la fila única por solicitud.
+     *
+     * @param  array<string, mixed>  $preview
+     */
+    public function reabrirReservaEnTransaccion(
+        Socio $socio,
+        Solicitud $solicitud,
+        int $anio,
+        array $preview,
+        bool $confirmarRecorte,
+        ?int $disponibleEsperadoClp,
+        User $actor,
+        string $operacionId,
+    ): M04SaludCupoReserva {
+        $this->bloquearSocioAnio($socio, $anio);
+
+        $actual = $this->previsualizar($socio, $anio, (int) $preview['gasto_admisible_clp']);
+
+        if ($disponibleEsperadoClp !== null && $disponibleEsperadoClp !== $actual['disponible_clp']) {
+            throw new M04SaludCupoConflictoException(
+                'SALDO_CUPO_CAMBIADO',
+                'El saldo de cupo cambió desde la previsualización; revise y confirme de nuevo.',
+                $actual,
+            );
+        }
+
+        if ($actual['monto_reservable_clp'] <= 0) {
+            throw new \DomainException('No dispone de cupo anual disponible para reservar.');
+        }
+
+        if ($actual['requiere_confirmacion_recorte'] && ! $confirmarRecorte) {
+            throw new \DomainException(
+                'El gasto supera el cupo disponible. Confirme el recorte RN-07 para continuar.',
+            );
+        }
+
+        $reserva = M04SaludCupoReserva::query()->where('solicitud_id', $solicitud->id)->first();
+        if ($reserva === null) {
+            return $this->crearReservaEnTransaccion(
+                $socio,
+                $solicitud,
+                $anio,
+                $preview,
+                $confirmarRecorte,
+                $disponibleEsperadoClp,
+                $actor,
+                $operacionId,
+            );
+        }
+
+        if ($reserva->estado === EstadoReservaCupoSalud::Activa) {
+            throw new \DomainException('La solicitud ya tiene una reserva activa de cupo.');
+        }
+
+        $reserva->anio = $anio;
+        $reserva->gasto_declarado_clp = $actual['gasto_admisible_clp'];
+        $reserva->monto_reservado_clp = $actual['monto_reservable_clp'];
+        $reserva->estado = EstadoReservaCupoSalud::Activa;
+        $reserva->recorte_rn07 = $actual['requiere_confirmacion_recorte'];
+        $reserva->reservado_at = now();
+        $reserva->cerrado_at = null;
+        $reserva->save();
+
+        $this->bitacoraReserva->registrarReservaCupo($solicitud, $reserva, $actor, $operacionId);
+
+        return $reserva;
+    }
+
     public function liberarPorSolicitud(Solicitud $solicitud, User $actor, string $motivo): void
     {
         $reserva = $this->activaPorSolicitud($solicitud);

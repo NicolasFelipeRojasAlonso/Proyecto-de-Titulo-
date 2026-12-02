@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SolicitudResource;
 use App\Models\Solicitud;
+use App\Services\Reembolso\RegistrarPagoReembolsoSaludService;
 use App\Services\Reembolso\SolicitudWorkflowService;
 use Illuminate\Http\Request;
 
@@ -80,7 +81,7 @@ class DirectorioSolicitudController extends Controller
         return new SolicitudResource($actualizada);
     }
 
-    public function registrarPago(Request $request, string $folio, SolicitudWorkflowService $workflow)
+    public function registrarPago(Request $request, string $folio, RegistrarPagoReembolsoSaludService $pago)
     {
         $solicitud = Solicitud::query()->where('folio', $folio)->with('socio', 'pago')->firstOrFail();
         $this->authorize('updateDirectorio', $solicitud);
@@ -92,18 +93,19 @@ class DirectorioSolicitudController extends Controller
         ]);
 
         try {
-            $actualizada = $workflow->registrarPago(
+            $res = $pago->ejecutar(
                 $solicitud,
                 $request->user(),
                 $data['medio'],
                 $data['referencia'],
                 $data['fecha_pago'],
                 (int) $data['monto'],
+                $request->header('Idempotency-Key'),
             );
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return new SolicitudResource($actualizada);
+        return response()->json($res['body'], $res['status']);
     }
 }
