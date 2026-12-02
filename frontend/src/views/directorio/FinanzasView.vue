@@ -1,57 +1,141 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { onMounted, ref } from 'vue'
 import PageHeader from '../../components/PageHeader.vue'
-import StatStrip from '../../components/StatStrip.vue'
-import { finanzasMes } from '../../mocks/finanzas'
+import StatusBadge from '../../components/StatusBadge.vue'
+import {
+  listarEntregasPendientes,
+  listarOrdenesPago,
+  recibirEntregaBeneficio,
+  visarOrdenPago,
+  type EntregaPendiente,
+  type OrdenPagoItem,
+} from '../../api/finanzasDirectorio'
 import { clp } from '../../utils/formato'
+import type { Tono } from '../../types'
 
-const ingresos = computed(() => [
-  { nombre: 'Descuentos de socios', monto: finanzasMes.descuentosSocios },
-  { nombre: 'Aporte municipal', monto: finanzasMes.aporteMunicipal },
-])
+const entregas = ref<EntregaPendiente[]>([])
+const ordenes = ref<OrdenPagoItem[]>([])
+const cargando = ref(true)
+const error = ref('')
+const mensaje = ref('')
 
-const egresos = computed(() => [
-  { nombre: 'Beneficios sociales', monto: finanzasMes.beneficios },
-  { nombre: 'Reembolsos de salud', monto: finanzasMes.reembolsos },
-])
-
-const totalIngresos = computed(() => ingresos.value.reduce((suma, item) => suma + item.monto, 0))
-const totalEgresos = computed(() => egresos.value.reduce((suma, item) => suma + item.monto, 0))
-const maximo = computed(() =>
-  Math.max(totalIngresos.value, ...ingresos.value.map((i) => i.monto), ...egresos.value.map((i) => i.monto)),
-)
-
-function ancho(monto: number) {
-  return `${Math.round((monto / maximo.value) * 100)}%`
+function tonoEstado(estado: string): Tono {
+  if (estado === 'PAGADO_ACREDITADO') return 'naturaleza'
+  if (estado === 'LISTA_PAGO') return 'energia'
+  if (estado === 'PENDIENTE_VISACION') return 'tradicion'
+  return 'neutral'
 }
+
+async function cargar() {
+  cargando.value = true
+  error.value = ''
+  try {
+    const [e, o] = await Promise.all([listarEntregasPendientes(), listarOrdenesPago()])
+    entregas.value = e.data
+    ordenes.value = o.data
+  } catch {
+    error.value = 'No fue posible cargar finanzas de beneficios.'
+  } finally {
+    cargando.value = false
+  }
+}
+
+async function recibir(entregaId: number) {
+  mensaje.value = ''
+  try {
+    await recibirEntregaBeneficio(entregaId, `ui-rec-${entregaId}`)
+    mensaje.value = 'Entrega recibida; orden creada.'
+    await cargar()
+  } catch {
+    mensaje.value = 'No se pudo recibir la entrega.'
+  }
+}
+
+async function visar(orden: OrdenPagoItem) {
+  mensaje.value = ''
+  try {
+    await visarOrdenPago(orden.orden_id, orden.revision, `ui-vis-${orden.orden_id}`)
+    mensaje.value = `Orden ${orden.folio_origen} visada (LISTA_PAGO).`
+    await cargar()
+  } catch {
+    mensaje.value = 'No se pudo visar la orden.'
+  }
+}
+
+onMounted(() => void cargar())
 </script>
 
 <template>
-  <PageHeader :descripcion="`Resumen financiero del periodo ${finanzasMes.periodo}.`" />
+  <PageHeader descripcion="Órdenes de pago por beneficios aprobados (M09)." />
 
-  <StatStrip
-    :items="[
-      { label: 'Ingresos', value: clp(totalIngresos) },
-      { label: 'Egresos', value: clp(totalEgresos) },
-      { label: 'Resultado', value: clp(totalIngresos - totalEgresos) },
-    ]"
-  />
+  <p v-if="cargando" class="muted">Cargando…</p>
+  <p v-else-if="error" class="form-error">{{ error }}</p>
+  <p v-if="mensaje" class="muted">{{ mensaje }}</p>
 
-  <div class="section-head"><h2>Ingresos</h2></div>
-  <section class="panel panel__body">
-    <div v-for="item in ingresos" :key="item.nombre" class="bar-row">
-      <span>{{ item.nombre }}</span>
-      <div class="bar" aria-hidden="true"><span :style="{ width: ancho(item.monto) }" /></div>
-      <strong>{{ clp(item.monto) }}</strong>
-    </div>
-  </section>
+  <template v-if="!cargando && !error">
+    <div class="section-head"><h2>Entregas pendientes (M05)</h2></div>
+    <section class="panel panel__body">
+      <p v-if="entregas.length === 0" class="muted">Sin entregas pendientes de recepción.</p>
+      <table v-else class="data" data-testid="finanzas-entregas">
+        <thead>
+          <tr>
+            <th>Folio</th>
+            <th>Importe</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="e in entregas" :key="e.entrega_id">
+            <td>{{ e.origen_folio ?? '—' }}</td>
+            <td>{{ clp(e.importe_clp) }}</td>
+            <td>{{ e.estado }}</td>
+            <td>
+              <button type="button" class="btn btn-sm" data-testid="recibir-entrega" @click="recibir(e.entrega_id)">
+                Recibir
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
 
-  <div class="section-head"><h2>Egresos</h2></div>
-  <section class="panel panel__body">
-    <div v-for="item in egresos" :key="item.nombre" class="bar-row">
-      <span>{{ item.nombre }}</span>
-      <div class="bar" aria-hidden="true"><span class="egreso" :style="{ width: ancho(item.monto) }" /></div>
-      <strong>{{ clp(item.monto) }}</strong>
-    </div>
-  </section>
+    <div class="section-head"><h2>Órdenes de pago</h2></div>
+    <section class="panel panel__body">
+      <table class="data" data-testid="finanzas-ordenes">
+        <thead>
+          <tr>
+            <th>Folio</th>
+            <th>Socio</th>
+            <th>Concepto</th>
+            <th>Monto</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="o in ordenes" :key="o.orden_id">
+            <td>{{ o.folio_origen }}</td>
+            <td>{{ o.socio?.nombre ?? '—' }}</td>
+            <td>{{ o.concepto }}</td>
+            <td>{{ clp(o.importe_clp) }}</td>
+            <td>
+              <StatusBadge :texto="o.estado" :tono="tonoEstado(o.estado)" />
+            </td>
+            <td>
+              <button
+                v-if="o.estado === 'PENDIENTE_VISACION'"
+                type="button"
+                class="btn btn-sm btn-secondary"
+                data-testid="visar-orden"
+                @click="visar(o)"
+              >
+                Visar
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </template>
 </template>

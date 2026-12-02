@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\DirectorioSeguridadCuposController;
 use App\Http\Controllers\Api\DirectorioSeguridadDelegacionesController;
 use App\Http\Controllers\Api\DirectorioAuditoriaController;
 use App\Http\Controllers\Api\DirectorioBeneficiosController;
+use App\Http\Controllers\Api\DirectorioFinanzasController;
 use App\Http\Controllers\Api\DirectorioConfiguracionController;
 use App\Http\Controllers\Api\DirectorioSeguridadPoliticasController;
 use App\Http\Controllers\Api\DirectorioSeguridadPresidenciaController;
@@ -94,6 +95,15 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/solicitudes/{id}/resolver', [DirectorioBeneficiosController::class, 'resolver'])->whereNumber('id');
             Route::get('/solicitudes/{id}/documentos/{documento}/descarga', [DirectorioBeneficiosController::class, 'descargarDocumento'])
                 ->whereNumber(['id', 'documento']);
+        });
+
+        Route::prefix('finanzas')->group(function () {
+            Route::get('/entregas/pendientes', [DirectorioFinanzasController::class, 'indexEntregasPendientes']);
+            Route::post('/entregas/{entregaId}/recibir', [DirectorioFinanzasController::class, 'recibirEntrega'])->whereNumber('entregaId');
+            Route::get('/ordenes', [DirectorioFinanzasController::class, 'indexOrdenes']);
+            Route::get('/ordenes/{ordenId}', [DirectorioFinanzasController::class, 'showOrden'])->whereNumber('ordenId');
+            Route::post('/ordenes/{ordenId}/visar', [DirectorioFinanzasController::class, 'visarOrden'])->whereNumber('ordenId');
+            Route::post('/ordenes/{ordenId}/registrar', [DirectorioFinanzasController::class, 'registrarOrden'])->whereNumber('ordenId');
         });
 
         Route::prefix('configuracion')->group(function () {

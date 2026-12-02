@@ -8,4 +8,5 @@ enum OrigenMovimientoFinanciero: string
     case RegularizacionAporte = 'REGULARIZACION_APORTE';
     case FinanzasManual = 'FINANZAS_MANUAL';
     case ReembolsoSalud = 'REEMBOLSO_SALUD';
+    case BeneficioSocio = 'BENEFICIO_SOCIO';
 }

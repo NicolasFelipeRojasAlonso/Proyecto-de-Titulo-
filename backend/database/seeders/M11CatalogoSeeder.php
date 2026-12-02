@@ -136,6 +136,7 @@ class M11CatalogoSeeder extends Seeder
         }
 
         foreach ([
+            'finanzas.pago.consultar' => 'Consultar órdenes de pago',
             'finanzas.pago.visar' => 'Visar pago',
             'finanzas.pago.registrar' => 'Registrar pago',
             'finanzas.movimiento.registrar' => 'Registrar movimiento financiero',

@@ -67,4 +67,8 @@ return [
     'beneficios' => [
         'solicitudes_habilitadas' => env('BENEFICIOS_SOLICITUDES_HABILITADAS', true),
     ],
+
+    'finanzas' => [
+        'ordenes_pago_habilitadas' => env('FINANZAS_ORDENES_PAGO_HABILITADAS', true),
+    ],
 ];

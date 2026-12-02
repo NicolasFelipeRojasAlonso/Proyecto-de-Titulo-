@@ -193,6 +193,9 @@ final class M11EscenarioSynth
             'beneficios.solicitud.resolver',
             'beneficios.solicitud.consultar',
             'beneficios.documento.descargar',
+            'finanzas.pago.consultar',
+            'finanzas.pago.visar',
+            'finanzas.pago.registrar',
         ] as $codigo) {
             self::concederRolPermiso($politicaId, 'ADMIN_COMITE', $codigo, 'COMITE');
         }
