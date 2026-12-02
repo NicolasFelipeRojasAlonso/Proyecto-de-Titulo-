@@ -57,7 +57,7 @@ try {
   }
 
   await importarArchivo(meta.xlsx_errores)
-  await page.waitForSelector('[data-testid="m06-navidad-incidencias"]', { timeout: 15000 })
+  await page.waitForSelector('[data-testid="m06-import-incidencias"]', { timeout: 15000 })
   const confirmar = page.getByTestId('m06-confirmar')
   if (await confirmar.isEnabled()) {
     throw new Error('Confirmar no debería habilitarse con incidencias bloqueantes')

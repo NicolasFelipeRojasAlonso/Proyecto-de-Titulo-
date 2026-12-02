@@ -43,6 +43,18 @@ export async function crearLiquidacionNavidad(payload: {
   })
 }
 
+export async function crearLiquidacionVacaciones(payload: {
+  periodo_clave: string
+  fecha_corte: string
+  fecha_referencia_regla: string
+  respaldo_documento_id: number
+}): Promise<{ data: LiquidacionBono }> {
+  return apiFetch('/directorio/bonos-masivos/liquidaciones', {
+    method: 'POST',
+    body: JSON.stringify({ beneficio_codigo: 'VACACIONES', ...payload }),
+  })
+}
+
 export interface ImportacionBonosResumen {
   importacion_id: number
   estado: string
@@ -58,10 +70,10 @@ export interface ImportacionBonosResumen {
   }>
 }
 
-export async function importarExcelNavidad(
+export async function importarExcelLote(
   liquidacionId: number,
   archivo: File,
-  perfilCodigo = 'NAVIDAD_LOTE_SYNTH',
+  perfilCodigo: string,
   perfilVersion = 1,
 ): Promise<{ data: ImportacionBonosResumen }> {
   const form = new FormData()
@@ -73,6 +85,10 @@ export async function importarExcelNavidad(
     body: form,
   })
 }
+
+/** @deprecated Use importarExcelLote */
+export const importarExcelNavidad = (liquidacionId: number, archivo: File) =>
+  importarExcelLote(liquidacionId, archivo, 'NAVIDAD_LOTE_SYNTH', 1)
 
 export interface PadronLiquidacionResumen {
   liquidacion_id: number

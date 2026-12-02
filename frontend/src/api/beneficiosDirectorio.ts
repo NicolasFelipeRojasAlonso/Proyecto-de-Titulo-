@@ -46,6 +46,32 @@ export async function tomarBeneficio(id: number, revisionExpediente: number): Pr
   return res.data
 }
 
+export interface VacacionesActoConfirmado {
+  otorgamiento_id: number
+  clave_canonica: string
+  socio_id: number
+  importe_clp: number
+  dias_habiles_continuos: number
+}
+
+export async function confirmarVacacionesActo(
+  payload: {
+    socio_id: number
+    periodo_clave: string
+    decreto_ref: string
+    respaldo_documento_id: number
+    fecha_referencia_regla: string
+    evidencia_acta_id: number
+  },
+  idempotencyKey: string,
+): Promise<{ data: VacacionesActoConfirmado }> {
+  return apiFetch('/directorio/beneficios/vacaciones/actos', {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey },
+    body: JSON.stringify(payload),
+  })
+}
+
 export async function resolverBeneficio(
   id: number,
   payload: {

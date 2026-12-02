@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import PageHeader from '../../components/PageHeader.vue'
 import {
   calcularLiquidacion,
@@ -7,8 +7,9 @@ import {
   confirmarLiquidacion,
   crearLiquidacionInvierno,
   crearLiquidacionNavidad,
+  crearLiquidacionVacaciones,
   despacharLiquidacion,
-  importarExcelNavidad,
+  importarExcelLote,
   listarPartidas,
   obtenerAvanceLiquidacion,
   validarLiquidacion,
@@ -18,6 +19,7 @@ import {
   type PartidaBono,
   type RevisionBono,
 } from '../../api/bonosMasivos'
+import { ApiError } from '../../api/client'
 import { clp } from '../../utils/formato'
 
 const liquidacion = ref<LiquidacionBono | null>(null)
@@ -26,12 +28,41 @@ const partidas = ref<PartidaBono[]>([])
 const avance = ref<AvanceLiquidacion | null>(null)
 const mensaje = ref('')
 const error = ref('')
+const conflictoDuplicado = ref('')
 const importacion = ref<ImportacionBonosResumen | null>(null)
-const archivoNavidad = ref<File | null>(null)
+const archivoExcel = ref<File | null>(null)
+
+const esExcel = computed(() => liquidacion.value?.beneficio_codigo === 'NAVIDAD' || liquidacion.value?.beneficio_codigo === 'VACACIONES')
+const perfilImportacion = computed(() =>
+  liquidacion.value?.beneficio_codigo === 'VACACIONES' ? 'VACACIONES_LOTE_SYNTH' : 'NAVIDAD_LOTE_SYNTH',
+)
+const testIdPrefijo = computed(() =>
+  liquidacion.value?.beneficio_codigo === 'VACACIONES' ? 'm06-vacaciones' : 'm06-navidad',
+)
+
+function mensajeIncidencia(codigo: string, mensajeBackend: string): string {
+  if (codigo === 'DECRETO_OTRO_SOCIO') {
+    return 'El respaldo del decreto pertenece a otro socio.'
+  }
+  if (codigo === 'DIAS_INSUFICIENTES') {
+    return 'La evidencia acredita menos de 10 días hábiles continuos.'
+  }
+
+  return mensajeBackend
+}
+
+function resetFlujo() {
+  importacion.value = null
+  revision.value = null
+  partidas.value = []
+  conflictoDuplicado.value = ''
+  archivoExcel.value = null
+}
 
 async function crear() {
   error.value = ''
   mensaje.value = 'Creando liquidación…'
+  resetFlujo()
   try {
     const res = await crearLiquidacionInvierno({
       periodo_clave: '2026-07',
@@ -47,15 +78,9 @@ async function crear() {
   }
 }
 
-async function padron() {
-  if (!liquidacion.value) return
-  const res = await cargarPadronLiquidacion(liquidacion.value.liquidacion_id)
-  mensaje.value = `Padrón: ${res.data.incluidos} incluidos, ${res.data.excluidos} excluidos.`
-}
-
 async function crearNavidad() {
   error.value = ''
-  mensaje.value = 'Creando liquidación Navidad…'
+  resetFlujo()
   try {
     const res = await crearLiquidacionNavidad({
       periodo_clave: '2026-12',
@@ -64,9 +89,6 @@ async function crearNavidad() {
       respaldo_documento_id: 9601,
     })
     liquidacion.value = res.data
-    importacion.value = null
-    revision.value = null
-    partidas.value = []
     mensaje.value = `Liquidación Navidad #${res.data.liquidacion_id} creada.`
   } catch {
     error.value = 'No se pudo crear Navidad (verifique respaldo 9601 en entorno E2E).'
@@ -74,18 +96,43 @@ async function crearNavidad() {
   }
 }
 
-function onArchivoNavidad(ev: Event) {
-  const input = ev.target as HTMLInputElement
-  archivoNavidad.value = input.files?.item(0) ?? null
+async function crearVacaciones() {
+  error.value = ''
+  resetFlujo()
+  try {
+    const res = await crearLiquidacionVacaciones({
+      periodo_clave: '2026-01',
+      fecha_corte: '2026-01-31',
+      fecha_referencia_regla: '2026-01-15',
+      respaldo_documento_id: 7200,
+    })
+    liquidacion.value = res.data
+    mensaje.value = `Liquidación Vacaciones #${res.data.liquidacion_id} creada.`
+  } catch {
+    error.value = 'No se pudo crear Vacaciones (verifique respaldo 7200 en entorno E2E).'
+    mensaje.value = ''
+  }
 }
 
-async function subirNavidad() {
-  if (!liquidacion.value || !archivoNavidad.value) return
+async function padron() {
+  if (!liquidacion.value) return
+  const res = await cargarPadronLiquidacion(liquidacion.value.liquidacion_id)
+  mensaje.value = `Padrón: ${res.data.incluidos} incluidos, ${res.data.excluidos} excluidos.`
+}
+
+function onArchivoExcel(ev: Event) {
+  const input = ev.target as HTMLInputElement
+  archivoExcel.value = input.files?.item(0) ?? null
+}
+
+async function subirExcel() {
+  if (!liquidacion.value || !archivoExcel.value) return
   error.value = ''
+  conflictoDuplicado.value = ''
   try {
-    const res = await importarExcelNavidad(liquidacion.value.liquidacion_id, archivoNavidad.value)
+    const res = await importarExcelLote(liquidacion.value.liquidacion_id, archivoExcel.value, perfilImportacion.value, 1)
     importacion.value = res.data
-  revision.value = null
+    revision.value = null
     partidas.value = []
     mensaje.value = `Importación: ${res.data.filas_incluidas} filas incluidas, ${res.data.incidencias_bloqueantes} bloqueantes.`
   } catch {
@@ -95,9 +142,12 @@ async function subirNavidad() {
 
 async function calcular() {
   if (!liquidacion.value) return
+  conflictoDuplicado.value = ''
   const res = await calcularLiquidacion(liquidacion.value.liquidacion_id)
   revision.value = res.data
-  liquidacion.value.version = 1
+  if (liquidacion.value) {
+    liquidacion.value.version = 1
+  }
   if (res.data.partidas?.length) {
     partidas.value = res.data.partidas
   } else {
@@ -109,26 +159,38 @@ async function calcular() {
 
 async function validar() {
   if (!liquidacion.value || !revision.value) return
-  const res = await validarLiquidacion(liquidacion.value.liquidacion_id, revision.value.revision_id, 1)
+  const version = liquidacion.value.version
+  const res = await validarLiquidacion(liquidacion.value.liquidacion_id, revision.value.revision_id, version)
   revision.value = res.data
-  liquidacion.value.version = 2
+  liquidacion.value.version = version + 1
   mensaje.value = 'Revisión VALIDADA.'
 }
 
 async function confirmar() {
   if (!liquidacion.value || !revision.value?.huella) return
-  await confirmarLiquidacion(
-    liquidacion.value.liquidacion_id,
-    {
-      revision_id: revision.value.revision_id,
-      version_esperada: liquidacion.value.version,
-      huella: revision.value.huella,
-      evidencia_acuerdo_id: 100,
-    },
-    `ui-m06-${liquidacion.value.liquidacion_id}`,
-  )
-  liquidacion.value.estado = 'CONFIRMADA'
-  mensaje.value = 'Liquidación confirmada.'
+  error.value = ''
+  conflictoDuplicado.value = ''
+  try {
+    await confirmarLiquidacion(
+      liquidacion.value.liquidacion_id,
+      {
+        revision_id: revision.value.revision_id,
+        version_esperada: liquidacion.value.version,
+        huella: revision.value.huella,
+        evidencia_acuerdo_id: 100,
+      },
+      `ui-m06-${liquidacion.value.liquidacion_id}-${liquidacion.value.beneficio_codigo}`,
+    )
+    liquidacion.value.estado = 'CONFIRMADA'
+    mensaje.value = 'Liquidación confirmada.'
+  } catch (e) {
+    if (e instanceof ApiError && e.code === 'OTORGAMIENTO_DUPLICADO') {
+      conflictoDuplicado.value = e.message
+      mensaje.value = ''
+      return
+    }
+    error.value = e instanceof Error ? e.message : 'No se pudo confirmar.'
+  }
 }
 
 async function despachar() {
@@ -142,31 +204,42 @@ async function refrescarAvance() {
   if (!liquidacion.value) return
   const res = await obtenerAvanceLiquidacion(liquidacion.value.liquidacion_id)
   avance.value = res.data
-  if (liquidacion.value) liquidacion.value.estado = res.data.estado
+  liquidacion.value.estado = res.data.estado
 }
 </script>
 
 <template>
-  <PageHeader descripcion="Bonos masivos M06 — Invierno (padrón) y Navidad (importación Excel sintética)." />
+  <PageHeader descripcion="Bonos masivos M06 — Invierno (padrón), Navidad y Vacaciones (importación Excel sintética)." />
 
   <section class="panel panel__body" data-testid="bonos-masivos-panel">
     <div class="actions">
       <button type="button" class="btn" data-testid="m06-crear" @click="crear">Crear Invierno</button>
       <button type="button" class="btn btn-secondary" data-testid="m06-crear-navidad" @click="crearNavidad">Crear Navidad</button>
-      <button type="button" class="btn btn-secondary" data-testid="m06-padron" :disabled="!liquidacion" @click="padron">Cargar padrón</button>
-      <label class="btn btn-secondary" data-testid="m06-navidad-archivo">
-        Excel Navidad
-        <input type="file" accept=".xlsx" hidden data-testid="m06-navidad-input" @change="onArchivoNavidad" />
-      </label>
+      <button type="button" class="btn btn-secondary" data-testid="m06-crear-vacaciones" @click="crearVacaciones">Crear Vacaciones</button>
       <button
         type="button"
         class="btn btn-secondary"
-        data-testid="m06-navidad-importar"
-        :disabled="!liquidacion || !archivoNavidad"
-        @click="subirNavidad"
+        data-testid="m06-padron"
+        :disabled="!liquidacion || esExcel"
+        @click="padron"
       >
-        Importar XLSX
+        Cargar padrón
       </button>
+      <template v-if="esExcel">
+        <label class="btn btn-secondary" :data-testid="`${testIdPrefijo}-archivo`">
+          Excel {{ liquidacion?.beneficio_codigo }}
+          <input type="file" accept=".xlsx" hidden :data-testid="`${testIdPrefijo}-input`" @change="onArchivoExcel" />
+        </label>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          :data-testid="`${testIdPrefijo}-importar`"
+          :disabled="!liquidacion || !archivoExcel"
+          @click="subirExcel"
+        >
+          Importar XLSX
+        </button>
+      </template>
       <button type="button" class="btn btn-secondary" data-testid="m06-calcular" :disabled="!liquidacion" @click="calcular">Calcular</button>
       <button type="button" class="btn btn-secondary" data-testid="m06-validar" :disabled="!revision" @click="validar">Validar</button>
       <button
@@ -178,17 +251,26 @@ async function refrescarAvance() {
       >
         Confirmar
       </button>
-      <button type="button" class="btn btn-secondary" data-testid="m06-despachar" :disabled="liquidacion?.estado !== 'CONFIRMADA' && liquidacion?.estado !== 'PROCESADA'" @click="despachar">Despachar a Finanzas</button>
+      <button
+        type="button"
+        class="btn btn-secondary"
+        data-testid="m06-despachar"
+        :disabled="liquidacion?.estado !== 'CONFIRMADA' && liquidacion?.estado !== 'PROCESADA'"
+        @click="despachar"
+      >
+        Despachar a Finanzas
+      </button>
       <button type="button" class="btn btn-secondary" data-testid="m06-avance" :disabled="!liquidacion" @click="refrescarAvance">Ver avance</button>
     </div>
     <p v-if="mensaje" class="muted">{{ mensaje }}</p>
     <p v-if="error" class="form-error">{{ error }}</p>
-    <table v-if="importacion?.incidencias?.length" class="data" data-testid="m06-navidad-incidencias">
+    <p v-if="conflictoDuplicado" class="form-error" data-testid="m06-conflicto-duplicado">{{ conflictoDuplicado }}</p>
+    <table v-if="importacion?.incidencias?.length" class="data" data-testid="m06-import-incidencias">
       <thead>
         <tr>
           <th>Fila</th>
           <th>Código</th>
-          <th>Mensaje</th>
+          <th>Motivo</th>
           <th>Bloqueante</th>
         </tr>
       </thead>
@@ -196,35 +278,17 @@ async function refrescarAvance() {
         <tr v-for="(inc, idx) in importacion.incidencias" :key="idx">
           <td>{{ inc.numero_fila }}</td>
           <td>{{ inc.codigo }}</td>
-          <td>{{ inc.mensaje }}</td>
+          <td>{{ mensajeIncidencia(inc.codigo, inc.mensaje) }}</td>
           <td>{{ inc.bloqueante ? 'Sí' : 'No' }}</td>
         </tr>
       </tbody>
     </table>
-    <p v-if="revision" data-testid="m06-total">Total nómina: {{ clp(revision.total_clp) }}</p>
+    <p v-if="revision" :data-testid="liquidacion?.beneficio_codigo === 'VACACIONES' ? 'm06-vacaciones-total' : 'm06-total'">
+      Total nómina: {{ clp(revision.total_clp) }}
+    </p>
     <p v-if="avance" data-testid="m06-avance-resumen">
       Avance: {{ clp(avance.importe_acreditado_clp) }} acreditados / {{ clp(avance.importe_pendiente_clp) }} pendientes ({{ avance.estado }})
     </p>
-    <table v-if="avance?.partidas?.length" class="data" data-testid="m06-avance-partidas">
-      <thead>
-        <tr>
-          <th>Socio</th>
-          <th>Monto</th>
-          <th>Entrega</th>
-          <th>Orden</th>
-          <th>Acreditado</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="p in avance.partidas.filter((x) => x.importe_clp > 0)" :key="String(p.partida_id)">
-          <td>{{ p.nombre }}</td>
-          <td>{{ clp(p.importe_clp) }}</td>
-          <td>{{ p.entrega_id ?? '—' }}</td>
-          <td>{{ p.orden_estado ?? (p.orden_id ? '#' + p.orden_id : '—') }}</td>
-          <td>{{ p.acreditado ? clp(p.importe_acreditado_clp) : '—' }}</td>
-        </tr>
-      </tbody>
-    </table>
     <table v-if="partidas.length" class="data" data-testid="m06-partidas">
       <thead>
         <tr>
