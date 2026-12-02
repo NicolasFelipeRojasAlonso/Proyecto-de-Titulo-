@@ -35,11 +35,13 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M05→M09 recibir y visar orden | `b3c57ef` | 250 passed | OK | `M09BeneficioFinanzasFlujoTest` |
 | M09→M10 acreditar egreso / cartola ayudas | `dd2b3b2` | 252 passed | OK | `M09BeneficioCartolaAcreditacionTest`, `E2E_M09_M10_BENEFICIO_PAGO_OK` |
 | M06 bonos Invierno (flujo 1) | `dd13991` | 258 passed | OK | `M06BonosInviernoFlujoTest`, `E2E_M06_BONOS_INVIERNO_OK`, base demo 334.173 → 50.126 CLP |
+| M06 → M09 despacho (LIQ-06/07) | _(commit 1)_ | 263 passed | OK | `M06BonosDespachoAcreditacionTest` (despacho, 2 órdenes) |
+| M06 acreditación / cartola (LIQ-09) | _(commit 2)_ | 263 passed | OK | avance parcial, `PROCESADA`, `E2E_M06_FINANZAS_CARTOLA_OK` |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    258 passed (1840 assertions)
+Tests:    263 passed (1959 assertions)
 Duration: ~14s
 ```
 
@@ -56,6 +58,7 @@ Duration: ~14s
 | M07 abono + auditoría M12 | `E2E_M07_M12_AUDITORIA_ABONO_OK` |
 | Auditoría M12 | `E2E_M12_AUDITORIA_OK` |
 | Bonos Invierno M06 (`prepare_e2e_m06_bonos_invierno.php`) | `E2E_M06_BONOS_INVIERNO_OK` / `VERIFY_M06_BONOS_HTTP_OK` |
+| Bonos → Finanzas → Cartola M06 | `E2E_M06_FINANZAS_CARTOLA_OK` (2×50.126, avance parcial, `PROCESADA`) |
 
 ### Comandos de verificación
 
@@ -167,7 +170,7 @@ NODE_PATH=../docs/evidencias-ea2/node_modules E2E_API_BASE=http://127.0.0.1:8001
 - Liquidación: período, fecha de corte, respaldo privado; padrón M02 con hechos de elegibilidad (carencia / otorgamiento).
 - Cálculo M14: regla `INVIERNO` 15 % sobre `BASE_INVIERNO_COMUN` 334.173 CLP → **50.126** por incluido; permisos `bonos.liquidacion.*` (M11).
 - Validar → confirmar: huella SHA-256, `Idempotency-Key`, acta sintética 100, otorgamiento + M12 `LIQUIDACION_CONFIRMADA` sin movimientos de caja; `409 REVISION_CAMBIADA` / `VERSION_OBSOLETA` / `OTORGAMIENTO_DUPLICADO`.
-- **Fuera de esta tanda:** despacho a M09 e importación Excel.
+- **Fuera de flujo 1:** despacho M09 e importación Excel (ver flujo 2).
 
 ```bash
 cd backend && php artisan test --filter=M06BonosInviernoFlujoTest
@@ -180,6 +183,22 @@ NODE_PATH=../docs/evidencias-ea2/node_modules E2E_WEB_BASE=http://127.0.0.1:5173
 ```
 
 - Playwright: `E2E_M06_BONOS_INVIERNO_OK` — UI crear → padrón → calcular → validar → confirmar; API idempotencia y versión obsoleta.
+
+### M06 · despacho M09 y acreditación (flujo 2, desde `dfada09`)
+
+- `POST .../liquidaciones/{id}/procesar` y `GET .../avance` · permiso `bonos.liquidacion.despachar` / consulta.
+- Entregas M09 por partida incluida (origen `M06`, folio `M06-LIQ-*`), órdenes vinculadas a `liquidacion_partida_id`.
+- Visar/registrar reutilizan M09; despacho y visación sin caja; acreditación actualiza avance (`CONFIRMADA` → `PROCESADA`).
+- Escenario LIQ: 2×**50.126** CLP; recibir×2 → visar×2; acreditar 1 → avance 50.126/50.126; cartola ayudas; acreditar 2 → `PROCESADA`.
+- **Próxima entrega:** importación Excel masiva.
+
+```bash
+cd backend && php artisan test --filter=M06BonosDespachoAcreditacionTest
+php scripts/prepare_e2e_m06_bonos_invierno.php && php artisan optimize:clear
+DB_CONNECTION=sqlite DB_DATABASE=.../database/database.sqlite php artisan serve --host=127.0.0.1 --port=8001
+cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --port=5173
+NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m06-finanzas-cartola.mjs
+```
 
 ### Pendientes M05 / productivos
 
@@ -200,7 +219,7 @@ NODE_PATH=../docs/evidencias-ea2/node_modules E2E_WEB_BASE=http://127.0.0.1:5173
 
 ## Pendiente siguiente (independiente del bloque anterior)
 
-- **M06 flujo 2+:** despacho órdenes M09, importación Excel, otros beneficios masivos.
+- **M06 flujo 3+:** importación Excel masiva, otros beneficios masivos.
 - **M14 → M06 (tandas futuras):** ampliar catálogo de reglas masivas productivas (PV-04/05).
 - **PV-04 / PV-05:** bases y redondeo productivos (marcados pendientes en UI y plantillas).
 - **PV-06:** confirmación productiva de recepción conforme (solo lectura / PENDIENTE en esta entrega).

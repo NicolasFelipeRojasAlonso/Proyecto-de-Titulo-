@@ -91,3 +91,33 @@ export async function listarPartidas(
 ): Promise<{ data: PartidaBono[] }> {
   return apiFetch(`/directorio/bonos-masivos/liquidaciones/${liquidacionId}/partidas?revision_id=${revisionId}`)
 }
+
+export interface AvanceLiquidacion {
+  liquidacion_id: number
+  estado: string
+  importe_total_clp: number
+  importe_acreditado_clp: number
+  importe_pendiente_clp: number
+  partidas: Array<{
+    partida_id: number
+    nombre: string
+    importe_clp: number
+    entrega_id: number | null
+    orden_id: number | null
+    orden_estado: string | null
+    acreditado: boolean
+    importe_acreditado_clp: number
+  }>
+}
+
+export async function obtenerAvanceLiquidacion(liquidacionId: number): Promise<{ data: AvanceLiquidacion }> {
+  return apiFetch(`/directorio/bonos-masivos/liquidaciones/${liquidacionId}/avance`)
+}
+
+export async function despacharLiquidacion(liquidacionId: number, idempotencyKey: string): Promise<{ data: AvanceLiquidacion }> {
+  return apiFetch(`/directorio/bonos-masivos/liquidaciones/${liquidacionId}/procesar`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey },
+    body: '{}',
+  })
+}

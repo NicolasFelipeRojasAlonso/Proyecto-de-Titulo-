@@ -6,8 +6,11 @@ import {
   cargarPadronLiquidacion,
   confirmarLiquidacion,
   crearLiquidacionInvierno,
+  despacharLiquidacion,
   listarPartidas,
+  obtenerAvanceLiquidacion,
   validarLiquidacion,
+  type AvanceLiquidacion,
   type LiquidacionBono,
   type PartidaBono,
   type RevisionBono,
@@ -17,6 +20,7 @@ import { clp } from '../../utils/formato'
 const liquidacion = ref<LiquidacionBono | null>(null)
 const revision = ref<RevisionBono | null>(null)
 const partidas = ref<PartidaBono[]>([])
+const avance = ref<AvanceLiquidacion | null>(null)
 const mensaje = ref('')
 const error = ref('')
 
@@ -81,6 +85,20 @@ async function confirmar() {
   liquidacion.value.estado = 'CONFIRMADA'
   mensaje.value = 'Liquidación confirmada.'
 }
+
+async function despachar() {
+  if (!liquidacion.value) return
+  const res = await despacharLiquidacion(liquidacion.value.liquidacion_id, `ui-desp-${liquidacion.value.liquidacion_id}`)
+  avance.value = res.data
+  mensaje.value = `Despachado a Finanzas. Pendiente: ${clp(res.data.importe_pendiente_clp)}.`
+}
+
+async function refrescarAvance() {
+  if (!liquidacion.value) return
+  const res = await obtenerAvanceLiquidacion(liquidacion.value.liquidacion_id)
+  avance.value = res.data
+  if (liquidacion.value) liquidacion.value.estado = res.data.estado
+}
 </script>
 
 <template>
@@ -93,10 +111,35 @@ async function confirmar() {
       <button type="button" class="btn btn-secondary" data-testid="m06-calcular" :disabled="!liquidacion" @click="calcular">Calcular</button>
       <button type="button" class="btn btn-secondary" data-testid="m06-validar" :disabled="!revision" @click="validar">Validar</button>
       <button type="button" class="btn" data-testid="m06-confirmar" :disabled="!revision?.huella" @click="confirmar">Confirmar</button>
+      <button type="button" class="btn btn-secondary" data-testid="m06-despachar" :disabled="liquidacion?.estado !== 'CONFIRMADA' && liquidacion?.estado !== 'PROCESADA'" @click="despachar">Despachar a Finanzas</button>
+      <button type="button" class="btn btn-secondary" data-testid="m06-avance" :disabled="!liquidacion" @click="refrescarAvance">Ver avance</button>
     </div>
     <p v-if="mensaje" class="muted">{{ mensaje }}</p>
     <p v-if="error" class="form-error">{{ error }}</p>
     <p v-if="revision" data-testid="m06-total">Total nómina: {{ clp(revision.total_clp) }}</p>
+    <p v-if="avance" data-testid="m06-avance-resumen">
+      Avance: {{ clp(avance.importe_acreditado_clp) }} acreditados / {{ clp(avance.importe_pendiente_clp) }} pendientes ({{ avance.estado }})
+    </p>
+    <table v-if="avance?.partidas?.length" class="data" data-testid="m06-avance-partidas">
+      <thead>
+        <tr>
+          <th>Socio</th>
+          <th>Monto</th>
+          <th>Entrega</th>
+          <th>Orden</th>
+          <th>Acreditado</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="p in avance.partidas.filter((x) => x.importe_clp > 0)" :key="String(p.partida_id)">
+          <td>{{ p.nombre }}</td>
+          <td>{{ clp(p.importe_clp) }}</td>
+          <td>{{ p.entrega_id ?? '—' }}</td>
+          <td>{{ p.orden_estado ?? (p.orden_id ? '#' + p.orden_id : '—') }}</td>
+          <td>{{ p.acreditado ? clp(p.importe_acreditado_clp) : '—' }}</td>
+        </tr>
+      </tbody>
+    </table>
     <table v-if="partidas.length" class="data" data-testid="m06-partidas">
       <thead>
         <tr>
