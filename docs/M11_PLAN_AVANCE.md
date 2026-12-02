@@ -23,7 +23,7 @@ Base: `efa444582e3a31ea9d66f413a8eb2a3b267f2d9d`. Datos sintéticos en local/tes
 | M04/M09 → M12 (pago reembolso) | `3873eeb` | 208 passed | — | `M12M04M09BitacoraIntegracionTest`, correlación única operación |
 | M04/M09 fuente salud (cartola) | `39183a1` | 212 passed | — | egreso `REEMBOLSO_SALUD`, proyecciones cupo/pago |
 | M10 cartola salud (socio) | `773ed25` | 212 passed | OK | `E2E_M10_CARTOLA_SALUD_OK`, `M10CartolaSaludTest` |
-| M10 cartola aportes (socio) | `b5e4694` | 216 passed | OK | `E2E_M10_CARTOLA_APORTES_OK`, `M10CartolaAportesTest` |
+| M10 cartola aportes (socio) | `cd30e6c` | 216 passed | OK | `E2E_M10_CARTOLA_APORTES_OK`, `M10CartolaAportesTest` |
 
 ### Última salida PHPUnit
 
@@ -66,7 +66,7 @@ node scripts/e2e-m10-cartola-aportes.mjs
 | M04 cupo salud | `39183a1` | Proyección cupo + `CUPO_CONSUMIDO` M12 (`3873eeb`) |
 | M09 finanzas / pago | `39183a1` | Egreso acreditado, recepción en `pagos`, bitácora M12 |
 | M10 cartola salud | `773ed25` | API resumen/movimientos/detalle/recepción/colilla; `GET /cartola` compatible |
-| M10 cartola aportes | `b5e4694` | `GET /socio/cartola/aportes`, proyección M07, UI socio, 409 `revision_cartola` |
+| M10 cartola aportes | `cd30e6c` | `GET /socio/cartola/aportes`, proyección M07, UI socio, 409 `revision_cartola` |
 
 ## Pendiente siguiente (independiente del bloque anterior)
 
