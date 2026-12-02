@@ -77,4 +77,19 @@ final class M11CupoSolicitudHuella
             $evidenciaId,
         ], JSON_THROW_ON_ERROR));
     }
+
+    public static function transferirPresidencia(
+        int $versionControl,
+        int $usuarioSucesorId,
+        int $evidenciaId,
+        string $motivo,
+    ): string {
+        return hash('sha256', json_encode([
+            'presidencia_transferir',
+            $versionControl,
+            $usuarioSucesorId,
+            $evidenciaId,
+            $motivo,
+        ], JSON_THROW_ON_ERROR));
+    }
 }

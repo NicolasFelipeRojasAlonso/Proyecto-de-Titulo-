@@ -161,9 +161,34 @@ final class M11EscenarioSynth
             'seguridad.cupo.habilitar',
             'seguridad.cupo.suspender',
             'seguridad.cupo.revocar',
+            'seguridad.presidencia.transferir',
         ] as $codigo) {
             self::concederRolPermiso($politicaId, 'ADMIN_COMITE', $codigo, 'GLOBAL');
         }
+    }
+
+    public static function evidenciaActoPresidencia(
+        int $evidenciaId,
+        int $usuarioSucesorId,
+        string $estado = 'AUTORIZADO',
+    ): void {
+        DB::table('m11_evidencias_acto')->updateOrInsert(
+            ['id' => $evidenciaId],
+            [
+                'tipo_acto' => 'PRESIDENCIA_TRANSFERIR',
+                'estado' => $estado,
+                'usuario_sucesor_id' => $usuarioSucesorId,
+                'referencia' => 'Acto sintético transferencia Presidencia',
+                'registrado_at' => now('UTC'),
+            ],
+        );
+    }
+
+    public static function marcarCuentaVerificada(User $user): User
+    {
+        $user->forceFill(['email_verified_at' => now('UTC')])->save();
+
+        return $user->fresh();
     }
 
     public static function versionControl(): int

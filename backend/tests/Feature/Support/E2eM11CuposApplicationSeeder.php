@@ -18,6 +18,10 @@ final class E2eM11CuposApplicationSeeder
 
     public const EVIDENCIA_ID = 91001;
 
+    public const EVIDENCIA_PRESIDENCIA_ID = 91002;
+
+    public const SUCESOR_EMAIL = 'presidencia.e2e.sucesor@test';
+
     private static ?Application $app = null;
 
     public static function useApplication(Application $app): void
@@ -48,10 +52,27 @@ final class E2eM11CuposApplicationSeeder
             ],
         );
 
+        M11EscenarioSynth::marcarCuentaVerificada($admin);
+        M11EscenarioSynth::marcarCuentaVerificada($candidato);
+
+        $sucesor = User::query()->updateOrCreate(
+            ['email' => self::SUCESOR_EMAIL],
+            [
+                'name' => 'Sucesor E2E Presidencia',
+                'password' => Hash::make('sucesor-e2e'),
+                'rol' => RolUsuario::Directorio,
+            ],
+        );
+        M11EscenarioSynth::marcarCuentaVerificada($sucesor);
+        M11EscenarioSynth::asegurarSocio($sucesor, '22.222.222-2');
+        M11EscenarioSynth::ocuparCupo(5, self::SUCESOR_EMAIL, 'DIRECTIVO_REF');
+        M11EscenarioSynth::evidenciaActoPresidencia(self::EVIDENCIA_PRESIDENCIA_ID, $sucesor->id);
+
         return [
             'politica_id' => $politicaId,
             'admin_id' => $admin->id,
             'candidato_id' => $candidato->id,
+            'sucesor_id' => $sucesor->id,
             'version_control' => M11EscenarioSynth::versionControl(),
         ];
     }

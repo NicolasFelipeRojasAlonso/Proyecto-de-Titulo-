@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\DirectorioAportesReversoController;
 use App\Http\Controllers\Api\DirectorioIncorporacionController;
 use App\Http\Controllers\Api\DirectorioSocioController;
 use App\Http\Controllers\Api\DirectorioSeguridadCuposController;
+use App\Http\Controllers\Api\DirectorioSeguridadPresidenciaController;
 use App\Http\Controllers\Api\DirectorioSeguridadUsuariosController;
 use App\Http\Controllers\Api\DirectorioSolicitudController;
 use App\Http\Controllers\Api\SocioCargaFamiliarController;
@@ -54,6 +55,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/cupos/{numero}/revocar', [DirectorioSeguridadCuposController::class, 'revocar'])
                 ->whereNumber('numero');
             Route::get('/usuarios', [DirectorioSeguridadUsuariosController::class, 'index']);
+            Route::post('/presidencia/transferir', [DirectorioSeguridadPresidenciaController::class, 'transferir']);
         });
 
         Route::prefix('aportes')->group(function () {

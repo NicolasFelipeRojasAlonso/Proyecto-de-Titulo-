@@ -13,6 +13,8 @@ import {
   habilitarCupo,
   revocarCupo,
   suspenderCupo,
+  transferirPresidencia,
+  EVIDENCIA_PRESIDENCIA_ID,
   type CupoDirectivo,
 } from '../../api/seguridad'
 import { usuario } from '../../composables/useSession'
@@ -28,7 +30,7 @@ const avisoConflicto = ref('')
 const filtroCupo = ref<number | 'todos'>('todos')
 const filtroEstado = ref<string>('todos')
 
-const modal = ref<'asignar' | 'habilitar' | 'suspender' | 'revocar' | null>(null)
+const modal = ref<'asignar' | 'habilitar' | 'suspender' | 'revocar' | 'transferir' | null>(null)
 const cupoActivo = ref<CupoDirectivo | null>(null)
 const motivo = ref('')
 const busquedaUsuario = ref('')
@@ -44,6 +46,7 @@ const PERMISOS = {
   suspender: 'seguridad.cupo.suspender',
   revocar: 'seguridad.cupo.revocar',
   buscarUsuario: 'seguridad.usuario.consultar',
+  transferirPresidencia: 'seguridad.presidencia.transferir',
 } as const
 
 function tienePermiso(codigo: string): boolean {
@@ -122,6 +125,18 @@ function puedeRevocar(c: CupoDirectivo) {
     tienePermiso(PERMISOS.revocar)
   )
 }
+
+function puedeTransferirPresidencia(c: CupoDirectivo) {
+  return c.cupo === 1 && c.estado_visible === 'HABILITADO' && tienePermiso(PERMISOS.transferirPresidencia)
+}
+
+const sucesorSeleccionado = computed(() => usuariosBusqueda.value.find((u) => u.id === usuarioSeleccionado.value))
+
+const cupoLiberadoPreview = computed(() => {
+  if (!usuarioSeleccionado.value) return null
+  const plaza = cupos.value.find((c) => c.usuario_id === usuarioSeleccionado.value && c.cupo !== 1)
+  return plaza?.cupo ?? null
+})
 
 function abrir(tipo: typeof modal.value, c: CupoDirectivo) {
   cupoActivo.value = c
@@ -217,6 +232,20 @@ async function confirmarAccion() {
       )
       versionControl.value = Number(res.data.version_control ?? v)
     }
+    if (modal.value === 'transferir' && usuarioSeleccionado.value) {
+      const res = await transferirPresidencia(
+        {
+          version_control: v,
+          usuario_sucesor_id: usuarioSeleccionado.value,
+          evidencia_id: EVIDENCIA_PRESIDENCIA_ID,
+          motivo: motivo.value || 'Transferencia de Presidencia',
+        },
+        claveIdempotencia('transferir'),
+      )
+      versionControl.value = Number(res.data.version_control ?? v)
+      const u = await meApi()
+      usuario.value = u
+    }
     cerrarModal()
     await recargar()
   } catch (err) {
@@ -307,7 +336,15 @@ const resumenContadores = computed(() => {
               </button>
               <button v-if="puedeSuspender(c)" type="button" data-testid="accion-suspender" @click="abrir('suspender', c)">Suspender</button>
               <button v-if="puedeRevocar(c)" type="button" data-testid="accion-revocar" @click="abrir('revocar', c)">Revocar</button>
-              <span v-if="c.reservado_admin" class="muted">Solo consulta</span>
+              <button
+                v-if="puedeTransferirPresidencia(c)"
+                type="button"
+                data-testid="accion-transferir-presidencia"
+                @click="abrir('transferir', c)"
+              >
+                Transferir Presidencia
+              </button>
+              <span v-if="c.reservado_admin && !puedeTransferirPresidencia(c)" class="muted">Solo consulta</span>
             </td>
           </tr>
         </tbody>
@@ -318,11 +355,21 @@ const resumenContadores = computed(() => {
   <dialog v-if="modal" open class="modal-cupo" :data-testid="`modal-${modal}`">
     <form class="card stack" @submit.prevent="confirmarAccion">
       <h2 style="margin: 0; font-size: 1.1rem">
-        {{ modal === 'asignar' ? 'Reservar cupo' : modal === 'habilitar' ? 'Habilitar' : modal === 'suspender' ? 'Suspender' : 'Revocar' }}
-        {{ cupoActivo?.cupo }}
+        {{
+          modal === 'asignar'
+            ? 'Reservar cupo'
+            : modal === 'habilitar'
+              ? 'Habilitar'
+              : modal === 'suspender'
+                ? 'Suspender'
+                : modal === 'transferir'
+                  ? 'Transferir Presidencia'
+                  : 'Revocar'
+        }}
+        <template v-if="modal !== 'transferir'">{{ cupoActivo?.cupo }}</template>
       </h2>
 
-      <template v-if="modal === 'asignar'">
+      <template v-if="modal === 'asignar' || modal === 'transferir'">
         <label class="field">
           <span>Buscar cuenta</span>
           <input v-model="busquedaUsuario" type="search" @keyup.enter.prevent="buscarUsuarios" />
@@ -334,6 +381,16 @@ const resumenContadores = computed(() => {
           <option :value="null">Seleccione usuario</option>
           <option v-for="u in usuariosBusqueda" :key="u.id" :value="u.id">{{ u.nombre }} ({{ u.email }})</option>
         </select>
+        <template v-if="modal === 'transferir' && sucesorSeleccionado">
+          <p class="muted">
+            Sucesor: <strong>{{ sucesorSeleccionado.nombre }}</strong> ({{ sucesorSeleccionado.email }})
+          </p>
+          <p class="muted">
+            Acto autorizado #{{ EVIDENCIA_PRESIDENCIA_ID }}
+            <span v-if="cupoLiberadoPreview"> · Se liberará el cupo {{ cupoLiberadoPreview }}</span>
+            <span v-else> · Sin otro cupo vigente que liberar</span>
+          </p>
+        </template>
       </template>
 
       <template v-if="modal === 'habilitar'">
@@ -351,7 +408,7 @@ const resumenContadores = computed(() => {
         <span>Motivo</span>
         <textarea v-model="motivo" rows="2" maxlength="500" :required="modal !== 'habilitar'"></textarea>
       </label>
-      <p class="muted">Evidencia demo #{{ EVIDENCIA_DEMO_ID }}</p>
+      <p v-if="modal !== 'transferir'" class="muted">Evidencia demo #{{ EVIDENCIA_DEMO_ID }}</p>
 
       <div class="stack stack--row">
         <button type="submit" class="btn-primary" :disabled="procesando">Confirmar</button>

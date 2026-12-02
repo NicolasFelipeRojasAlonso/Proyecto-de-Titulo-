@@ -1,6 +1,7 @@
 import { apiFetch, ApiError } from './client'
 
 export const EVIDENCIA_DEMO_ID = 91001
+export const EVIDENCIA_PRESIDENCIA_ID = 91002
 
 export interface CupoDirectivo {
   cupo: number
@@ -107,6 +108,22 @@ export async function revocarCupo(
   claveIdempotencia: string,
 ) {
   return apiFetch<{ data: Record<string, unknown> }>(`/directorio/seguridad/cupos/${numero}/revocar`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers: idempotencyHeaders(claveIdempotencia),
+  })
+}
+
+export async function transferirPresidencia(
+  body: {
+    version_control: number
+    usuario_sucesor_id: number
+    evidencia_id: number
+    motivo: string
+  },
+  claveIdempotencia: string,
+) {
+  return apiFetch<{ data: Record<string, unknown> }>('/directorio/seguridad/presidencia/transferir', {
     method: 'POST',
     body: JSON.stringify(body),
     headers: idempotencyHeaders(claveIdempotencia),
