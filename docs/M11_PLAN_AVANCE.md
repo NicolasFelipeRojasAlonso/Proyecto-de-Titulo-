@@ -60,12 +60,13 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M05 subsanación beneficio BEN-10 · PV-10 sintética | `37ea319` | 356 passed | OK (`index-DHebbwyd.js`) | `M05BeneficioSubsanacionFlujoTest` (M14 congelada en reenvío escolaridad); API/UI socio; `prepare_e2e_m05_subsanacion.php` → `E2E_M05_SUBSANACION_OK`; **PV-10 productiva pendiente** |
 | M05 votación colegiada BEN-11 · PV-03 sintética | `50cd2db` | 359 passed | OK (`index-BQCKLJrP.js`) | `M05BeneficioVotacionColegiadaTest` (duplicado, 403, rev. obsoleta); API `POST .../votar` (`beneficios.solicitud.votar`); resolución con quórum/evidencia en transacción; `M05_PV03_COLEGIADA_SYNTH=1` al servir E2E; **PV-03 productivo (quórum/roles/visación) pendiente** |
 | M09 bloqueo pago tercero BEN-07 · PAG-05 | `27d010f` | 363 passed | OK (`index-BQCKLJrP.js`) | `M09PagoTerceroBloqueoTest` (destinatario no vinculado, autorización obsoleta, orden legada, regresión M05 ordinario); visar/registrar validan `m09_entrega_destinatario_privado` |
-| M09 circuito pago tercero sintético · PAG-07/PAG-08 | `faeb662` | 367 passed | OK (`index-BQCKLJrP.js`) | `M09PagoTerceroCircuitoSynthTest`; `GET .../pago-tercero-sintetico` con `M09_PAGO_TERCERO_SYNTH=1`; idempotencia, rollback M12, cambio destinatario → nueva visación; **`M09_PAGO_TERCERO_SYNTH` obligatorio al servir E2E** |
+| M09 circuito pago tercero sintético · PAG-07/PAG-08 | `20a3eb2` | 367 passed | OK (`index-BQCKLJrP.js`) | `M09PagoTerceroCircuitoSynthTest`; `GET .../pago-tercero-sintetico` con `M09_PAGO_TERCERO_SYNTH=1`; idempotencia, rollback M12, cambio destinatario → nueva visación; **`M09_PAGO_TERCERO_SYNTH` obligatorio al servir E2E** |
+| M03 vigencia directorio · PV-01 sintética · VIG-02/03/07 | `4914d06` | 370 passed | OK (`index-BQCKLJrP.js`) | `M03VigenciaDirectorioTest`; API directorio baja/reactivación/rechazo; E2E `E2E_M03_VIGENCIA_OK`; matriz [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md); **PV-M03-01 productivo pendiente** |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    367 passed (2736 assertions)
+Tests:    370 passed (2758 assertions)
 Duration: ~23s
 ```
 
@@ -104,6 +105,7 @@ Duration: ~23s
 | M05 BEN-10 subsanación beneficio (`prepare_e2e_m05_subsanacion.php`, `e2e-m05-subsanacion.mjs`, socio → observación → reenvío UI) | **`E2E_M05_SUBSANACION_OK folio=BEN-2026-001 revision_expediente=2 importe=32000`** |
 | M05 BEN-11 votación colegiada (`prepare_e2e_m05_ben11.php`, `e2e-m05-ben11-votacion.mjs`, SQLite `8001`, `M05_PV03_COLEGIADA_SYNTH=1`) | **`E2E_M05_BEN11_OK folio=BEN-2026-001 revision=2 votos_r1=2 entrega=1`** — reproducción: `cd backend && php scripts/prepare_e2e_m05_ben11.php && M05_PV03_COLEGIADA_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001` (otra terminal: Vite `5174`) → `cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB_BASE=http://127.0.0.1:5174 node scripts/e2e-m05-ben11-votacion.mjs` |
 | M09 BEN-07 pago tercero (`prepare_e2e_m09_ben07_pago.php`, `e2e-m09-ben07-pago-circuito.mjs`, SQLite `8001`, `M09_PAGO_TERCERO_SYNTH=1`) | **`E2E_M09_BEN07_PAGO_OK entrega=1 orden=1 huella=6789 importe=200000`** — reproducción: `cd backend && M09_PAGO_TERCERO_SYNTH=1 php scripts/prepare_e2e_m09_ben07_pago.php && M09_PAGO_TERCERO_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001` → `cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 node scripts/e2e-m09-ben07-pago-circuito.mjs` |
+| M03 vigencia baja/reactivación (`prepare_e2e_m03_vigencia.php`, `e2e-m03-vigencia-baja-reactivacion.mjs`, SQLite `8001`, `M03_PV01_VIGENCIA_SYNTH=1`) | **`E2E_M03_VIGENCIA_OK`** — baja 01/10/2026, reactivación 10/11/2026; consultas 30/09, 01/10, 09/11, 10/11; circuito M02 incorporación previo |
 
 ### M15 · avisos portal (flujo 1 · pp. 4, 9, 17, 22)
 
@@ -192,6 +194,10 @@ cd backend && php scripts/prepare_e2e_m10_m13_directorio_cartola.php
 php backend/scripts/serve_e2e_sqlite.php backend/database/m10_m13_directorio_cartola_e2e.sqlite 8001
 cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 cd frontend && NODE_PATH=../docs/evidencias-ea2/node_modules E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB_BASE=http://127.0.0.1:5173 node scripts/e2e-m10-m13-directorio-cartola.mjs
+# M03 vigencia directorio (API; requiere M02 prepare + M11 matriz en SQLite)
+cd backend && M03_PV01_VIGENCIA_SYNTH=1 php scripts/prepare_e2e_m03_vigencia.php
+M03_PV01_VIGENCIA_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001
+cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 node scripts/e2e-m03-vigencia-baja-reactivacion.mjs
 ```
 
 ### Cierre M13 CON-09 (verificación)
