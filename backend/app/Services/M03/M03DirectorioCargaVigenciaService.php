@@ -30,6 +30,25 @@ final class M03DirectorioCargaVigenciaService
     }
 
     /**
+     * @return array{data: array{carga_id: int, revision_identidad: int, estado: string, intervalos: list<mixed>, resoluciones: list<mixed>}}
+     */
+    public function historialAutorizado(User $actor, int $socioId, int $cargaId): array
+    {
+        $this->acceso->puedeConsultarVigencia($actor);
+        $carga = $this->obligarCarga($socioId, $cargaId);
+
+        return [
+            'data' => [
+                'carga_id' => (int) $carga->id,
+                'revision_identidad' => (int) $carga->revision_identidad,
+                'estado' => (string) $carga->estado,
+                'intervalos' => $this->consulta->intervalos($carga),
+                'resoluciones' => $this->consulta->resolucionesAutorizadas((int) $carga->id),
+            ],
+        ];
+    }
+
+    /**
      * @param  array{
      *   revision_carga_esperada: int,
      *   fecha_efectiva: string,

@@ -39,9 +39,11 @@ class SocioDirectorioResource extends JsonResource
             'carencia_cumplida' => $carenciaCumplida,
             'incorporacion_folio' => $incorporacion?->folio,
             'cargas' => $this->whenLoaded('cargasFamiliares', fn () => $this->cargasFamiliares->map(fn ($c) => [
+                'id' => (int) $c->id,
                 'nombre' => $c->nombre,
                 'run' => $c->run,
                 'estado' => $c->estado,
+                'revision_identidad' => (int) ($c->revision_identidad ?? 1),
             ])),
         ];
     }

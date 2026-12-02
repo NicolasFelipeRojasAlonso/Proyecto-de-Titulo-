@@ -27,6 +27,10 @@ $kernel->call('db:seed', ['--class' => Database\Seeders\M11CatalogoSeeder::class
 $politicaId = Tests\Support\M11EscenarioSynth::activarPoliticaVigente();
 Tests\Support\M11EscenarioSynth::matrizSeguridadAdmin($politicaId);
 Tests\Support\M11EscenarioSynth::ocuparCupo(1, $incMeta['directorio_email'], 'ADMIN_COMITE');
+Tests\Support\M11EscenarioSynth::vincularRolCupo($politicaId, 7, 'FUNCIONAL_REF');
+Tests\Support\M11EscenarioSynth::concederRolPermiso($politicaId, 'FUNCIONAL_REF', 'cargas.vigencia.consultar', 'COMITE');
+$consultor = Tests\Support\M11EscenarioSynth::ocuparCupo(7, 'm03.consulta@peralillo.demo', 'FUNCIONAL_REF')['user'];
+$consultor->forceFill(['password' => Illuminate\Support\Facades\Hash::make('consulta123')])->save();
 
 $directorio = App\Models\User::query()->where('email', $incMeta['directorio_email'])->firstOrFail();
 $solicitud = App\Models\SolicitudIncorporacion::query()->where('folio', $incMeta['folio'])->firstOrFail();
@@ -56,6 +60,8 @@ file_put_contents(
         'carga_id' => (int) $carga->id,
         'carga_run' => $carga->run,
         'directorio_password' => 'directorio123',
+        'consultor_email' => 'm03.consulta@peralillo.demo',
+        'consultor_password' => 'consulta123',
     ]), JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT),
 );
 

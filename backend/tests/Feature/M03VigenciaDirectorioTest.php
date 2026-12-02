@@ -120,6 +120,20 @@ class M03VigenciaDirectorioTest extends TestCase
     }
 
     #[Test]
+    public function historial_autorizado_sin_evidencia_privada(): void
+    {
+        Sanctum::actingAs($this->admin);
+        $res = $this->getJson("/api/directorio/socios/{$this->socio->id}/cargas/{$this->cargaId}/historial-vigencia")
+            ->assertOk()
+            ->json('data');
+        $this->assertSame($this->cargaId, $res['carga_id']);
+        $this->assertNotEmpty($res['intervalos']);
+        foreach ($res['resoluciones'] ?? [] as $row) {
+            $this->assertArrayNotHasKey('evidencia_privada', $row);
+        }
+    }
+
+    #[Test]
     public function consulta_carga_en_ficha_ajena_404(): void
     {
         Sanctum::actingAs($this->admin);

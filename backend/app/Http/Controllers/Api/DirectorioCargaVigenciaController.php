@@ -22,6 +22,11 @@ class DirectorioCargaVigenciaController extends Controller
         }
     }
 
+    public function historial(Request $request, int $socioId, int $cargaId, M03DirectorioCargaVigenciaService $service)
+    {
+        return response()->json($service->historialAutorizado($request->user(), $socioId, $cargaId));
+    }
+
     public function baja(Request $request, int $socioId, int $cargaId, M03DirectorioCargaVigenciaService $service)
     {
         return $this->mutacion($request, $socioId, $cargaId, $service, 'baja');

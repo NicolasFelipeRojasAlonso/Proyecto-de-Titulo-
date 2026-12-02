@@ -4,6 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import EmptyState from '../../components/EmptyState.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
 import SocioFichaCartolaPanel from '../../components/SocioFichaCartolaPanel.vue'
+import SocioFichaCargasPanel from '../../components/SocioFichaCargasPanel.vue'
 import { fetchSocioDirectorio, type SocioDirectorio } from '../../api/socios'
 import { etiquetaSocio, fechaCorta, tonoSocio } from '../../utils/formato'
 
@@ -88,13 +89,23 @@ function etiquetaCalidad(valor?: string | null) {
           </dd>
         </dl>
 
-        <h2 class="h3">Cargas familiares</h2>
-        <ul v-if="socio.cargas?.length" class="list-plain">
-          <li v-for="(carga, i) in socio.cargas" :key="i">{{ carga.nombre }} · {{ carga.run }} ({{ carga.estado }})</li>
-        </ul>
-        <p v-else class="muted">Sin cargas familiares registradas.</p>
+        <p v-if="!socio.cargas?.length" class="muted">Sin cargas familiares registradas.</p>
       </div>
     </section>
+
+    <SocioFichaCargasPanel
+      v-if="socio.id && socio.cargas?.length"
+      :socio-id="socio.id"
+      :cargas-iniciales="
+        socio.cargas.map((c) => ({
+          id: c.id ?? 0,
+          nombre: c.nombre,
+          run: c.run,
+          estado: c.estado,
+          revision_identidad: c.revision_identidad ?? 1,
+        }))
+      "
+    />
 
     <SocioFichaCartolaPanel v-if="socio.id" :socio-id="socio.id" />
   </template>

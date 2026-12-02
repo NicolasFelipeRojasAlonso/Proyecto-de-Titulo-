@@ -77,4 +77,45 @@ final class ConsultaVigenciaCargaFamiliarService
             'identidad_version_id' => null,
         ];
     }
+
+    /**
+     * @return list<array{desde: string, hasta_exclusivo: ?string, fuente: string, identidad_version_id: ?int}>
+     */
+    public function intervalos(CargaFamiliar $carga): array
+    {
+        return DB::table('carga_familiar_vigencias')
+            ->where('carga_id', $carga->id)
+            ->orderBy('desde')
+            ->get()
+            ->map(fn ($fila) => [
+                'desde' => (string) $fila->desde,
+                'hasta_exclusivo' => $fila->hasta_exclusivo !== null ? (string) $fila->hasta_exclusivo : null,
+                'fuente' => (string) $fila->fuente,
+                'identidad_version_id' => $fila->identidad_version_id !== null ? (int) $fila->identidad_version_id : null,
+            ])
+            ->all();
+    }
+
+    /**
+     * Resoluciones autorizadas sin evidencia privada.
+     *
+     * @return list<array{id: int, tipo: string, estado: string, fecha_efectiva: string, causal: string, revision_carga: int, created_at: string}>
+     */
+    public function resolucionesAutorizadas(int $cargaId): array
+    {
+        return DB::table('carga_familiar_resoluciones')
+            ->where('carga_id', $cargaId)
+            ->orderByDesc('id')
+            ->get(['id', 'tipo', 'estado', 'fecha_efectiva', 'causal', 'revision_carga', 'created_at'])
+            ->map(fn ($fila) => [
+                'id' => (int) $fila->id,
+                'tipo' => (string) $fila->tipo,
+                'estado' => (string) $fila->estado,
+                'fecha_efectiva' => (string) $fila->fecha_efectiva,
+                'causal' => (string) $fila->causal,
+                'revision_carga' => (int) $fila->revision_carga,
+                'created_at' => (string) $fila->created_at,
+            ])
+            ->all();
+    }
 }
