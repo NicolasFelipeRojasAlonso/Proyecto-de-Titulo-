@@ -50,12 +50,14 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M09 rectificación reembolso salud (M04 restitución + contramovimiento) | `2d628c0` | 331 passed | OK (`index-CIh3YZzs.js`) | API + `M09RectificacionReembolsoSaludTest`; E2E cartola `E2E_M09_RECTIFICACION_REEMBOLSO_OK`; **PV-10 sin cambios** |
 | M09 P06 Finanzas · rectificar desde UI | **`8454b6e`** | 333 passed | OK (`index-uTCHMCkL.js` · `10400f68a6f3763d0b6951c5e781d2bbc17835a1554be16b0b5157c6834afa6a`) | `GET .../finanzas/movimientos` + detalle; `M09FinanzasMovimientoP06Test`; **`E2E_M09_P06_RECTIFICACION_OK consumo=120000 disponible=30000 contramovimiento=2`**; **PV-10 sin cambios** |
 | Matriz cierre INT-01…12 + E2E M02 | *(commit local)* | 333 passed | OK | [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md): **10 V / 1 P / 0 Pen** (sintético); `E2E_M02_INCORPORACION_OK`; controles permisos/duplicidad/saldos **V** |
+| M10 cartola directorio (ficha socio) | `55ccd66` | 343 passed | OK (`index-U0zZ0ZEB.js`) | `M10DirectorioCartolaTest`; API `GET /api/directorio/socios/{id}/cartola/*`; Playwright cierre (ver fila Playwright) |
+| M13 export cartola directorio (`CARTOLA_SOCIO`) | `be63253` + cierre E2E | 343 passed | OK | `M13DirectorioCartolaExportTest`; Playwright: revocación matriz + 403 descarga sin bytes + lectura cartola |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    333 passed (2472 assertions)
-Duration: ~27s
+Tests:    343 passed (2536 assertions)
+Duration: ~21s
 ```
 
 ### Playwright (entregas 2026-12-02)
@@ -80,6 +82,7 @@ Duration: ~27s
 | Escalación M15 (`prepare_e2e_m15_escalacion.php`, `e2e-m15-escalacion.mjs`) | `E2E_M15_ESCALACION_OK folio=SAL-E2E-ANTIG` (avisos `ESCALACION_ANTIGUEDAD` en `/directorio/notificaciones`) |
 | Reserva cupo M04 RN-07 (`prepare_e2e_m04_reserva_cupo.php`, `verify_e2e_http_m04_reserva.php`, `e2e-m04-reserva-cupo.mjs`) | `VERIFY_M04_RESERVA_HTTP_OK disponible=7000` + `E2E_M04_RESERVA_CUPO_OK consumo=143000 reservado=0` |
 | Rectificación reembolso salud M09 (`prepare_e2e_m09_rectificacion_reembolso.php`, `verify_e2e_http_m09_rectificacion.php`, `e2e-m09-rectificacion-reembolso.mjs`) | `VERIFY_M09_RECTIFICACION_HTTP_OK consumo=120000` + `E2E_M09_RECTIFICACION_REEMBOLSO_OK consumo=120000 disponible=30000 estado=REVERTIDO` |
+| Cartola directorio M10 + export M13 (`prepare_e2e_m10_m13_directorio_cartola.php`, `e2e-m10-m13-directorio-cartola.mjs`) | **`E2E_M10_M13_DIRECTORIO_CARTOLA_OK socio=1 reporte=af81f6ba-e17e-461e-8f97-38cdd959bdf9 descarga_revocada=403 lectura_cartola=200`** — filtros Salud/Ayudas; 404 ajeno; export hasta `LISTO`; admin `admin.pol@synth` publica matriz sin `reportes.reporte.exportar` (FUNCIONAL_REF); revisor **sin re-login** recibe 403 sin bytes; lectura cartola 200 |
 | P06 Finanzas rectificación UI (`prepare_e2e_m09_p06_rectificacion.php`, `e2e-m09-p06-rectificacion.mjs`) | `E2E_M09_P06_RECTIFICACION_OK consumo=120000 disponible=30000 contramovimiento=2` (formulario pantalla; 403 socio; cartola REVERTIDO) |
 | M02 incorporación UI (`prepare_e2e_m02_incorporacion.php`, `e2e-m02-incorporacion.mjs`) | `E2E_M02_INCORPORACION_OK` (aprobación única → socio + 2 cargas) |
 
@@ -165,6 +168,11 @@ cd backend && php scripts/prepare_e2e_m14_configuracion.php && php artisan optim
 cd backend && php artisan serve --host=127.0.0.1 --port=8001
 cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --port=5173
 cd frontend && M14_E2E_SKIP_PREPARE=1 NODE_PATH=../docs/evidencias-ea2/node_modules E2E_API_BASE=http://127.0.0.1:8001 node scripts/e2e-m14-configuracion.mjs
+# M10 directorio cartola + M13 export desde ficha socio
+cd backend && php scripts/prepare_e2e_m10_m13_directorio_cartola.php
+php backend/scripts/serve_e2e_sqlite.php backend/database/m10_m13_directorio_cartola_e2e.sqlite 8001
+cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+cd frontend && NODE_PATH=../docs/evidencias-ea2/node_modules E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB_BASE=http://127.0.0.1:5173 node scripts/e2e-m10-m13-directorio-cartola.mjs
 ```
 
 ### Cierre M13 CON-09 (verificación)
@@ -296,7 +304,5 @@ NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m06-finanzas-cart
 - **PV-04 / PV-05:** bases y redondeo productivos (marcados pendientes en UI y plantillas).
 - **PV-06:** confirmación productiva de recepción conforme (solo lectura / PENDIENTE en esta entrega).
 - Sección **ayudas/bonos** (M05/M06) en cartola.
-- **M10 directivo** (`55ccd66`): `GET /api/directorio/socios/{id}/cartola/*` con `cartola.*` M11 y panel en ficha; evidencia `M10DirectorioCartolaTest`, Playwright `E2E_M10_M13_DIRECTORIO_CARTOLA_OK`.
-- **M13 directivo** (entrega local): `POST /api/directorio/socios/{id}/reportes/cartola` + descarga con `reportes.reporte.exportar` y lectura M10; `M13DirectorioCartolaExportTest`; revalidación al descargar y M12 `REPORTE_CARTOLA_DESCARGADO`.
 - Cartola propia socio (`/api/socio/cartola`) sin cambio. Exportación cartola propia en producción: pendiente aprobación municipal.
 - Activación productiva piloto M07 (`APORTES_PILOTO_PERMISOS_M11`) — aprobación municipal.
