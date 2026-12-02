@@ -20,6 +20,9 @@ class M09OrdenPago extends Model
         'revision',
         'evidencia_acta_id',
         'estado',
+        'pago_a_tercero',
+        'revision_origen_expediente',
+        'autorizacion_destinatario_hash',
         'cartola_movimiento_id',
         'movimiento_financiero_id',
         'cuenta_id',
@@ -36,6 +39,7 @@ class M09OrdenPago extends Model
     protected function casts(): array
     {
         return [
+            'pago_a_tercero' => 'boolean',
             'visado_at' => 'datetime',
             'registrado_at' => 'datetime',
             'fecha_pago_efectiva' => 'date',

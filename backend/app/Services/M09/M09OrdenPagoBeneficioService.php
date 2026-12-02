@@ -41,6 +41,7 @@ final class M09OrdenPagoBeneficioService
         private readonly ComprobantePrivadoService $comprobantes,
         private readonly M06LiquidacionAvanceService $m06Avance,
         private readonly M15EventoConfirmacionService $m15Eventos,
+        private readonly M09PagoTerceroAutorizacionService $pagoTercero,
     ) {}
 
     /**
@@ -141,6 +142,9 @@ final class M09OrdenPagoBeneficioService
             } catch (\Illuminate\Database\QueryException) {
                 $orden = M09OrdenPago::query()->where('entrega_beneficio_id', $entrega->id)->firstOrFail();
             }
+
+            $this->pagoTercero->vincularAlCrearOrden($orden, $solicitud, (int) $entrega->id);
+            $orden->save();
 
             $entrega->estado = 'CONFIRMADO_M09';
             $entrega->save();
@@ -244,6 +248,8 @@ final class M09OrdenPagoBeneficioService
         }
 
         return DB::transaction(function () use ($actor, $orden, $clave, $ordenId) {
+            $orden = M09OrdenPago::query()->lockForUpdate()->findOrFail($orden->id);
+            $this->pagoTercero->asegurarAutorizacionVigente($orden);
             $orden->estado = 'LISTA_PAGO';
             $orden->visado_por = $actor->id;
             $orden->visado_at = now();
@@ -333,6 +339,8 @@ final class M09OrdenPagoBeneficioService
                 throw new M11ConflictoException('ESTADO_INVALIDO', 'La orden ya no admite registro de pago.');
             }
 
+            $this->pagoTercero->asegurarAutorizacionVigente($orden, permitirVincularLegado: true);
+
             $medio = 'transferencia';
             $refNorm = ReferenciaBancariaNormalizador::normalizar($referencia, $cuenta->id, $medio);
 
@@ -367,16 +375,21 @@ final class M09OrdenPagoBeneficioService
             $orden->save();
 
             $operacionId = hash('sha256', 'M09|REGISTRAR|'.$orden->id);
-            $this->auditoria->registrar('PAGO_BENEFICIO_ACREDITADO', $actor->id, [
+            $detalleM12 = [
                 'orden_id' => $orden->id,
                 'movimiento_financiero_id' => $movimiento->id,
                 'importe_clp' => $orden->importe_clp,
                 'socio_id' => $orden->socio_id,
-            ], (string) $orden->id, $operacionId);
+            ];
+            if ($orden->pago_a_tercero) {
+                $detalleM12['pago_a_tercero'] = true;
+                $detalleM12['autorizacion_destinatario_hash'] = $orden->autorizacion_destinatario_hash;
+            }
+            $this->auditoria->registrar('PAGO_BENEFICIO_ACREDITADO', $actor->id, $detalleM12, (string) $orden->id, $operacionId);
 
             $orden->loadMissing('socio.user');
             $titularUserId = $orden->socio?->user_id;
-            if ($titularUserId !== null) {
+            if ($titularUserId !== null && ! $orden->pago_a_tercero) {
                 $eventoId = hash('sha256', 'M15|PAGO_ACREDITADO|orden:'.$orden->id);
                 $this->m15Eventos->confirmarEnTransaccion(
                     productor: 'M09',
@@ -455,6 +468,8 @@ final class M09OrdenPagoBeneficioService
             'revision' => (int) $o->revision,
             'evidencia_acta_id' => $o->evidencia_acta_id,
             'estado' => $o->estado,
+            'pago_a_tercero' => (bool) $o->pago_a_tercero,
+            'revision_origen_expediente' => $o->revision_origen_expediente !== null ? (int) $o->revision_origen_expediente : null,
             'socio' => [
                 'id' => (int) $o->socio_id,
                 'nombre' => $o->socio?->user?->name,
