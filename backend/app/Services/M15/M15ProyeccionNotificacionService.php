@@ -4,12 +4,17 @@ namespace App\Services\M15;
 
 use App\Models\M15EventoPendiente;
 use App\Models\M15Notificacion;
+use App\Services\M15\Correo\M15CorreoEntregaService;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 final class M15ProyeccionNotificacionService
 {
+    public function __construct(
+        private readonly M15CorreoEntregaService $correo,
+    ) {}
+
     private const ESTADO_CONSUMIDO = 'CONSUMIDO';
 
     private const ESTADO_PROCESANDO = 'PROCESANDO';
@@ -53,7 +58,7 @@ final class M15ProyeccionNotificacionService
             $publicId = 'aviso-'.substr(hash('sha256', $eventoId.'|'.$destinatarioId), 0, 16);
 
             try {
-                M15Notificacion::query()->create([
+                $notif = M15Notificacion::query()->create([
                     'public_id' => $publicId,
                     'evento_id' => $eventoId,
                     'destinatario_id' => $destinatarioId,
@@ -65,6 +70,7 @@ final class M15ProyeccionNotificacionService
                     'destino_ref' => $destinoRef,
                     'creada_at' => now('UTC'),
                 ]);
+                $this->correo->registrarPendiente($notif);
             } catch (QueryException) {
                 // UQ(evento_id, destinatario_id): idempotencia de proyección.
             }

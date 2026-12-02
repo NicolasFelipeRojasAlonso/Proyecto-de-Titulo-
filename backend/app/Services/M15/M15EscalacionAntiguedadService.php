@@ -11,6 +11,7 @@ use App\Models\Solicitud;
 use App\Models\SolicitudIncorporacion;
 use App\Models\User;
 use App\Services\M12\M12BitacoraEscritor;
+use App\Services\M15\Correo\M15CorreoEntregaService;
 use Carbon\CarbonInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +24,7 @@ final class M15EscalacionAntiguedadService
         private readonly M15EscalacionDestinatariosService $destinatarios,
         private readonly M15EscalacionAlcanceModuloService $alcance,
         private readonly M12BitacoraEscritor $bitacora,
+        private readonly M15CorreoEntregaService $correo,
     ) {}
 
     public function ejecutarCicloEvaluacion(): int
@@ -158,6 +160,7 @@ final class M15EscalacionAntiguedadService
                 (string) $exp['entidad_id'],
                 $dedup,
             );
+            $this->correo->registrarPendiente($notif);
 
             return true;
         });
@@ -173,6 +176,7 @@ final class M15EscalacionAntiguedadService
                 $notif->suprimida_at = now('UTC');
                 $notif->save();
             }
+            $this->correo->cancelarPorNotificacion((int) $notif->id);
             $this->bitacora->agregarDesdeM15(
                 'ESCALACION_ANTIGUEDAD_CANCELADA',
                 (int) $notif->destinatario_id,

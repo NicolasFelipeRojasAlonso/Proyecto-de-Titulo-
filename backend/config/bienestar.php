@@ -135,7 +135,11 @@ return [
     /** M15 avisos portal — correo y antigüedad en entregas posteriores (RF-20, p. 11). */
     'm15' => [
         'despachar_tras_commit' => env('M15_DESPACHAR_TRAS_COMMIT', true),
+        /** Producción: transporte institucional pendiente de habilitación (p. 11). */
         'correo_institucional_pendiente' => true,
+        'correo_prueba_habilitado' => env('M15_CORREO_PRUEBA', true),
+        'correo_simulacion_modo' => env('M15_CORREO_SIM', 'aceptar'),
+        'escalaciones_productivas_pendientes' => true,
         'alertas_antiguedad_pendientes' => false,
         'umbrales_rf20_pendientes' => false,
         'umbrales_sinteticos_habilitados' => true,

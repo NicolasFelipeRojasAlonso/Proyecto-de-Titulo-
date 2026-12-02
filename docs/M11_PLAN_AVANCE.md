@@ -43,13 +43,15 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M08 confirmación cálculo anual (guardar/confirmar) | *(commit local 1)* | 297 passed | — | `M08ConfirmacionAporteTest` (CP13, CP18); POST guardar/confirmar; caja intacta en confirmación; padrón/UTM congelados |
 | M08 recepciones M09 + UI (CU-05–CU-06) | `9db6586` | 297 passed | OK | `M08TransferenciaAporteTest` (CP11–CP15, CP17); UI listado/detalle/recepciones; E2E extendido abajo |
 | M15 avisos portal flujo 1 (M05/M09) | `8c612ab` | 304 passed | OK | `M15NotificacionFlujoTest` CP08/10–12/14/15; API socio + UI contador; E2E `E2E_M15_NOTIFICACIONES_OK` |
-| M15 bandeja antigüedad A01 (M04/M05/M02) | *(commit local 2)* | 311 passed | OK | `M15AntiguedadBandejaTest` CP01/03–06; API `directorio/alertas/antiguedad`; E2E `E2E_M15_ANTIGUEDAD_OK` |
+| M15 bandeja antigüedad A01 (M04/M05/M02) | `ed80b24` | 311 passed | OK | `M15AntiguedadBandejaTest` CP01–CP06; E2E `E2E_M15_ANTIGUEDAD_OK` |
+| M15 escalaciones persistentes + portal dir. | `81cf1d3` | 316 passed | OK | `M15EscalacionAntiguedadTest` CP02/CP16; `m15:evaluar-escalaciones-antiguedad`; E2E `E2E_M15_ESCALACION_OK` |
+| M15 correo de prueba (transporte simulado) | `df6d2dd` | 320 passed | OK | `M15CorreoEntregaTest`; `m15:procesar-entregas-correo`; **productivo pendiente** |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    311 passed (2349 assertions)
-Duration: ~26s
+Tests:    320 passed (2374 assertions)
+Duration: ~22s
 ```
 
 ### Playwright (entregas 2026-12-02)
@@ -71,20 +73,32 @@ Duration: ~26s
 | Aporte municipal M08 (`prepare_e2e_m08_aporte_municipal.php`, `e2e-m08-aporte-municipal.mjs`) | `VERIFY_M08_APORTE_MUNICIPAL_HTTP_OK` + `E2E_M08_APORTE_MUNICIPAL_OK socios=54 importe=15120000 recibido=15000000 utm_sintetica=70000` (2 recepciones $8M+$7M; idempotencia; caja +2 ingresos) |
 | Notificaciones M15 (`prepare_e2e_m15_notificaciones.php`, `e2e-m15-notificaciones.mjs`) | `E2E_M15_NOTIFICACIONES_OK avisos=2 contador_antes=2` (beneficio resuelto + pago acreditado; lectura y aislamiento titular) |
 | Bandeja antigüedad M15 (`prepare_e2e_m15_antiguedad.php`, `e2e-m15-antiguedad.mjs`) | `VERIFY_M15_ANTIGUEDAD_HTTP_OK` + `E2E_M15_ANTIGUEDAD_OK folio=SAL-E2E-ANTIG nivel=SEGUIMIENTO` |
+| Escalación M15 (`prepare_e2e_m15_escalacion.php`, `e2e-m15-escalacion.mjs`) | `E2E_M15_ESCALACION_OK folio=SAL-E2E-ANTIG` (avisos `ESCALACION_ANTIGUEDAD` en `/directorio/notificaciones`) |
 
 ### M15 · avisos portal (flujo 1 · pp. 4, 9, 17, 22)
 
 - Eventos **BENEFICIO_RESUELTO** (M05) y **PAGO_ACREDITADO** (M09): registro durable `m15_eventos_pendientes` en la misma transacción; proyección post-commit + `m15:recuperar-eventos-pendientes`.
 - API socio: `GET/PATCH/POST .../notificaciones`; enlaces revalidados contra expediente/cartola; lectura con corte en “marcar todas”.
 - UI: centro de notificaciones y contador en barra lateral (`useNotificacionesSocio`).
-- Build: `index-Dzu2LfeA.js` (vite build 2026-12-02).
-- **Pendiente:** correo institucional (p. 11), escalaciones persistentes, entregas por canal.
+- Build: `index-6zTm-DtV.js` (vite build 2026-12-02 post-escalaciones).
 
 ### M15 · bandeja antigüedad A01 (p. 6–7, RF-20 sintético)
 
 - `GET /api/directorio/alertas/antiguedad` (`notificaciones.alerta.consultar`); M04/M05/M02 con alcance de origen; umbrales demo en `bienestar.m15.umbrales_sinteticos`.
 - UI `directorio/alertas-antiguedad`: filtros tipo/nivel, orden por días, contador de expedientes (distinto de avisos socio).
-- Build: `index-BxP4p-yT.js` (vite build 2026-12-02).
+- CP02 umbrales: 19→Seguimiento, 20–30→Atención, 31+→Rezago.
+
+### M15 · escalaciones persistentes (commit `81cf1d3`)
+
+- Comando `m15:evaluar-escalaciones-antiguedad` (tarea con lease en `m15_escalacion_tarea`); dedup `m15_escalaciones_emitidas`; avisos `directorio` vía `GET /api/directorio/notificaciones`.
+- Bitácora M12 `ESCALACION_ANTIGUEDAD_EMITIDA` / `CANCELADA`; revalidación cancela avisos sin tocar estados de trámite.
+- **Pendiente productivo:** `bienestar.m15.escalaciones_productivas_pendientes` (scheduler/colas institucionales).
+
+### M15 · correo de prueba (commit `df6d2dd`)
+
+- Tabla `m15_entregas_correo`; `m15:procesar-entregas-correo`; transporte `M15CorreoTransporteSimulado` (`M15_CORREO_SIM`: `aceptar` | `fallo_transitorio` | `respuesta_perdida`).
+- Estados: `ACEPTADA_PROVEEDOR`, `REINTENTO` (solo si proveedor rechazó), `INCIERTA` (sin reenvío automático), `CANCELADA`.
+- **Pendiente productivo:** `correo_institucional_pendiente` (SMTP/API municipal real; deshabilitar `correo_prueba_habilitado` en producción).
 
 ### M08 · confirmación y recepción (2026-12-02)
 
