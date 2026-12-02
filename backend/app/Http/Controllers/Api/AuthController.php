@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\M11\ResolverCapacidadesEfectivas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
@@ -44,7 +45,7 @@ class AuthController extends Controller
         return response()->json(['message' => 'Sesión cerrada.']);
     }
 
-    public function me(Request $request)
+    public function me(Request $request, ResolverCapacidadesEfectivas $capacidades)
     {
         $user = $request->user()->loadMissing('socio');
         $socio = $user->socio;
@@ -58,6 +59,7 @@ class AuthController extends Controller
             'tiene_socio' => (bool) $socio,
             'fecha_ingreso' => $socio?->fecha_ingreso?->format('Y-m-d'),
             'fecha_habilitacion_beneficios' => $socio?->fecha_habilitacion_beneficios?->format('Y-m-d'),
+            'capacidades_m11' => $capacidades->resolver($user)->toArray(),
         ]);
     }
 }

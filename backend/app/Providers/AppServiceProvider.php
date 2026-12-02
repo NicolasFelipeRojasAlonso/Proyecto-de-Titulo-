@@ -16,6 +16,9 @@ use App\Policies\PeriodoAportePolicy;
 use App\Policies\IncorporacionPolicy;
 use App\Policies\SocioPolicy;
 use App\Policies\SolicitudPolicy;
+use App\Services\M11\AutorizacionCapacidadM11;
+use App\Services\M11\EvaluadorAlcanceObjetoM11;
+use App\Services\M11\ResolverCapacidadesEfectivas;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -23,7 +26,9 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->singleton(EvaluadorAlcanceObjetoM11::class);
+        $this->app->singleton(ResolverCapacidadesEfectivas::class);
+        $this->app->singleton(AutorizacionCapacidadM11::class);
     }
 
     public function boot(): void

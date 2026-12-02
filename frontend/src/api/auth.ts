@@ -1,12 +1,27 @@
 import { apiFetch, clearToken, setToken } from './client'
 import type { Rol } from '../types'
 
+export interface CapacidadM11Sesion {
+  codigo: string
+  alcance: string
+  origen: string
+}
+
+export interface CapacidadesM11Sesion {
+  politica_version: number | null
+  ocupacion_id: number | null
+  cupo_numero: number | null
+  permisos: CapacidadM11Sesion[]
+}
+
 export interface UsuarioSesion {
   id: number
   nombre: string
   email: string
   rol: Rol
   cargo: string
+  tiene_socio?: boolean
+  capacidades_m11?: CapacidadesM11Sesion
 }
 
 interface LoginResponse {
