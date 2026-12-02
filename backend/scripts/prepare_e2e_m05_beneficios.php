@@ -196,6 +196,90 @@ Illuminate\Support\Facades\DB::table('configuracion_programaciones')->insert([
     'creada_at' => now(),
 ]);
 
+$cargaFall = App\Models\CargaFamiliar::query()->updateOrCreate(
+    ['socio_id' => $socio->id, 'run' => '17.777.777-7'],
+    ['nombre' => 'Carga fallecimiento E2E', 'estado' => 'baja'],
+);
+Illuminate\Support\Facades\DB::table('carga_familiar_vigencias')->insert([
+    'carga_id' => $cargaFall->id,
+    'desde' => '2020-01-01',
+    'hasta_exclusivo' => '2026-12-01',
+    'fuente' => 'M03_SYNTH',
+    'resolucion_ref' => 'RES-E2E-FALL',
+    'identidad_version_id' => 1,
+    'created_at' => now(),
+    'updated_at' => now(),
+]);
+
+$baseFallId = Illuminate\Support\Facades\DB::table('reglas_configuracion')->insertGetId([
+    'codigo' => 'BASE_FALLECIMIENTO_FAMILIAR',
+    'clase' => 'BASE',
+    'esquema_codigo' => 'BASE_GRADO',
+    'revision_agenda' => 0,
+    'creado_at' => now('UTC'),
+]);
+$vBaseFall = Illuminate\Support\Facades\DB::table('configuracion_versiones')->insertGetId([
+    'regla_id' => $baseFallId,
+    'numero' => 1,
+    'estado' => 'PUBLICADA',
+    'revision' => 1,
+    'datos' => json_encode([
+        'concepto' => 'Base fallecimiento E2E',
+        'base_clp' => 400_000,
+        'moneda' => 'CLP',
+        'periodo_inicio' => '2026-01-01',
+        'periodo_fin_exclusivo' => '2027-01-01',
+        'fuente_ref' => 'E2E',
+    ], JSON_THROW_ON_ERROR),
+    'publicado_at' => now(),
+    'created_at' => now(),
+    'updated_at' => now(),
+]);
+Illuminate\Support\Facades\DB::table('configuracion_programaciones')->insert([
+    'regla_id' => $baseFallId,
+    'version_id' => $vBaseFall,
+    'fecha_desde' => '2026-01-01',
+    'tipo' => 'ACTIVAR',
+    'creada_at' => now(),
+]);
+
+$fallId = Illuminate\Support\Facades\DB::table('reglas_configuracion')->insertGetId([
+    'codigo' => 'FALLECIMIENTO_FAMILIAR',
+    'clase' => 'BENEFICIO',
+    'esquema_codigo' => 'BENEFICIO_NACIMIENTO',
+    'revision_agenda' => 0,
+    'creado_at' => now('UTC'),
+]);
+$vFall = Illuminate\Support\Facades\DB::table('configuracion_versiones')->insertGetId([
+    'regla_id' => $fallId,
+    'numero' => 1,
+    'estado' => 'PUBLICADA',
+    'revision' => 1,
+    'datos' => json_encode([
+        'modalidad' => 'INDIVIDUAL',
+        'etiqueta' => 'Fallecimiento familiar',
+        'calculo' => [
+            'metodo' => 'PORCENTAJE_BASE',
+            'tasa_pct' => '25.0000',
+            'base_codigo' => 'BASE_FALLECIMIENTO_FAMILIAR',
+            'redondeo_codigo' => 'HALF_UP',
+        ],
+        'requisitos_documento' => ['certificado_defuncion'],
+        'requiere_carga' => true,
+        'otorgamiento_unidad' => 'EVENTO',
+    ], JSON_THROW_ON_ERROR),
+    'publicado_at' => now(),
+    'created_at' => now(),
+    'updated_at' => now(),
+]);
+Illuminate\Support\Facades\DB::table('configuracion_programaciones')->insert([
+    'regla_id' => $fallId,
+    'version_id' => $vFall,
+    'fecha_desde' => '2026-01-01',
+    'tipo' => 'ACTIVAR',
+    'creada_at' => now(),
+]);
+
 copy($snapshot, $target);
 
 $metaPath = $root.'/database/.e2e_m05_beneficios_meta.json';
