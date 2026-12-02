@@ -11,6 +11,7 @@ No bloquean el piloto local con matriz sintética.
 | M05 BEN-04 · edad máxima y fecha de corte | Pendiente | Límite 24 años inclusivo y `fecha_evaluacion_edad` en regla de prueba; validación productiva fuera del sintético |
 | M05 BEN-04 · calendario devengo/pago | Pendiente | 1.ª quincena de abril referenciada en especificación; sin fijar ventana de postulación en código |
 | **PV-M03-01 · resolución vigencia carga (baja/reactivación)** | Pendiente | Piloto `M03_PV01_VIGENCIA_SYNTH` + E2E `E2E_M03_VIGENCIA_OK` y API directorio; acto/resolución municipal, evidencia institucional y fuentes distintas de sintético |
+| **PV-M03-02 · alta posterior y cruce RUN** | Pendiente | Piloto `M03_PV02_RUN_CRUCE_SYNTH` + pruebas VIG-04/VIG-05; política municipal de cruce y revisión autorizada fuera del sintético |
 | M05 BEN-06 · vigencia histórica M03 al evento | Pendiente | Consulta a `carga_familiar_vigencias` / resoluciones; E2E con `M03_SYNTH` no sustituye fuentes municipales |
 | M05 BEN-04/BEN-06 · unidad productiva de otorgamiento | Pendiente | `PERIODO_ESCOLAR` vs `EVENTO` en política M14 productiva; duplicados según unidad acordada |
 | M05 BEN-08 · clasificación clínica productiva | Pendiente | Piloto conserva `clasificacion_operativa` sintética; evidencia clínica solo en almacenamiento privado |

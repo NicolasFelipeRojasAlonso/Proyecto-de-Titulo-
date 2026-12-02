@@ -64,11 +64,13 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M03 vigencia directorio · PV-01 sintética · VIG-02/03/07 | `4914d06` | 370 passed | OK (`index-BQCKLJrP.js`) | `M03VigenciaDirectorioTest`; API directorio baja/reactivación/rechazo; E2E `E2E_M03_VIGENCIA_OK`; matriz [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md); **PV-M03-01 productivo pendiente** |
 | M03 UI ficha socio · vigencia/historial · VIG-11 | `2937f9d` | 374 passed | OK (`index-CdpL5nct.js`) | `SocioFichaCargasPanel`; `GET …/historial-vigencia`; E2E **`E2E_M03_VIGENCIA_UI_OK`** (móvil+escritorio, perfil solo consulta) |
 | M02→M03 incorporación · CAR-09/10 · VIG-01 | `dc689a7` | 374 passed | OK | `IncorporacionM03CargaTest`; aprobación idempotente; `M02_FALLO_MATERIALIZACION_CARGA`; `fecha_efectiva` futura → carga `programada` |
+| M02→M03 incorporación UI · CAR-03 · VIG-01 | **`2e750f8`** | 378 passed | OK (`index-BLNRYrBJ.js`) | `prepare_e2e_m02_socio_incorporacion.php`; **`E2E_M02_M03_INCORPORACION_UI_OK`**; errores por fila; `inc-fecha-efectiva-afiliacion` |
+| M03 alta posterior · VIG-04/VIG-05 · PV-M03-02 | **`e80441a`** | 378 passed | OK | `M03AltaCargaDirectorioTest`; `POST …/cargas`; **`VERIFY_M03_ALTA_CONCURRENTE_OK`**; **VIG-10 pendiente entrega separada** |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    374 passed (2775 assertions)
+Tests:    378 passed (2793 assertions)
 Duration: ~23s
 ```
 
@@ -97,6 +99,7 @@ Duration: ~23s
 | Cartola directorio M10 + export M13 (`prepare_e2e_m10_m13_directorio_cartola.php`, `e2e-m10-m13-directorio-cartola.mjs`) | **`E2E_M10_M13_DIRECTORIO_CARTOLA_OK socio=1 reporte=af81f6ba-e17e-461e-8f97-38cdd959bdf9 descarga_revocada=403 lectura_cartola=200`** — filtros Salud/Ayudas; 404 ajeno; export hasta `LISTO`; admin `admin.pol@synth` publica matriz sin `reportes.reporte.exportar` (FUNCIONAL_REF); revisor **sin re-login** recibe 403 sin bytes; lectura cartola 200 |
 | P06 Finanzas rectificación UI (`prepare_e2e_m09_p06_rectificacion.php`, `e2e-m09-p06-rectificacion.mjs`) | `E2E_M09_P06_RECTIFICACION_OK consumo=120000 disponible=30000 contramovimiento=2` (formulario pantalla; 403 socio; cartola REVERTIDO) |
 | M02 incorporación UI (`prepare_e2e_m02_incorporacion.php`, `e2e-m02-incorporacion.mjs`) | `E2E_M02_INCORPORACION_OK` (aprobación única → socio + 2 cargas) |
+| M02→M03 incorporación socio UI (`prepare_e2e_m02_socio_incorporacion.php`, `e2e-m02-m03-incorporacion-ui.mjs`, `M03_PV01_VIGENCIA_SYNTH=1`) | **`E2E_M02_M03_INCORPORACION_UI_OK folio=000001 socio=3 CAR-03 VIG-01`** — carga incompleta por fila; `fecha_efectiva` 2027-03-01; PROGRAMADA/VIGENTE |
 | M05 escolaridad BEN-04 (`prepare_e2e_m05_beneficios.php`, `e2e-m05-escolaridad.mjs`, `M05_E2E_SKIP_PREPARE` opcional) | `E2E_M05_ESCOLARIDAD_OK folio=BEN-2026-001 importe=32000` |
 | M05 fallecimiento BEN-06 (mismo prepare + `e2e-m05-fallecimiento.mjs`) | `E2E_M05_FALLECIMIENTO_OK folio=BEN-2026-002 importe=100000` |
 | M05 nacimiento regresión (mismo prepare; carga `22.222.222-2` vigente) | `E2E_M05_BENEFICIOS_NACIMIENTO_OK folio=BEN-2026-001` |
@@ -108,7 +111,8 @@ Duration: ~23s
 | M05 BEN-11 votación colegiada (`prepare_e2e_m05_ben11.php`, `e2e-m05-ben11-votacion.mjs`, SQLite `8001`, `M05_PV03_COLEGIADA_SYNTH=1`) | **`E2E_M05_BEN11_OK folio=BEN-2026-001 revision=2 votos_r1=2 entrega=1`** — reproducción: `cd backend && php scripts/prepare_e2e_m05_ben11.php && M05_PV03_COLEGIADA_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001` (otra terminal: Vite `5174`) → `cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB_BASE=http://127.0.0.1:5174 node scripts/e2e-m05-ben11-votacion.mjs` |
 | M09 BEN-07 pago tercero (`prepare_e2e_m09_ben07_pago.php`, `e2e-m09-ben07-pago-circuito.mjs`, SQLite `8001`, `M09_PAGO_TERCERO_SYNTH=1`) | **`E2E_M09_BEN07_PAGO_OK entrega=1 orden=1 huella=6789 importe=200000`** — reproducción: `cd backend && M09_PAGO_TERCERO_SYNTH=1 php scripts/prepare_e2e_m09_ben07_pago.php && M09_PAGO_TERCERO_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001` → `cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 node scripts/e2e-m09-ben07-pago-circuito.mjs` |
 | M03 vigencia baja/reactivación (`prepare_e2e_m03_vigencia.php`, `e2e-m03-vigencia-baja-reactivacion.mjs`, SQLite `8001`, `M03_PV01_VIGENCIA_SYNTH=1`) | **`E2E_M03_VIGENCIA_OK`** — baja 01/10/2026, reactivación 10/11/2026; consultas 30/09, 01/10, 09/11, 10/11; circuito M02 incorporación previo |
-| M03 UI ficha socio (`e2e-m03-vigencia-ui.mjs`, Vite `5173` + API `8001`) | **`E2E_M03_VIGENCIA_UI_OK socio=… vig11=movil+escritorio`** — baja/reactivación en pantalla; consultor `m03.consulta@peralillo.demo` solo consulta; validación HTML5 móvil |
+| M03 UI ficha socio (`e2e-m03-vigencia-ui.mjs`, Vite `5173` + API `8001`) | **`E2E_M03_VIGENCIA_UI_OK socio=3 carga=1 vig11=movil+escritorio`** — baja/reactivación en pantalla; consultor `m03.consulta@peralillo.demo` solo consulta; validación HTML5 móvil |
+| M03 alta concurrente VIG-04 (`prepare_e2e_m03_alta_concurrente.php`, `verify_m03_alta_concurrente.php`, `M03_PV02_RUN_CRUCE_SYNTH=1`) | **`VERIFY_M03_ALTA_CONCURRENTE_OK carga=3 motor=curl+dual_background+sqlite`** + `M03AltaCargaDirectorioTest` (VIG-04/VIG-05) |
 
 ### M15 · avisos portal (flujo 1 · pp. 4, 9, 17, 22)
 
@@ -207,6 +211,16 @@ M03_PV01_VIGENCIA_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sql
 cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB_BASE=http://127.0.0.1:5173 \
   NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m03-vigencia-ui.mjs
+# M02→M03 incorporación UI (CAR-03, VIG-01)
+cd backend && php scripts/prepare_e2e_m02_socio_incorporacion.php
+M03_PV01_VIGENCIA_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001
+cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB_BASE=http://127.0.0.1:5174 \
+  NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m02-m03-incorporacion-ui.mjs
+# M03 alta concurrente VIG-04 (reiniciar API con PV02)
+cd backend && M03_PV02_RUN_CRUCE_SYNTH=1 php scripts/prepare_e2e_m03_alta_concurrente.php
+M03_PV01_VIGENCIA_SYNTH=1 M03_PV02_RUN_CRUCE_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001
+php scripts/verify_m03_alta_concurrente.php http://127.0.0.1:8001
 ```
 
 ### Cierre M13 CON-09 (verificación)

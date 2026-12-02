@@ -2,14 +2,15 @@
 
 Referencias: **M03** especificación integral **p. 19–20** (impresas) — catálogo CAR-01…CAR-11 y VIG-01…VIG-11. Circuito de incorporación reutilizado desde M02 (`prepare_e2e_m02_incorporacion.php`, `IncorporacionFlujoTest`, `E2E_M02_INCORPORACION_OK`).
 
-Política vigencia directorio en piloto: `M03_PV01_VIGENCIA_SYNTH=1` (`bienestar.m03.pv01_vigencia_sintetica`). **PV-M03-01 productivo:** [`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md).
+Política vigencia directorio en piloto: `M03_PV01_VIGENCIA_SYNTH=1` (`bienestar.m03.pv01_vigencia_sintetica`). Alta posterior / cruce RUN: `M03_PV02_RUN_CRUCE_SYNTH=1`. **PV-M03-01 / PV-M03-02 productivo:** [`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md).
 
 ## Rutas y pantallas
 
 | Ámbito | Evidencia |
 |--------|-----------|
-| Socio · declaración en incorporación | `POST /api/socio/incorporacion`, UI incorporación socio |
-| Directorio · bandeja y resolución M02 | `GET/POST /api/directorio/incorporaciones/{folio}/…` (+ `fecha_efectiva` opcional), UI directorio incorporaciones |
+| Socio · declaración en incorporación | `POST /api/socio/incorporacion`, UI incorporación socio (`carga-error-{i}`) |
+| Directorio · bandeja y resolución M02 | `GET/POST /api/directorio/incorporaciones/{folio}/…` (+ `fecha_efectiva` opcional), UI directorio (`inc-fecha-efectiva-afiliacion`) |
+| Directorio · alta posterior carga | `POST /api/directorio/socios/{socioId}/cargas` (+ `Idempotency-Key`; PV-M03-02) |
 | Directorio · vigencia carga (API) | `GET …/vigencia`, `GET …/historial-vigencia`, `POST …/baja`, `…/reactivacion`, `…/rechazar-cambio` |
 | Directorio · vigencia carga (UI) | `SocioFichaCargasPanel` en ficha socio (`/directorio/socios/{id}`); M11 `cargas.vigencia.consultar` / `resolver` |
 | Socio · ficha cargas | `CargasView.vue` (sin resolución directorio) |
@@ -20,7 +21,7 @@ Política vigencia directorio en piloto: `M03_PV01_VIGENCIA_SYNTH=1` (`bienestar
 |----|----------------------|-------------------|
 | CAR-01 | `IncorporacionFlujoTest` (cargas vacías); E2E M02 | Caso dedicado “sin fila cargas” en E2E |
 | CAR-02 | `IncorporacionFlujoTest`, `prepare_e2e_m02_incorporacion.php`, E2E M02 | — |
-| CAR-03 | `IncorporacionFlujoTest` (422 por fila) | Conservación de formulario en UI Playwright |
+| CAR-03 | `IncorporacionFlujoTest` (422 por fila); **`E2E_M02_M03_INCORPORACION_UI_OK`** (error por fila, conservación, corrección) | — |
 | CAR-04 | `IncorporacionFlujoTest` (DV inválido) | — |
 | CAR-05 | `IncorporacionFlujoTest` (duplicado normalizado) | — |
 | CAR-06 | `IncorporacionFlujoTest` (mismo nombre, RUN distinto) | — |
@@ -34,21 +35,34 @@ Política vigencia directorio en piloto: `M03_PV01_VIGENCIA_SYNTH=1` (`bienestar
 
 | ID | Evidencia acreditada | Pendiente concreto |
 |----|----------------------|-------------------|
-| VIG-01 | `IncorporacionM03CargaTest::vig01_fecha_efectiva_futura…` (`fecha_efectiva` en aprobación, estado `programada`) | UI fecha efectiva en aprobación directorio |
+| VIG-01 | `IncorporacionM03CargaTest::vig01…`; **`E2E_M02_M03_INCORPORACION_UI_OK`** (`fecha_efectiva` UI, `programada` / vigente por fecha) | — |
 | VIG-02 | PHPUnit + `E2E_M03_VIGENCIA_OK` + **`E2E_M03_VIGENCIA_UI_OK`** | — |
 | VIG-03 | Igual que VIG-02 (UI + API) | — |
-| VIG-04 | — | Concurrencia dos altas mismo RUN |
-| VIG-05 | — | RUN en otro socio + política pendiente/validada |
+| VIG-04 | **`M03AltaCargaDirectorioTest`**; **`VERIFY_M03_ALTA_CONCURRENTE_OK`** (`curl+dual_background+sqlite`) | — |
+| VIG-05 | **`M03AltaCargaDirectorioTest`** (revisión 202 / bloqueo 409 política validada) | Producción sin sintético (PV-M03-02) |
 | VIG-06 | 409 `VERSION_OBSOLETA` en API; UI refresca revisión y conserva causal | Rectificación RUN con evidencia (flujo completo) |
 | VIG-07 | `M03VigenciaDirectorioTest::rechazo_cambio…` | UI rechazo (solo API hoy) |
 | VIG-08 | `M05BeneficioFallecimientoFlujoTest` (regresión BEN-06 conservada) | Fuentes no sintéticas (PV-M03-01) |
 | VIG-09 | `M03VigenciaDirectorioTest` ficha ajena; permisos M11 en UI consultor | Descarga documental carga ajena |
-| VIG-10 | — | Migración legados duplicados |
+| VIG-10 | — | **Entrega separada:** migración legados duplicados |
 | VIG-11 | **`E2E_M03_VIGENCIA_UI_OK`** (validación HTML5 móvil, foco, escritorio baja/reactivación) | Auditoría a11y ampliada |
 
 ## Reproducción
 
-### API (regresión rápida)
+### Incorporación UI (CAR-03, VIG-01)
+
+```bash
+cd backend && php scripts/prepare_e2e_m02_socio_incorporacion.php
+M03_PV01_VIGENCIA_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001
+cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+# otra terminal (ajustar puerto si Vite usa 5174):
+cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB_BASE=http://127.0.0.1:5174 \
+  NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m02-m03-incorporacion-ui.mjs
+```
+
+Salida esperada: `E2E_M02_M03_INCORPORACION_UI_OK folio=… CAR-03 VIG-01`
+
+### API vigencia baja/reactivación
 
 ```bash
 cd backend && M03_PV01_VIGENCIA_SYNTH=1 php scripts/prepare_e2e_m03_vigencia.php
@@ -62,15 +76,24 @@ cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 node sc
 cd backend && M03_PV01_VIGENCIA_SYNTH=1 php scripts/prepare_e2e_m03_vigencia.php
 M03_PV01_VIGENCIA_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001
 cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
-# otra terminal:
 cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB_BASE=http://127.0.0.1:5173 \
   NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m03-vigencia-ui.mjs
 ```
 
-### PHPUnit M02→M03
+### Alta concurrente VIG-04 (PV-M03-02)
 
 ```bash
-cd backend && php artisan test --filter=IncorporacionM03CargaTest
+cd backend && M03_PV02_RUN_CRUCE_SYNTH=1 php scripts/prepare_e2e_m03_alta_concurrente.php
+M03_PV01_VIGENCIA_SYNTH=1 M03_PV02_RUN_CRUCE_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001
+php scripts/verify_m03_alta_concurrente.php http://127.0.0.1:8001
 ```
 
-Salidas esperadas: `E2E_M03_VIGENCIA_OK`, `E2E_M03_VIGENCIA_UI_OK vig11=movil+escritorio`, suite **374** tests (cierre entrega).
+Salida esperada: `VERIFY_M03_ALTA_CONCURRENTE_OK carga=… motor=curl+dual_background+sqlite`
+
+### PHPUnit
+
+```bash
+cd backend && php artisan test
+```
+
+Cierre verificado: **378** tests; `M03AltaCargaDirectorioTest`, `IncorporacionM03CargaTest`, regresión BEN-06 / baja-reactivación.
