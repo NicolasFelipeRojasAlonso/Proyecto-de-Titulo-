@@ -14,6 +14,7 @@ class CargaFamiliar extends Model
         'nombre',
         'run',
         'estado',
+        'revision_identidad',
         'fecha_nacimiento',
     ];
 

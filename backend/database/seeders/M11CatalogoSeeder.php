@@ -126,6 +126,8 @@ class M11CatalogoSeeder extends Seeder
             'beneficios.solicitud.resolver' => 'Resolver solicitud de beneficio',
             'beneficios.documento.descargar' => 'Descargar documento de beneficio',
             'beneficios.solicitud.votar' => 'Votar beneficio',
+            'cargas.vigencia.consultar' => 'Consultar vigencia histórica de carga',
+            'cargas.vigencia.resolver' => 'Resolver baja o reactivación de carga',
             'notificaciones.alerta.consultar' => 'Consultar bandeja de antigüedad',
             'notificaciones.aviso.consultar' => 'Consultar avisos del portal',
         ] as $codigo => $nombre) {

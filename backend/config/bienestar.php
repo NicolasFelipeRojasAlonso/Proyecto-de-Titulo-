@@ -180,4 +180,10 @@ return [
         'pago_tercero_sintetico' => env('M09_PAGO_TERCERO_SYNTH', false),
         'pago_tercero_productivo_pendiente' => true,
     ],
+
+    /** M03 baja/reactivación Directorio · PV-M03-01 sintético (productivo pendiente municipal). */
+    'm03' => [
+        'pv01_vigencia_sintetica' => env('M03_PV01_VIGENCIA_SYNTH', false),
+        'pv01_productivo_pendiente' => true,
+    ],
 ];

@@ -214,6 +214,9 @@ final class M11EscenarioSynth
             'notificaciones.alerta.consultar',
             'notificaciones.aviso.consultar',
             'incorporaciones.solicitud.revisar',
+            'incorporaciones.solicitud.resolver',
+            'cargas.vigencia.consultar',
+            'cargas.vigencia.resolver',
         ] as $codigo) {
             self::concederRolPermiso($politicaId, 'ADMIN_COMITE', $codigo, 'COMITE');
         }

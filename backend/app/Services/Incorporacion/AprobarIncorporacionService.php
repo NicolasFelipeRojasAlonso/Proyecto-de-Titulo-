@@ -44,11 +44,22 @@ class AprobarIncorporacionService
             $socio = Socio::query()->where('user_id', $solicitud->user_id)->firstOrFail();
 
             foreach ($solicitud->cargas as $carga) {
-                CargaFamiliar::query()->create([
+                $nueva = CargaFamiliar::query()->create([
                     'socio_id' => $socio->id,
                     'nombre' => $carga->nombre,
                     'run' => $carga->run,
                     'estado' => 'vigente',
+                    'revision_identidad' => 1,
+                ]);
+                DB::table('carga_familiar_vigencias')->insert([
+                    'carga_id' => $nueva->id,
+                    'desde' => $fechaIngreso->toDateString(),
+                    'hasta_exclusivo' => null,
+                    'fuente' => 'M03_INCORPORACION',
+                    'resolucion_ref' => 'INC|'.$solicitud->folio,
+                    'identidad_version_id' => 1,
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]);
             }
 
