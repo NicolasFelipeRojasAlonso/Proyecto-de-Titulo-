@@ -34,7 +34,7 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M05 directorio revisión (flujo 2) | `6d122cf` | 246 passed | OK | `M05BeneficioDirectorioFlujoTest`, `E2E_M05_DIRECTORIO_REVISION_OK` |
 | M05→M09 recibir y visar orden | `b3c57ef` | 250 passed | OK | `M09BeneficioFinanzasFlujoTest` |
 | M09→M10 acreditar egreso / cartola ayudas | `dd2b3b2` | 252 passed | OK | `M09BeneficioCartolaAcreditacionTest`, `E2E_M09_M10_BENEFICIO_PAGO_OK` |
-| M06 bonos Invierno (flujo 1) | `ee655b3` | 258 passed | OK | `M06BonosInviernoFlujoTest`, `E2E_M06_BONOS_INVIERNO_OK`, base demo 334.173 → 50.126 CLP |
+| M06 bonos Invierno (flujo 1) | `dd13991` | 258 passed | OK | `M06BonosInviernoFlujoTest`, `E2E_M06_BONOS_INVIERNO_OK`, base demo 334.173 → 50.126 CLP |
 
 ### Última salida PHPUnit
 
