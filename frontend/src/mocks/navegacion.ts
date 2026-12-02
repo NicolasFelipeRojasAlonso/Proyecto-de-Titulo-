@@ -37,6 +37,7 @@ export const menuDirectorioGrupos: NavGroup[] = [
       { label: 'Beneficios', to: '/directorio/beneficios', icon: 'beneficios' },
       { label: 'Bonos masivos', to: '/directorio/bonos', icon: 'bonos' },
       { label: 'Aportes', to: '/directorio/aportes', icon: 'aportes' },
+      { label: 'Aporte municipal', to: '/directorio/aporte-municipal', icon: 'aportes' },
       { label: 'Finanzas', to: '/directorio/finanzas', icon: 'finanzas' },
     ],
   },
