@@ -322,6 +322,47 @@ final class M05BeneficiosSolicitudService
         ];
     }
 
+    /**
+     * @return array{status: int, body: array<string, mixed>}
+     */
+    public function adjuntarDocumentoSubsanacion(User $user, int $id, string $proposito, UploadedFile $archivo): array
+    {
+        $socio = $this->acceso->socioDesdeSesion($user);
+        $this->acceso->puedeConsultarPropia($user, $socio);
+        $solicitud = BeneficioSolicitud::query()->with('documentos')->find($id);
+        if ($solicitud === null || (int) $solicitud->socio_id !== (int) $socio->id) {
+            throw new HttpException(404);
+        }
+        if ($solicitud->estado !== 'OBSERVADA') {
+            throw new M11ConflictoException('ESTADO_INVALIDO', 'Solo se adjunta subsanación en expedientes observados.');
+        }
+        $this->validarArchivo($archivo);
+
+        $path = $archivo->store("beneficios/{$solicitud->id}/subsanacion", 'local');
+        $doc = BeneficioSolicitudDocumento::query()->create([
+            'solicitud_id' => $solicitud->id,
+            'proposito' => $proposito,
+            'sensibilidad' => in_array($proposito, ['informe_especialista', 'certificado_especialista'], true) ? 'CLINICO' : 'ESTANDAR',
+            'es_subsanacion' => true,
+            'nombre_original' => $archivo->getClientOriginalName(),
+            'mime' => $archivo->getMimeType() ?? 'application/octet-stream',
+            'tamano_bytes' => $archivo->getSize() ?? 0,
+            'ruta_interna' => $path,
+            'creado_at' => now(),
+        ]);
+
+        return [
+            'status' => 201,
+            'body' => [
+                'data' => [
+                    'documento_id' => (int) $doc->id,
+                    'proposito' => $proposito,
+                    'es_subsanacion' => true,
+                ],
+            ],
+        ];
+    }
+
     public function mostrar(User $user, int $id): array
     {
         $socio = $this->acceso->socioDesdeSesion($user);
@@ -670,6 +711,7 @@ final class M05BeneficiosSolicitudService
                     'nombre_original' => $solicitud->beneficio_codigo === 'ENFERMEDAD_CATASTROFICA' && $d->sensibilidad === 'CLINICO'
                         ? null
                         : $d->nombre_original,
+                    'es_subsanacion' => (bool) $d->es_subsanacion,
                 ])->all()
                 : [],
         ];

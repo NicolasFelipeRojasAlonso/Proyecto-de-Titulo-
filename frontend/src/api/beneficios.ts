@@ -28,7 +28,15 @@ export interface BeneficioSolicitud {
   importe_exacto_clp: string | null
   base_clp: number | null
   tasa_pct: string | null
-  documentos: { id: number; proposito: string; nombre_original: string }[]
+  mensaje_socio?: string | null
+  documentos: { id: number; proposito: string; nombre_original: string | null; es_subsanacion?: boolean }[]
+}
+
+export interface PoliticaSubsanacionBeneficio {
+  habilitada: boolean
+  evidencia_declaracion_id: number
+  dias_ventana: number
+  productiva_pendiente: boolean
 }
 
 export interface PrevisualizarBeneficio {
@@ -123,4 +131,47 @@ export async function fetchCargasFamiliares(): Promise<{ id: number; nombre: str
     '/socio/cargas-familiares',
   )
   return res.cargas
+}
+
+export async function fetchBeneficiosSolicitudes(): Promise<BeneficioSolicitud[]> {
+  const res = await apiFetch<{ data: BeneficioSolicitud[] }>('/socio/beneficios/solicitudes')
+  return res.data
+}
+
+export async function fetchBeneficioPoliticaSubsanacion(): Promise<PoliticaSubsanacionBeneficio> {
+  const res = await apiFetch<{ data: PoliticaSubsanacionBeneficio }>('/socio/beneficios/politica-subsanacion')
+  return res.data
+}
+
+export async function adjuntarDocumentoSubsanacionBeneficio(
+  id: number,
+  proposito: string,
+  archivo: File,
+): Promise<{ documento_id: number }> {
+  const body = new FormData()
+  body.append('proposito', proposito)
+  body.append('archivo', archivo)
+  const res = await apiFetch<{ data: { documento_id: number } }>(`/socio/beneficios/solicitudes/${id}/subsanacion/documentos`, {
+    method: 'POST',
+    body,
+  })
+  return res.data
+}
+
+export async function reenviarBeneficioSolicitud(
+  id: number,
+  payload: {
+    revision_expediente_esperada: number
+    evidencia_declaracion_id: number
+    declaracion_subsanacion: boolean
+    documento_ids: number[]
+  },
+  idempotencyKey: string,
+): Promise<BeneficioSolicitud> {
+  const res = await apiFetch<{ data: BeneficioSolicitud }>(`/socio/beneficios/solicitudes/${id}/reenviar`, {
+    method: 'POST',
+    headers: { 'Idempotency-Key': idempotencyKey },
+    body: JSON.stringify(payload),
+  })
+  return res.data
 }

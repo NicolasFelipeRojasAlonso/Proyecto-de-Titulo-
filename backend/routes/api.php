@@ -228,6 +228,9 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/solicitudes/{id}/documentos', [SocioBeneficiosController::class, 'storeDocumento'])->whereNumber('id');
             Route::post('/solicitudes/{id}/previsualizar', [SocioBeneficiosController::class, 'previsualizar'])->whereNumber('id');
             Route::post('/solicitudes/{id}/enviar', [SocioBeneficiosController::class, 'enviar'])->whereNumber('id');
+            Route::get('/politica-subsanacion', [SocioBeneficiosController::class, 'politicaSubsanacion']);
+            Route::post('/solicitudes/{id}/subsanacion/documentos', [SocioBeneficiosController::class, 'storeDocumentoSubsanacion'])->whereNumber('id');
+            Route::post('/solicitudes/{id}/reenviar', [SocioBeneficiosController::class, 'reenviar'])->whereNumber('id');
         });
         Route::get('/cupo-salud', [SocioReembolsoController::class, 'cupo']);
         Route::post('/solicitudes/reembolso/previsualizar', [SocioReembolsoController::class, 'previsualizar']);

@@ -6,6 +6,8 @@ use App\Exceptions\M11ConflictoException;
 use App\Http\Controllers\Controller;
 use App\Services\M05\M05BeneficiosSolicitudService;
 use App\Services\M05\M05CatalogoBeneficiosService;
+use App\Services\M05\M05Pv10SubsanacionSinteticaPolicy;
+use App\Services\M05\M05ReenviarBeneficioSolicitudService;
 use Illuminate\Http\Request;
 
 class SocioBeneficiosController extends Controller
@@ -96,6 +98,56 @@ class SocioBeneficiosController extends Controller
         }
         try {
             $res = $service->enviar($request->user(), $id, $data, trim($clave));
+        } catch (M11ConflictoException $e) {
+            return response()->json(['message' => $e->getMessage(), 'code' => $e->codigo], 409);
+        }
+
+        return response()->json($res['body'], $res['status']);
+    }
+
+    public function politicaSubsanacion(M05Pv10SubsanacionSinteticaPolicy $politica)
+    {
+        return response()->json(['data' => $politica->config()]);
+    }
+
+    public function reenviar(Request $request, int $id, M05ReenviarBeneficioSolicitudService $reenviar)
+    {
+        $data = $request->validate([
+            'revision_expediente_esperada' => ['required', 'integer', 'min:1'],
+            'evidencia_declaracion_id' => ['required', 'integer'],
+            'declaracion_subsanacion' => ['required', 'boolean', 'accepted'],
+            'documento_ids' => ['required', 'array', 'min:1'],
+            'documento_ids.*' => ['integer'],
+        ]);
+        $clave = $request->header('Idempotency-Key');
+        if (! is_string($clave) || trim($clave) === '') {
+            return response()->json(['message' => 'Idempotency-Key es obligatoria.'], 422);
+        }
+        try {
+            $res = $reenviar->ejecutar(
+                $request->user(),
+                $id,
+                (int) $data['revision_expediente_esperada'],
+                (int) $data['evidencia_declaracion_id'],
+                (bool) $data['declaracion_subsanacion'],
+                array_map('intval', $data['documento_ids']),
+                trim($clave),
+            );
+        } catch (M11ConflictoException $e) {
+            return response()->json(['message' => $e->getMessage(), 'code' => $e->codigo], 409);
+        }
+
+        return response()->json($res['body'], $res['status']);
+    }
+
+    public function storeDocumentoSubsanacion(Request $request, int $id, M05BeneficiosSolicitudService $service)
+    {
+        $data = $request->validate([
+            'proposito' => ['required', 'string', 'max:64'],
+            'archivo' => ['required', 'file'],
+        ]);
+        try {
+            $res = $service->adjuntarDocumentoSubsanacion($request->user(), $id, $data['proposito'], $data['archivo']);
         } catch (M11ConflictoException $e) {
             return response()->json(['message' => $e->getMessage(), 'code' => $e->codigo], 409);
         }

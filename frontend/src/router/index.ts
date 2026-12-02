@@ -10,6 +10,8 @@ import CargasView from '../views/socio/CargasView.vue'
 import ReembolsoView from '../views/socio/ReembolsoView.vue'
 import ReembolsoSubsanarView from '../views/socio/ReembolsoSubsanarView.vue'
 import BeneficiosSocioView from '../views/socio/BeneficiosSocioView.vue'
+import BeneficiosSolicitudesSocioView from '../views/socio/BeneficiosSolicitudesSocioView.vue'
+import BeneficioSubsanarView from '../views/socio/BeneficioSubsanarView.vue'
 import SolicitudesSocioView from '../views/socio/SolicitudesSocioView.vue'
 import CartolaView from '../views/socio/CartolaView.vue'
 import NotificacionesView from '../views/socio/NotificacionesView.vue'
@@ -53,6 +55,18 @@ const socio: RouteRecordRaw[] = [
   },
   { path: 'socio/reembolsos', name: 'socio-reembolso', component: ReembolsoView, meta: { titulo: 'Reembolso de salud', rol: 'socio' } },
   { path: 'socio/beneficios', name: 'socio-beneficios', component: BeneficiosSocioView, meta: { titulo: 'Beneficios', rol: 'socio' } },
+  {
+    path: 'socio/beneficios/solicitudes',
+    name: 'socio-beneficios-solicitudes',
+    component: BeneficiosSolicitudesSocioView,
+    meta: { titulo: 'Mis beneficios', rol: 'socio' },
+  },
+  {
+    path: 'socio/beneficios/:id/subsanar',
+    name: 'socio-beneficio-subsanar',
+    component: BeneficioSubsanarView,
+    meta: { titulo: 'Subsanar beneficio', rol: 'socio' },
+  },
   { path: 'socio/solicitudes', name: 'socio-solicitudes', component: SolicitudesSocioView, meta: { titulo: 'Mis solicitudes', rol: 'socio' } },
   {
     path: 'socio/solicitudes/:folio/subsanar',

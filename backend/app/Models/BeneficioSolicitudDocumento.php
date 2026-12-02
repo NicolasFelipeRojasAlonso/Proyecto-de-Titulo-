@@ -15,6 +15,8 @@ class BeneficioSolicitudDocumento extends Model
         'solicitud_id',
         'proposito',
         'sensibilidad',
+        'es_subsanacion',
+        'revision_expediente_adjunto',
         'nombre_original',
         'mime',
         'tamano_bytes',
@@ -26,6 +28,7 @@ class BeneficioSolicitudDocumento extends Model
     {
         return [
             'creado_at' => 'datetime',
+            'es_subsanacion' => 'boolean',
         ];
     }
 
