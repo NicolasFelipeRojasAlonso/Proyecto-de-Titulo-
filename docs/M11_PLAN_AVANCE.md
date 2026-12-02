@@ -54,9 +54,9 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M13 export cartola directorio (`CARTOLA_SOCIO`) | `be63253` + cierre E2E | 343 passed | OK | `M13DirectorioCartolaExportTest`; Playwright: revocación matriz + 403 descarga sin bytes + lectura cartola |
 | M05 escolaridad BEN-04 (flujo socio + directorio) | `7cbf641` | 349 passed | OK (`index-D9b6BM7q.js`) | `M05BeneficioEscolaridadFlujoTest` (8 %, rechazo sin certificado, edad 24 inclusiva con `fecha_evaluacion_edad`); `PERIODO_ESCOLAR` duplicados; `E2E_M05_ESCOLARIDAD_OK folio=BEN-2026-001 importe=32000` |
 | M05 fallecimiento familiar BEN-06 | `e5b1218` | 349 passed | OK | `M05BeneficioFallecimientoFlujoTest` (25 %, M03 histórico al evento, sin inferir ficha); `E2E_M05_FALLECIMIENTO_OK folio=BEN-2026-002 importe=100000`; regresión `E2E_M05_BENEFICIOS_NACIMIENTO_OK` (`prepare_e2e_m05_beneficios.php`, SQLite `8001`) |
-| M05 enfermedad catastrófica BEN-08 | *(commit 1 local)* | 355 passed | OK | `M05BeneficioEnfermedadCatastroficaFlujoTest` (100 %, doc. clínico privado, bitácora sin contenido clínico); `E2E_M05_ENFERMEDAD_OK importe=400000` |
-| M05 catástrofe/siniestro BEN-09 | *(commit 2 local)* | 355 passed | OK | `M05BeneficioCatastrofeFlujoTest` (50 %, FIBE/DIDECO, fuente no admitida); `E2E_M05_CATASTROFE_OK importe=200000` |
-| M05 fallecimiento afiliado BEN-07 | *(commit 3 local)* | 355 passed | OK | `M05BeneficioFallecimientoAfiliadoFlujoTest` (M02, sin M09 si destinatario sin verificar; `m09_entrega_destinatario_privado` si verificado); regresión `E2E_M05_REGRESION_OK` |
+| M05 enfermedad catastrófica BEN-08 | `19191bb` | 355 passed | OK (`index-8zZHTUnJ.js`) | `M05BeneficioEnfermedadCatastroficaFlujoTest` (100 %, doc. clínico privado, bitácora sin contenido clínico); `E2E_M05_ENFERMEDAD_OK importe=400000` |
+| M05 catástrofe/siniestro BEN-09 | `a7e492d` | 355 passed | OK | `M05BeneficioCatastrofeFlujoTest` (50 %, FIBE/DIDECO, fuente no admitida); `E2E_M05_CATASTROFE_OK importe=200000` |
+| M05 fallecimiento afiliado BEN-07 | `8030217` | 355 passed | OK | `M05BeneficioFallecimientoAfiliadoFlujoTest` (M02, sin M09 si destinatario sin verificar; `m09_entrega_destinatario_privado` si verificado); regresión `E2E_M05_REGRESION_OK` |
 
 ### Última salida PHPUnit
 
