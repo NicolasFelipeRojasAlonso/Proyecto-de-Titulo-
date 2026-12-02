@@ -1,6 +1,6 @@
 # M11 · Plan de avance (rama `feature/roles-permisos`)
 
-Base rama: `dd1fb1e` (hash plan). Datos sintéticos en local/testing. Aprobaciones municipales: [`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md).
+Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipales: [`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md).
 
 ## Verificación CU (M11)
 
@@ -26,13 +26,15 @@ Base rama: `dd1fb1e` (hash plan). Datos sintéticos en local/testing. Aprobacion
 | M10 cartola aportes (socio) | `cd30e6c` | 216 passed | OK | `E2E_M10_CARTOLA_APORTES_OK`, `M10CartolaAportesTest` |
 | M13 export cartola salud | `a6dbc1b` | 221 passed | OK | `E2E_M13_CARTOLA_EXPORT_SALUD_OK`, `M13CartolaSaludExportTest` |
 | M13 export cartola aportes | `8df39dd` | 223 passed | OK | `M13CartolaAportesExportTest` |
-| M13 export CON-09 (cierre) | `4d5525a` | 230 passed | OK | `M13CartolaExportCon09Test`, Playwright `e2e-m13-cartola-export-con09.mjs` + `verify_e2e_m13_export_con09_xlsx.php` |
-| M14 configuración (flujo 1) | `ddcb517` | 230 passed | OK | `M14ConfiguracionFlujoTest`, UI `ConfiguracionView.vue`, Playwright `e2e-m14-configuracion.mjs` |
+| M13 export CON-09 (cierre) | `4d5525a` | 230 passed | OK | `M13CartolaExportCon09Test` |
+| M13 Playwright CON-09 | *(commit M13 E2E)* | — | OK | `E2E_M13_CARTOLA_EXPORT_CON09_OK`, `verify_e2e_http_m13.php` + `verify_e2e_m13_export_con09_xlsx.php` |
+| M14 configuración (flujo 1) | `ddcb517` | 233 passed | OK | `M14ConfiguracionFlujoTest` |
+| M14 agenda/cierres VER-01–03 | *(commit M14 agenda)* | 233 passed | OK | `M14ConfiguracionAgendaVerTest`, `POST .../cierres`, `E2E_M14_CONFIGURACION_OK` |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    230 passed (1457 assertions)
+Tests:    233 passed (1483 assertions)
 Duration: ~11s
 ```
 
@@ -69,32 +71,37 @@ cd backend && php scripts/prepare_e2e_m10_cartola_salud.php
 DB_CONNECTION=sqlite DB_DATABASE=.../m10_cartola_salud_e2e.sqlite php artisan serve --port=8001
 cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --port=5173
 node scripts/e2e-m13-cartola-export-salud.mjs
-# M13 export CON-09 (S-02 · salud + aportes en revisión)
+# M13 export CON-09 (S-02 · salud + aportes en revisión; escribe database.sqlite)
 cd backend && php scripts/prepare_e2e_m13_cartola_export_con09.php
-cp backend/database/m13_cartola_export_con09_e2e.sqlite backend/database/database.sqlite
-cd backend && php artisan optimize:clear && php artisan serve --port=8001
+cd backend && php artisan optimize:clear
+# Servidor con escritura SQLite (tokens Sanctum); verificar antes de Playwright:
+php backend/scripts/verify_e2e_http_m13.php http://127.0.0.1:8001
+cd backend && php artisan serve --host=127.0.0.1 --port=8001   # terminal 1
+cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --host=127.0.0.1 --port=5173   # terminal 2
+cd frontend && NODE_PATH=../docs/evidencias-ea2/node_modules E2E_API_BASE=http://127.0.0.1:8001 node scripts/e2e-m13-cartola-export-con09.mjs
+# M14 configuración + agenda (reemplaza database.sqlite)
+cd backend && php scripts/prepare_e2e_m14_configuracion.php && php artisan optimize:clear
+cd backend && php artisan serve --host=127.0.0.1 --port=8001
 cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --port=5173
-NODE_PATH=docs/evidencias-ea2/node_modules E2E_API_BASE=http://127.0.0.1:8001 node scripts/e2e-m13-cartola-export-con09.mjs
-# M14 configuración
-cd backend && php scripts/prepare_e2e_m14_configuracion.php
-cp backend/database/m14_configuracion_e2e.sqlite backend/database/database.sqlite
-cd backend && php artisan optimize:clear && php artisan serve --port=8001
-cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --port=5173
-NODE_PATH=docs/evidencias-ea2/node_modules E2E_API_BASE=http://127.0.0.1:8001 node scripts/e2e-m14-configuracion.mjs
+cd frontend && M14_E2E_SKIP_PREPARE=1 NODE_PATH=../docs/evidencias-ea2/node_modules E2E_API_BASE=http://127.0.0.1:8001 node scripts/e2e-m14-configuracion.mjs
 ```
 
 ### Cierre M13 CON-09 (verificación)
 
 - Siembra: `E2eHistorialCon09ApplicationSeeder::sembrarM13ExportCartolaCon09()` — CON-09 publicado + reverso S-02, reembolso salud propio.
 - PHPUnit: hojas **Salud** y **Aportes**, último publicado 35.000 CLP, etiqueta **En revisión**, sin monto propio ni filas de terceros (40.000).
-- Playwright: login API contra `E2E_API_BASE`, descarga XLSX, `verify_e2e_m13_export_con09_xlsx.php`.
+- Playwright (2026-12-02): `E2E_M13_CARTOLA_EXPORT_CON09_OK` — `prepare` copia a `database/database.sqlite`; `verify_e2e_http_m13.php` confirma `tiene_socio` y cartola; XLSX validado con celdas Salud/Aportes.
 
-### M14 · flujo implementado (pendiente M05/M06)
+### M14 · configuración y agenda
 
-- API `/api/directorio/configuracion/reglas/*`: catálogo, borrador, simulación, publicación con evidencia, agenda (listar/cancelar hito futuro), idempotencia en publicar, auditoría M12 en transacción.
-- Permisos M11: `configuracion.regla.consultar|editar|simular|publicar|evidencia_consultar`.
-- Demo **Grado 15** (`401.004` CLP) + Navidad **12,5000 %** → 50.125,50 exacto / 50.126 redondeado; `BASE_NO_VIGENTE` si falta base publicada; PV-04/PV-05 sin valores productivos en plantillas.
-- Pendiente: cerrar operaciones agenda (cierres programados), conectar resolución de reglas a M05/M06, consumidor portal socio.
+- Resolución por **fecha civil America/Santiago** sin jobs: último hito `ACTIVAR`/`CERRAR` no cancelado con `fecha_desde ≤ referencia` define `VIGENTE` / `INACTIVA` / `PROGRAMADA`.
+- `POST /api/directorio/configuracion/reglas/{regla}/cierres`: `configuracion.regla.publicar`, causal, evidencia, `revision_agenda_esperada`, `Idempotency-Key` → hito `CERRAR` + `REGLA_CERRADA` (M12, misma transacción).
+- UI: **Programar cierre** en `ConfiguracionView.vue`. Tests `M14ConfiguracionAgendaVerTest` (VER-01 víspera/día activación, VER-02 vigente hoy, VER-03 cierre e historial).
+- Playwright: simulación 50.126 CLP, publicación, cierre `2028-01-01`, agenda consultada → `E2E_M14_CONFIGURACION_OK`.
+
+### Próxima entrega (M05)
+
+- Al **enviar solicitud**, consumir regla vigente a la fecha del trámite y **congelar** versión de beneficio, base, tasa/importe y referencias de programación en el expediente (trazabilidad spec p. 8).
 
 ## Matriz de cierre M04 / M09 / M10 (etapa 4 · productores)
 
@@ -108,8 +115,7 @@ NODE_PATH=docs/evidencias-ea2/node_modules E2E_API_BASE=http://127.0.0.1:8001 no
 
 ## Pendiente siguiente (independiente del bloque anterior)
 
-- **M14 agenda:** `POST .../cierres`, transiciones vigente/programada en job o comando, evidencia consultar.
-- **M14 → M05/M06:** resolver versión al confirmar solicitud/lote (trazabilidad p. 8 spec).
+- **M14 → M06:** resolver versión al confirmar lote (misma trazabilidad que M05).
 - **PV-04 / PV-05:** bases y redondeo productivos (marcados pendientes en UI y plantillas).
 - **PV-06:** confirmación productiva de recepción conforme (solo lectura / PENDIENTE en esta entrega).
 - Sección **ayudas/bonos** (M05/M06) en cartola.
