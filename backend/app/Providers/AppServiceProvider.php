@@ -21,6 +21,8 @@ use App\Services\M11\Cupos\ConsultaCuposDirectivosService;
 use App\Services\M11\Cupos\ConsultaUsuariosSeguridadService;
 use App\Services\M11\Cupos\CupoOcupacionCicloService;
 use App\Services\M11\Cupos\PresidenciaTransferenciaService;
+use App\Services\M11\Delegaciones\ConsultaDelegacionesSeguridadService;
+use App\Services\M11\Delegaciones\DelegacionPermisoService;
 use App\Services\M11\Cupos\M11EventoAuditoriaRegistro;
 use App\Services\M11\Cupos\ReconciliarOcupacionesVencidasService;
 use App\Services\M11\EvaluadorAlcanceObjetoM11;
@@ -41,6 +43,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ConsultaUsuariosSeguridadService::class);
         $this->app->singleton(CupoOcupacionCicloService::class);
         $this->app->singleton(PresidenciaTransferenciaService::class);
+        $this->app->singleton(ConsultaDelegacionesSeguridadService::class);
+        $this->app->singleton(DelegacionPermisoService::class);
     }
 
     public function boot(): void

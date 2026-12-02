@@ -22,6 +22,10 @@ final class E2eM11CuposApplicationSeeder
 
     public const SUCESOR_EMAIL = 'presidencia.e2e.sucesor@test';
 
+    public const DELEGADO_EMAIL = 'delegado.e2e.sucesor@test';
+
+    public const EVIDENCIA_DELEGACION_ID = 91003;
+
     private static ?Application $app = null;
 
     public static function useApplication(Application $app): void
@@ -68,11 +72,25 @@ final class E2eM11CuposApplicationSeeder
         M11EscenarioSynth::ocuparCupo(5, self::SUCESOR_EMAIL, 'DIRECTIVO_REF');
         M11EscenarioSynth::evidenciaActoPresidencia(self::EVIDENCIA_PRESIDENCIA_ID, $sucesor->id);
 
+        $delegado = User::query()->updateOrCreate(
+            ['email' => self::DELEGADO_EMAIL],
+            [
+                'name' => 'Delegado E2E',
+                'password' => Hash::make('delegado-e2e'),
+                'rol' => RolUsuario::Directorio,
+            ],
+        );
+        M11EscenarioSynth::marcarCuentaVerificada($delegado);
+        M11EscenarioSynth::ocuparCupo(6, self::DELEGADO_EMAIL, 'DIRECTIVO_REF');
+        M11EscenarioSynth::politicaDelegable($politicaId, 6, 'reembolsos.solicitud.revisar', 'ASIGNADO');
+        M11EscenarioSynth::evidenciaActoDelegacion(self::EVIDENCIA_DELEGACION_ID, $delegado->id);
+
         return [
             'politica_id' => $politicaId,
             'admin_id' => $admin->id,
             'candidato_id' => $candidato->id,
             'sucesor_id' => $sucesor->id,
+            'delegado_id' => $delegado->id,
             'version_control' => M11EscenarioSynth::versionControl(),
         ];
     }

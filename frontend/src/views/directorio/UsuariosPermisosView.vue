@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import PageHeader from '../../components/PageHeader.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
 import EmptyState from '../../components/EmptyState.vue'
+import DelegacionesSeguridad from '../../components/DelegacionesSeguridad.vue'
 import { meApi } from '../../api/auth'
 import {
   EVIDENCIA_DEMO_ID,
@@ -350,6 +351,12 @@ const resumenContadores = computed(() => {
         </tbody>
       </table>
     </div>
+
+    <DelegacionesSeguridad
+      :version-control="versionControl"
+      @version="versionControl = $event"
+      @conflicto="avisoConflicto = $event"
+    />
   </template>
 
   <dialog v-if="modal" open class="modal-cupo" :data-testid="`modal-${modal}`">

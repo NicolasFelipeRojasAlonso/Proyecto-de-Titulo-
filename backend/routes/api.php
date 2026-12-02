@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\DirectorioAportesReversoController;
 use App\Http\Controllers\Api\DirectorioIncorporacionController;
 use App\Http\Controllers\Api\DirectorioSocioController;
 use App\Http\Controllers\Api\DirectorioSeguridadCuposController;
+use App\Http\Controllers\Api\DirectorioSeguridadDelegacionesController;
 use App\Http\Controllers\Api\DirectorioSeguridadPresidenciaController;
 use App\Http\Controllers\Api\DirectorioSeguridadUsuariosController;
 use App\Http\Controllers\Api\DirectorioSolicitudController;
@@ -56,6 +57,11 @@ Route::middleware('auth:sanctum')->group(function () {
                 ->whereNumber('numero');
             Route::get('/usuarios', [DirectorioSeguridadUsuariosController::class, 'index']);
             Route::post('/presidencia/transferir', [DirectorioSeguridadPresidenciaController::class, 'transferir']);
+            Route::get('/delegaciones/elegibles', [DirectorioSeguridadDelegacionesController::class, 'elegibles']);
+            Route::get('/delegaciones', [DirectorioSeguridadDelegacionesController::class, 'index']);
+            Route::post('/delegaciones', [DirectorioSeguridadDelegacionesController::class, 'store']);
+            Route::post('/delegaciones/{id}/revocar', [DirectorioSeguridadDelegacionesController::class, 'revocar'])
+                ->whereNumber('id');
         });
 
         Route::prefix('aportes')->group(function () {

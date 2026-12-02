@@ -162,9 +162,43 @@ final class M11EscenarioSynth
             'seguridad.cupo.suspender',
             'seguridad.cupo.revocar',
             'seguridad.presidencia.transferir',
+            'seguridad.delegacion.consultar',
+            'seguridad.delegacion.otorgar',
+            'seguridad.delegacion.revocar',
         ] as $codigo) {
             self::concederRolPermiso($politicaId, 'ADMIN_COMITE', $codigo, 'GLOBAL');
         }
+        self::concederRolPermiso($politicaId, 'ADMIN_COMITE', 'reembolsos.solicitud.revisar', 'COMITE');
+    }
+
+    public static function politicaDelegable(
+        int $politicaId,
+        int $cupo,
+        string $permisoCodigo,
+        string $alcanceMaximo = 'ASIGNADO',
+    ): void {
+        DB::table('politica_delegable')->updateOrInsert(
+            [
+                'politica_id' => $politicaId,
+                'numero_cupo' => $cupo,
+                'permiso_id' => self::idPermiso($permisoCodigo),
+            ],
+            ['alcance_maximo' => $alcanceMaximo],
+        );
+    }
+
+    public static function evidenciaActoDelegacion(int $evidenciaId, int $usuarioDestinoId): void
+    {
+        DB::table('m11_evidencias_acto')->updateOrInsert(
+            ['id' => $evidenciaId],
+            [
+                'tipo_acto' => 'DELEGACION_OTORGAR',
+                'estado' => 'AUTORIZADO',
+                'usuario_sucesor_id' => $usuarioDestinoId,
+                'referencia' => 'Respaldo sintético delegación M11',
+                'registrado_at' => now('UTC'),
+            ],
+        );
     }
 
     public static function evidenciaActoPresidencia(
