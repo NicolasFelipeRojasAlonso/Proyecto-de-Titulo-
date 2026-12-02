@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\DirectorioSeguridadDelegacionesController;
 use App\Http\Controllers\Api\DirectorioAuditoriaController;
 use App\Http\Controllers\Api\DirectorioBeneficiosController;
 use App\Http\Controllers\Api\DirectorioFinanzasController;
+use App\Http\Controllers\Api\DirectorioBonosMasivosController;
 use App\Http\Controllers\Api\DirectorioConfiguracionController;
 use App\Http\Controllers\Api\DirectorioSeguridadPoliticasController;
 use App\Http\Controllers\Api\DirectorioSeguridadPresidenciaController;
@@ -95,6 +96,17 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/solicitudes/{id}/resolver', [DirectorioBeneficiosController::class, 'resolver'])->whereNumber('id');
             Route::get('/solicitudes/{id}/documentos/{documento}/descarga', [DirectorioBeneficiosController::class, 'descargarDocumento'])
                 ->whereNumber(['id', 'documento']);
+        });
+
+        Route::prefix('bonos-masivos')->group(function () {
+            Route::get('/liquidaciones', [DirectorioBonosMasivosController::class, 'indexLiquidaciones']);
+            Route::post('/liquidaciones', [DirectorioBonosMasivosController::class, 'storeLiquidacion']);
+            Route::get('/liquidaciones/{id}', [DirectorioBonosMasivosController::class, 'showLiquidacion'])->whereNumber('id');
+            Route::post('/liquidaciones/{id}/fuentes', [DirectorioBonosMasivosController::class, 'cargarFuentes'])->whereNumber('id');
+            Route::post('/liquidaciones/{id}/calcular', [DirectorioBonosMasivosController::class, 'calcular'])->whereNumber('id');
+            Route::post('/liquidaciones/{id}/validar', [DirectorioBonosMasivosController::class, 'validar'])->whereNumber('id');
+            Route::get('/liquidaciones/{id}/partidas', [DirectorioBonosMasivosController::class, 'partidas'])->whereNumber('id');
+            Route::post('/liquidaciones/{id}/confirmar', [DirectorioBonosMasivosController::class, 'confirmar'])->whereNumber('id');
         });
 
         Route::prefix('finanzas')->group(function () {

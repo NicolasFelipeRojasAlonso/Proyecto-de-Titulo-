@@ -21,6 +21,7 @@ import BeneficiosView from '../views/directorio/BeneficiosView.vue'
 import BeneficioRevisionView from '../views/directorio/BeneficioRevisionView.vue'
 import AportesView from '../views/directorio/AportesView.vue'
 import FinanzasView from '../views/directorio/FinanzasView.vue'
+import BonosMasivosView from '../views/directorio/BonosMasivosView.vue'
 import IncorporacionView from '../views/socio/IncorporacionView.vue'
 import IncorporacionesView from '../views/directorio/IncorporacionesView.vue'
 import RevisionIncorporacionView from '../views/directorio/RevisionIncorporacionView.vue'
@@ -87,12 +88,8 @@ const directorio: RouteRecordRaw[] = [
   {
     path: 'directorio/bonos',
     name: 'dir-bonos',
-    component: PlaceholderView,
-    meta: {
-      titulo: 'Bonos masivos',
-      rol: 'directorio',
-      detalle: 'Preparación y seguimiento de bonos de calendario. Esta pantalla se detallará en una siguiente iteración.',
-    },
+    component: BonosMasivosView,
+    meta: { titulo: 'Bonos masivos', rol: 'directorio' },
   },
   {
     path: 'directorio/reportes',

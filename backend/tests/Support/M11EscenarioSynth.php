@@ -196,6 +196,11 @@ final class M11EscenarioSynth
             'finanzas.pago.consultar',
             'finanzas.pago.visar',
             'finanzas.pago.registrar',
+            'bonos.liquidacion.consultar',
+            'bonos.liquidacion.preparar',
+            'bonos.liquidacion.calcular',
+            'bonos.liquidacion.validar',
+            'bonos.liquidacion.confirmar',
         ] as $codigo) {
             self::concederRolPermiso($politicaId, 'ADMIN_COMITE', $codigo, 'COMITE');
         }

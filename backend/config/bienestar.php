@@ -71,4 +71,8 @@ return [
     'finanzas' => [
         'ordenes_pago_habilitadas' => env('FINANZAS_ORDENES_PAGO_HABILITADAS', true),
     ],
+
+    'bonos_masivos' => [
+        'habilitados' => env('BONOS_MASIVOS_HABILITADOS', true),
+    ],
 ];

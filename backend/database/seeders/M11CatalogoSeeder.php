@@ -139,6 +139,11 @@ class M11CatalogoSeeder extends Seeder
             'finanzas.pago.consultar' => 'Consultar órdenes de pago',
             'finanzas.pago.visar' => 'Visar pago',
             'finanzas.pago.registrar' => 'Registrar pago',
+            'bonos.liquidacion.consultar' => 'Consultar liquidaciones de bonos',
+            'bonos.liquidacion.preparar' => 'Preparar liquidación de bonos',
+            'bonos.liquidacion.calcular' => 'Calcular nómina de bonos',
+            'bonos.liquidacion.validar' => 'Validar nómina de bonos',
+            'bonos.liquidacion.confirmar' => 'Confirmar liquidación de bonos',
             'finanzas.movimiento.registrar' => 'Registrar movimiento financiero',
             'finanzas.movimiento.revertir' => 'Revertir movimiento financiero',
         ] as $codigo => $nombre) {
