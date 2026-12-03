@@ -160,16 +160,16 @@ async function rechazar() {
         <button type="button" class="btn btn-primary" data-testid="incorporacion-aprobar" :disabled="procesando" @click="aprobar">
           Aprobar
         </button>
-        <button type="button" class="btn btn-secondary" @click="panel = panel === 'rechazo' ? 'ninguno' : 'rechazo'">
+        <button type="button" class="btn btn-secondary" data-testid="incorporacion-rechazar" @click="panel = panel === 'rechazo' ? 'ninguno' : 'rechazo'">
           Rechazar
         </button>
       </div>
       <form v-if="panel === 'rechazo'" class="stack" @submit.prevent="rechazar">
         <label class="field">
           <span>Causal de rechazo</span>
-          <textarea v-model="causal" required minlength="8" rows="3" />
+          <textarea v-model="causal" data-testid="incorporacion-causal" required minlength="8" rows="3" />
         </label>
-        <button type="submit" class="btn btn-secondary" :disabled="procesando">Confirmar rechazo</button>
+        <button type="submit" class="btn btn-secondary" data-testid="incorporacion-confirmar-rechazo" :disabled="procesando">Confirmar rechazo</button>
       </form>
     </div>
   </template>

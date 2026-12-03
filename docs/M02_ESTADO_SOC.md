@@ -16,6 +16,13 @@ Fuente: `modulos/M02_Incorporacion_y_Socios_Especificacion_Integral.pdf`. Polít
 | **SOC-08** | `M02SocPermisosConsultaTest::soc08_*` + `GET /api/socio/ficha` y `…/comprobantes/incorporacion/{folio}` | — |
 | **SOC-09** | `M02Soc09BackfillLegadoTest` + `m02:backfill-socios-legado` (`M02_PV09_BACKFILL_SYNTH`) | Validación motor/datos municipales reales |
 | **SOC-10** | `M02SocPermisosConsultaTest::soc10_*` + `M02AccesoM11` + `GET …/entrega-rrhh/{id}` (vista limitada) | Matriz productiva M11 fuera del sintético |
+| **SOC-11** | `e2e-m02-soc11-incorporacion-rechazo.mjs` + `prepare_e2e_m02_soc11.php` · validación por fila, rechazo directorio, consulta causal/comprobante (móvil+escritorio) | — |
+
+## Incorporación (INC · planificadas M02)
+
+| ID | Evidencia acreditada | Pendiente |
+|----|----------------------|-----------|
+| **INC-09** | `M02Inc09RechazoAvisoTest::inc09_*` + `RechazarIncorporacionService` → M15 `INCORPORACION_RECHAZADA`; correo simulado `fallo_transitorio`→`REINTENTO`; `GET /api/socio/incorporacion` y `…/comprobantes/incorporacion/{folio}` rechazada | **FV-04** correo productivo |
 
 ## API / servicios
 
@@ -27,6 +34,8 @@ Fuente: `modulos/M02_Incorporacion_y_Socios_Especificacion_Integral.pdf`. Polít
 - `M02SocioPortalConsultaService` — ficha y comprobante propios (SOC-08).
 - `M02BackfillSociosLegadoService` — migración repetible de socios legados (SOC-09).
 - `AprobarIncorporacionService` — persiste `fecha_ingreso` y `fecha_habilitacion_beneficios` desde `fecha_efectiva`.
+- `M02IncorporacionRechazoAvisoService` — evento M15 al rechazar (INC-09).
+- `RechazarIncorporacionService` — historial `rechazada` + aviso portal/correo sintético.
 
 ## Regresión
 
@@ -36,11 +45,20 @@ Fuente: `modulos/M02_Incorporacion_y_Socios_Especificacion_Integral.pdf`. Polít
 ## Reproducción
 
 ```bash
-cd backend && php vendor/bin/phpunit tests/Feature/M02SocVigenciaCarenciaTest.php tests/Feature/M02ReingresoRrhhTest.php tests/Feature/M02EntregaRrhhTest.php tests/Feature/M02SocPermisosConsultaTest.php tests/Feature/M02Soc09BackfillLegadoTest.php
+cd backend && php vendor/bin/phpunit tests/Feature/M02SocVigenciaCarenciaTest.php tests/Feature/M02ReingresoRrhhTest.php tests/Feature/M02EntregaRrhhTest.php tests/Feature/M02SocPermisosConsultaTest.php tests/Feature/M02Soc09BackfillLegadoTest.php tests/Feature/M02Inc09RechazoAvisoTest.php
+```
+
+E2E SOC-11 / INC-09 UI:
+
+```bash
+cd backend && php scripts/prepare_e2e_m02_soc11.php && php scripts/serve_e2e_sqlite.php database/database.sqlite 8001
+# otra terminal: cd frontend && npm run dev -- --host 127.0.0.1 --port 5173
+cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB_BASE=http://127.0.0.1:5173 \
+  NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m02-soc11-incorporacion-rechazo.mjs
 ```
 
 ## PHPUnit (local · feature/roles-permisos)
 
 ```
-Tests: 404 passed (2935 assertions)
+Tests: 405 passed (2960 assertions)
 ```

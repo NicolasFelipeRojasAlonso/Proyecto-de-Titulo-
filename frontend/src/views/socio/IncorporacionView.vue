@@ -127,7 +127,9 @@ async function enviar() {
         <p><strong>Folio:</strong> #{{ solicitud.id }}</p>
         <p><strong>Fecha:</strong> {{ fechaCorta(solicitud.fecha) }}</p>
         <p><strong>Calidad contractual:</strong> {{ solicitud.calidad_contractual }}</p>
-        <p v-if="solicitud.observacion_resolucion"><strong>Resolución:</strong> {{ solicitud.observacion_resolucion }}</p>
+        <p v-if="solicitud.observacion_resolucion" data-testid="inc-resolucion-causal">
+          <strong>Resolución:</strong> {{ solicitud.observacion_resolucion }}
+        </p>
         <div v-if="solicitud.cargas.length" class="stack">
           <h3 class="h3">Cargas familiares declaradas</h3>
           <ul class="list-plain">
@@ -154,19 +156,19 @@ async function enviar() {
       <h2 class="card__title">Nueva solicitud</h2>
       <label class="field">
         <span>Nombre completo</span>
-        <input v-model="form.nombre" required minlength="3" autocomplete="name" />
+        <input v-model="form.nombre" data-testid="inc-nombre" required minlength="3" autocomplete="name" />
       </label>
       <label class="field">
         <span>RUN</span>
-        <input v-model="form.run" required placeholder="12.345.678-5" />
+        <input v-model="form.run" data-testid="inc-run" required placeholder="12.345.678-5" />
       </label>
       <label class="field">
         <span>Grado</span>
-        <input v-model="form.grado" required minlength="2" />
+        <input v-model="form.grado" data-testid="inc-grado" required minlength="2" />
       </label>
       <label class="field">
         <span>Calidad contractual</span>
-        <select v-model="form.calidad_contractual" required>
+        <select v-model="form.calidad_contractual" data-testid="inc-calidad" required>
           <option value="planta">Planta</option>
           <option value="contrata">Contrata</option>
         </select>
@@ -201,7 +203,7 @@ async function enviar() {
       <p v-if="Object.keys(erroresCarga).length" class="form-error" role="alert">
         Revise las cargas marcadas; el resto del formulario se mantiene.
       </p>
-      <button type="submit" class="btn btn-primary" :disabled="enviando">
+      <button type="submit" class="btn btn-primary" data-testid="inc-enviar" :disabled="enviando">
         {{ enviando ? 'Enviando…' : 'Enviar solicitud' }}
       </button>
     </form>
