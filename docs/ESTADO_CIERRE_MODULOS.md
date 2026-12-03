@@ -1,7 +1,7 @@
 # Estado de cierre por módulo (M01–M15)
 
-**Corte de auditoría:** commit **`0838e14`** (`feature/roles-permisos`, 2026-12-03).  
-**Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **`452` OK** (`3289` assertions).
+**Corte de auditoría:** commit ***(pendiente M14 CFG/VER)*** (`feature/roles-permisos`, 2026-12-03).  
+**Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **`461` OK** (`3365` assertions).
 
 **Ámbito demo:** `local` / `testing`, datos sintéticos y flags `*_SYNTH` documentados en `config/bienestar.php`. **Productivo** ≠ bloqueo del piloto demo salvo casos sin evidencia aplicable al alcance demo.
 
@@ -230,13 +230,21 @@
 
 | Casos demo | Evidencia | Commit ref. | Resultado |
 |------------|-----------|-------------|-----------|
-| Flujo 1 políticas | `M14ConfiguracionFlujoTest` | `ddcb517` | OK |
-| Agenda VER-01–03 | `M14ConfiguracionAgendaVerTest`, `E2E_M14_CONFIGURACION_OK` | `b08c9bc` | OK |
+| CFG-01…07 simulación, borrador, publicación, M12, cancelación | `M14ConfiguracionFlujoTest` | `ddcb517` | OK |
+| **CFG-08** un hito por código/día | `M14ConfiguracionPublicacionTest::cfg_08_*`, `M14ConfiguracionPublicacionDualTest` | *(este corte)* | OK |
+| **CFG-09** idempotencia reintento idéntico | `M14ConfiguracionPublicacionTest::cfg_09_*` | *(este corte)* | OK |
+| **CFG-11** conflicto clave / rollback M12 | `M14ConfiguracionPublicacionTest::cfg_11_*` | *(este corte)* | OK |
+| CFG-10 consumo M05/M06 | `M05BeneficioNacimientoFlujoTest`, `M06BonosInviernoFlujoTest::montos_historicos_*` | histórico | OK (reuso) |
+| VER-01 fecha civil Santiago | `M14ConfiguracionVerIntegracionTest::ver_01_*`, `M14ConfiguracionAgendaVerTest` | *(este corte)* | OK |
+| VER-02 vigente hoy | `M14ConfiguracionAgendaVerTest::ver_02_*` | `b08c9bc` | OK |
+| VER-03 cierre → catálogo sin beneficio | `M14ConfiguracionAgendaVerTest`, `M14ConfiguracionVerIntegracionTest::ver_03_*` | *(este corte)* | OK |
+| **VER-08** congelamiento expediente/lote | `M14ConfiguracionVerIntegracionTest::ver_08_*` (+ `M05BeneficioSubsanacionFlujoTest`, `M06BonosInviernoFlujoTest`) | *(este corte)* | OK |
+| UI agenda | `E2E_M14_CONFIGURACION_OK` | `b08c9bc` + corrida *(este corte)* | OK |
 
-| Estado demo | **Parcial** — flujo 1 y agenda verificados; demás CP del PDF sin batería dedicada en plan maestro. |
-| Pendiente **municipal** | Valores productivos M05/M04 referenciados vía M14 (varias líneas en aprobaciones). |
-| Pendiente **técnico** | Inventariar CP restantes M14 vs PDF y priorizar los ligados a PV-10/PV-03. |
-| Siguiente acción | Tabla CP M14 pendientes cruzando PDF p. agenda/cierres con tests existentes. |
+| Estado demo | **Completo** — CFG/VER demo del PDF acreditados en sintético (publicación, agenda, idempotencia, integración M05/M06). |
+| Pendiente **municipal / producción** | Bases, vigencias y alertas con acto municipal; valores productivos M04/M05 vía M14 ([`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md)). |
+| Pendiente **técnico** | Dual CFG-08 bajo carga SQLite (1×500 posible); homologar en motor institucional. |
+| Siguiente acción | Publicar parámetros municipales firmados y repetir smoke VER-03 en staging productivo. |
 
 ---
 
@@ -272,8 +280,8 @@ No se incluyen en el conteo **por módulo** (15).
 
 | Estado demo | Cantidad | Módulos |
 |-------------|----------|---------|
-| **Completo** | **11** | M01, M02, M03, M04, M07, M08, M09, M10, M11, M12, M13 |
-| **Parcial** | **4** | M05, M06, M14, M15 |
+| **Completo** | **12** | M01, M02, M03, M04, M07, M08, M09, M10, M11, M12, M13, **M14** |
+| **Parcial** | **3** | M05, M06, M15 |
 | **Sin evidencia suficiente** | **0** | — |
 | **Total** | **15** | |
 

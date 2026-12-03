@@ -31,7 +31,11 @@ async function loginApi(page, email, password) {
 }
 
 await prepareDb()
-const browser = await chromium.launch({ headless: true })
+const launchOpts = { headless: true }
+if (process.env.PLAYWRIGHT_EXECUTABLE_PATH) {
+  launchOpts.executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH
+}
+const browser = await chromium.launch(launchOpts)
 try {
   const page = await browser.newPage()
   const token = await loginApi(page, meta.directorio_email, meta.directorio_password)

@@ -30,6 +30,7 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M13 Playwright CON-09 | `eaf0094` | — | OK | `E2E_M13_CARTOLA_EXPORT_CON09_OK`, `verify_e2e_http_m13.php` + `verify_e2e_m13_export_con09_xlsx.php` |
 | M14 configuración (flujo 1) | `ddcb517` | 233 passed | OK | `M14ConfiguracionFlujoTest` |
 | M14 agenda/cierres VER-01–03 | `b08c9bc` | 233 passed | OK | `M14ConfiguracionAgendaVerTest`, `POST .../cierres`, `E2E_M14_CONFIGURACION_OK` |
+| M14 CFG-08/09/11 + VER-01/03/08 | *(pendiente)* | **461** passed | OK (`index-DO93poAg.js`) | `M14ConfiguracionPublicacionTest`, `M14ConfiguracionPublicacionDualTest`, `M14ConfiguracionVerIntegracionTest`; **`E2E_M14_CONFIGURACION_OK`** (corrida local) |
 | M05 nacimiento (flujo 1) | `2a152cf` | 239 passed | OK | `M05BeneficioNacimientoFlujoTest`, `E2E_M05_BENEFICIOS_NACIMIENTO_OK` |
 | M05 directorio revisión (flujo 2) | `6d122cf` | 246 passed | OK | `M05BeneficioDirectorioFlujoTest`, `E2E_M05_DIRECTORIO_REVISION_OK` |
 | M05→M09 recibir y visar orden | `b3c57ef` | 250 passed | OK | `M09BeneficioFinanzasFlujoTest` |
@@ -314,6 +315,8 @@ M03_PV10_BACKFILL_SYNTH=1 php scripts/verify_m03_vig10_backfill.php
 - `POST /api/directorio/configuracion/reglas/{regla}/cierres`: `configuracion.regla.publicar`, causal, evidencia, `revision_agenda_esperada`, `Idempotency-Key` → hito `CERRAR` + `REGLA_CERRADA` (M12, misma transacción).
 - UI: **Programar cierre** en `ConfiguracionView.vue`. Tests `M14ConfiguracionAgendaVerTest` (VER-01 víspera/día activación, VER-02 vigente hoy, VER-03 cierre e historial).
 - Playwright: simulación 50.126 CLP, publicación, cierre `2028-01-01`, agenda consultada → `E2E_M14_CONFIGURACION_OK`.
+- PHPUnit CFG-08/09/11: hito único por fecha, idempotencia `CONFIG_PUBLICAR`, `IDEMPOTENCIA_CONFLICTO`, rollback si `M12BitacoraEscritor::forzarFalloEnPruebas`; dual proceso `m14_publicar_worker.php`.
+- VER-01 frontera `America/Santiago`; VER-03 catálogo socio sin beneficio cerrado; VER-08 expediente M05 y partida M06 confirmada (`M14ConfiguracionVerIntegracionTest`).
 
 ### M05 · nacimiento socio (flujo 1)
 
