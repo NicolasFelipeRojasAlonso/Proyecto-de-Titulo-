@@ -83,7 +83,7 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | **M01 CP09–CP10 · invitación y activación** | **`90dc85b`** | **426** passed (1 skipped) | OK (`index-rovzjMJ-.js`) | `M01InvitacionActivacionCpTest`; alta `INVITADA` + reemisión M11; enlace propósito/vencimiento/uso único; `EnsureM01SocioPostulanteLimitado`; **`E2E_M01_INVITACION_OK`** (mismo `users.id`); **PV-08 productivo pendiente** |
 | **M01 CP11–CP13 · recuperación pública** | **`4b5bd96`** | 426 passed (1 skipped) | OK (`index-rovzjMJ-.js`) | `M01RecuperacionCpTest`; 202 uniforme + cola + correo sim; confirmación con `M01RevocacionCredencialService`; **`E2E_M01_RECUPERACION_OK`** |
 | **M01 CP14 · carrera sesión y revocación** | **`99cc4c2`** | **432** passed | OK (`index-rovzjMJ-.js`) | `M01CarreraSesionCpTest` + SQLite archivo `m01_carrera_cp.sqlite`; barrera dual-proceso login↔confirm; revoca Bearer/`auth_version`; **CP12 barrera** en misma suite; pendiente solapamiento si traza &lt; 2 workers |
-| **M01 CP15 · correo simulado en cola** | **`2b4c978`** | 432 passed | OK | `M01CorreoEntregaCpTest`; `m01:procesar-correo-sim`; REINTENTO sin nuevo enlace; INCIERTA/dedup; vencimiento purga sello; **remitente/proveedor productivo pendiente** |
+| **M01 CP15 · correo simulado en cola** | **`df86665`** | 432 passed | OK | `M01CorreoEntregaCpTest`; `m01:procesar-correo-sim`; REINTENTO sin nuevo enlace; INCIERTA/dedup; vencimiento purga sello; **remitente/proveedor productivo pendiente** |
 
 ### Última salida PHPUnit
 
