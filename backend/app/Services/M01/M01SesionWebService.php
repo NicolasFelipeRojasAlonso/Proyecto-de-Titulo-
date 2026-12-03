@@ -60,7 +60,9 @@ final class M01SesionWebService
      */
     public function evaluarVigencia(Request $request, ?User $user = null): array
     {
-        if (! $this->tieneMarcasSesionM01($request)) {
+        $marcasM01 = $this->tieneMarcasSesionM01($request);
+        $tieneVersionSesion = $request->hasSession() && $request->session()->has(self::KEY_AUTH_VERSION);
+        if (! $marcasM01 && ! $tieneVersionSesion) {
             return ['expirada' => false, 'motivo' => null];
         }
 
@@ -68,10 +70,19 @@ final class M01SesionWebService
         if ($user === null) {
             return ['expirada' => true, 'motivo' => 'sin_usuario'];
         }
+        $user->refresh();
 
-        $versionSesion = (int) $request->session()->get(self::KEY_AUTH_VERSION, 0);
+        $versionSesionRaw = $request->session()->get(self::KEY_AUTH_VERSION);
+        if ($versionSesionRaw === null && \Illuminate\Support\Facades\Auth::guard('web')->check()) {
+            return ['expirada' => true, 'motivo' => 'auth_version'];
+        }
+        $versionSesion = (int) ($versionSesionRaw ?? 0);
         if ($versionSesion !== (int) ($user->m01_auth_version ?? 1)) {
             return ['expirada' => true, 'motivo' => 'auth_version'];
+        }
+
+        if (! $marcasM01) {
+            return ['expirada' => false, 'motivo' => null];
         }
 
         $ahora = $this->reloj($request);

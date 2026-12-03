@@ -31,6 +31,8 @@ $kernel->call('db:seed', ['--class' => Database\Seeders\M11CatalogoSeeder::class
 $politicaId = Tests\Support\M11EscenarioSynth::activarPoliticaVigente();
 Tests\Support\M11EscenarioSynth::matrizSeguridadAdmin($politicaId);
 Tests\Support\M11EscenarioSynth::ocuparCupo(1, 'directorio@peralillo.demo', 'ADMIN_COMITE');
+Illuminate\Support\Facades\Config::set('bienestar.m01.correo_sim_guardar_sello', true);
+App\Models\User::query()->where('email', 'elena.vargas@ejemplo.cl')->update(['email_verified_at' => now('UTC')]);
 
 $meta = [
     'sqlite' => $sqlite,

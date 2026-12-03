@@ -11,6 +11,8 @@ class M01ValidateCsrfToken extends ValidateCsrfToken
 {
     protected $except = [
         'api/auth/activaciones/*',
+        'api/auth/recuperaciones',
+        'api/auth/recuperaciones/*',
     ];
 
     protected function runningUnitTests(): bool

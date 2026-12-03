@@ -92,6 +92,31 @@ export async function confirmarActivacionApi(
   })
 }
 
+export async function solicitarRecuperacionApi(email: string): Promise<void> {
+  await apiFetch<{ mensaje: string; correlacion: string }>('/auth/recuperaciones', {
+    method: 'POST',
+    body: JSON.stringify({ email }),
+  })
+}
+
+export async function previsualizarRecuperacionApi(token: string) {
+  return apiFetch<{ proposito: string; email_enmascarado: string }>('/auth/recuperaciones/previsualizar', {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  })
+}
+
+export async function confirmarRecuperacionApi(
+  token: string,
+  password: string,
+  passwordConfirmation: string,
+): Promise<void> {
+  await apiFetch<void>('/auth/recuperaciones/confirmar', {
+    method: 'POST',
+    body: JSON.stringify({ token, password, password_confirmation: passwordConfirmation }),
+  })
+}
+
 export async function logoutApi(): Promise<void> {
   try {
     if (sesionWebM01Habilitada()) {

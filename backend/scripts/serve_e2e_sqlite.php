@@ -29,7 +29,7 @@ $m03Pv02Pol = getenv('M03_PV02_RUN_POLITICA_VALIDADA') ?: '0';
 $m03Pv06 = getenv('M03_PV06_RECTIFICACION_RUN_SYNTH') ?: '0';
 $m03Pv10 = getenv('M03_PV10_BACKFILL_SYNTH') ?: '0';
 $m01Web = getenv('M01_SESION_WEB') ?: '0';
-$sanctumStateful = getenv('SANCTUM_STATEFUL_DOMAINS') ?: '127.0.0.1:5173,127.0.0.1:5174,127.0.0.1:5175,localhost:5173,localhost,127.0.0.1';
+$sanctumStateful = getenv('SANCTUM_STATEFUL_DOMAINS') ?: '127.0.0.1:5173,127.0.0.1:5174,127.0.0.1:5175,127.0.0.1:5176,localhost:5173,localhost,127.0.0.1';
 $env = 'DB_CONNECTION=sqlite'
     .' DB_DATABASE='.escapeshellarg($sqlite)
     .' APP_ENV=local'

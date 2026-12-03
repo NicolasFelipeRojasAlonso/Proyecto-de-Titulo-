@@ -23,7 +23,9 @@ final class EnsureM01SesionVigente
             }
         }
 
-        if (! $this->sesion->tieneMarcasSesionM01($request)) {
+        $marcas = $this->sesion->tieneMarcasSesionM01($request);
+        $versionMarcada = $request->hasSession() && $request->session()->has(M01SesionWebService::KEY_AUTH_VERSION);
+        if (! $marcas && ! $versionMarcada) {
             return $next($request);
         }
 

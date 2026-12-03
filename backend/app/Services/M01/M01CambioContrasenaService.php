@@ -12,6 +12,8 @@ final class M01CambioContrasenaService
 {
     public function __construct(
         private readonly M01SesionWebService $sesionWeb,
+        private readonly M01RevocacionCredencialService $revocacion,
+        private readonly M01InvalidarSesionesWebService $sesionesWeb,
     ) {}
 
     public function cambiarSesionValida(User $user, Request $request, string $actual, string $nueva): void
@@ -23,11 +25,9 @@ final class M01CambioContrasenaService
         }
 
         DB::transaction(function () use ($user, $nueva): void {
-            $user->forceFill([
-                'password' => Hash::make($nueva),
-                'm01_auth_version' => (int) ($user->m01_auth_version ?? 1) + 1,
-            ])->save();
-            $user->tokens()->delete();
+            $this->revocacion->aplicarNuevaContrasena($user, $nueva);
+            $this->revocacion->invalidarEnlacesPendientes($user);
+            $this->sesionesWeb->revocarReferenciasWeb($user);
         });
     }
 }

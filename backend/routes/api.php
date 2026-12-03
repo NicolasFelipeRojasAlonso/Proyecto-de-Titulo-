@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DirectorioSeguridadCuentasController;
 use App\Http\Controllers\Api\M01AuthEnlaceController;
+use App\Http\Controllers\Api\M01AuthRecuperacionEnlaceController;
 use App\Http\Middleware\EnsureM01SocioPostulanteLimitado;
 use App\Http\Controllers\Api\DirectorioDocumentoAporteController;
 use App\Http\Controllers\Api\DirectorioAportesImportacionController;
@@ -43,6 +44,9 @@ use Illuminate\Support\Facades\Route;
 Route::post('/auth/login', [AuthController::class, 'login']);
 Route::post('/auth/activaciones/previsualizar', [M01AuthEnlaceController::class, 'previsualizarActivacion']);
 Route::post('/auth/activaciones/confirmar', [M01AuthEnlaceController::class, 'confirmarActivacion']);
+Route::post('/auth/recuperaciones', [M01AuthRecuperacionEnlaceController::class, 'solicitar']);
+Route::post('/auth/recuperaciones/previsualizar', [M01AuthRecuperacionEnlaceController::class, 'previsualizar']);
+Route::post('/auth/recuperaciones/confirmar', [M01AuthRecuperacionEnlaceController::class, 'confirmar']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
