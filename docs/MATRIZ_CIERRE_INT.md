@@ -1,6 +1,6 @@
 # Matriz de cierre · integración INT-01 … INT-12
 
-Ámbito: rama `feature/roles-permisos`, datos **sintéticos** (`local`/`testing`). HEAD referencia: commit local **INT-04 PV-10** (subsanación M04).  
+Ámbito: rama `feature/roles-permisos`, datos **sintéticos** (`local`/`testing`). Corte auditoría módulos: **`ab7a75b`** (véase [`ESTADO_CIERRE_MODULOS.md`](ESTADO_CIERRE_MODULOS.md)). HEAD historial INT-04 PV-10 (subsanación M04).  
 Decisiones municipales: [`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md). **PV-10 productivo** sigue **Pen** (municipal).
 
 Leyenda: **V** verificado · **P** parcial · **Pen** pendiente · **B** bloqueado (aprobación municipal).

@@ -1,6 +1,6 @@
 # M11 · Plan de avance (rama `feature/roles-permisos`)
 
-Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipales: [`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md).
+Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipales: [`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md). Cierre por módulo: [`ESTADO_CIERRE_MODULOS.md`](ESTADO_CIERRE_MODULOS.md) (corte **`ab7a75b`**).
 
 ## Verificación CU (M11)
 
@@ -87,7 +87,7 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | **M01 CP16 · recuperación asistida** | **`35f0bc3`** | **439** passed | OK (`index-rovzjMJ-.js`) | `M01RecuperacionAsistidaCpTest`; permiso `seguridad.cuenta.recuperacion_asistida` + evidencia M11 + idempotencia; enlace `REC_ASIST` al nuevo contacto; Presidencia vía M11; suspendida conserva bloqueo; **PV-08 productivo pendiente** |
 | **M01 CP17 · privacidad y navegador** | **`ce8712f`** | 447 passed | OK | `M01PrivacidadNavegadorCpTest`; `M01CabecerasPrivacidadAuth` (`Cache-Control: no-store`); **`E2E_M01_PRIVACIDAD_NAVEGADOR_OK`** 360/768/1920 px; HTTPS municipal pendiente |
 | **M01 CP18 · límites compartidos** | **`a575634`** | 447 passed | OK (`index-rovzjMJ-.js`) | `M01LimitesCompartidosCpTest` + worker `m01_limites_worker.php`; tabla `m01_limite_contadores`; 5/30 login·15m, 15/3 recuperación; 503 sin enlaces si limitador caído; **PV-13 almacén pendiente** |
-| **M01 CP19 · transición cookies y retorno** | **`87d435f`** | 447 passed | OK (`index-rovzjMJ-.js`) | `M01TransicionCookiesCpTest`; inventario `GET /auth/transicion/inventario-sintetico` (sin valores); cookie+CSRF + Bearer legado; **`E2E_M01_SESION_WEB_OK`** + **`E2E_M01_CAMBIO_CONTRASENA_OK`** (`8022`/`5175`); **PV-14 corte productivo pendiente** |
+| **M01 CP19 · transición cookies y retorno** | **`ab7a75b`** | 447 passed | OK (`index-rovzjMJ-.js`) | `M01TransicionCookiesCpTest`; inventario `GET /auth/transicion/inventario-sintetico` (sin valores); cookie+CSRF + Bearer legado; **`E2E_M01_SESION_WEB_OK`** + **`E2E_M01_CAMBIO_CONTRASENA_OK`** (`8022`/`5175`); **PV-14 corte productivo pendiente** |
 
 ### Última salida PHPUnit
 
