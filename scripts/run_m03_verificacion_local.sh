@@ -29,7 +29,27 @@ echo "PHPUNIT_OK"
 
 echo "=== 2) npm build ==="
 (cd "$FRONTEND" && npm run build)
-BUILT=$(ls "$FRONTEND/dist/assets/index-"*.js 2>/dev/null | head -1 | xargs basename)
+shopt -s nullglob
+bundle_files=("$FRONTEND/dist/assets/index-"*.js)
+shopt -u nullglob
+bundle_path=""
+if ((${#bundle_files[@]} == 1)); then
+  bundle_path="${bundle_files[0]}"
+elif ((${#bundle_files[@]} > 1)) && [[ -f "$FRONTEND/dist/index.html" ]]; then
+  ref=$(grep -oE 'assets/index-[^"]+\.js' "$FRONTEND/dist/index.html" | head -1 || true)
+  if [[ -n "$ref" ]]; then
+    bundle_path="$FRONTEND/dist/$ref"
+  else
+    bundle_path="${bundle_files[0]}"
+  fi
+elif ((${#bundle_files[@]} > 0)); then
+  bundle_path="${bundle_files[0]}"
+fi
+if [[ -z "$bundle_path" ]]; then
+  echo "BUILD_FAIL: no se encontró dist/assets/index-*.js" >&2
+  exit 1
+fi
+BUILT="${bundle_path##*/}"
 echo "BUILD_OK hash=$BUILT"
 
 echo "=== 3) VIG-04 dual ==="
