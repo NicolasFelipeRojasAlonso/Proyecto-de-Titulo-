@@ -31,6 +31,16 @@ final class M01ConcurrenciaBarrera
 
     public static function traza(string $worker, string $fase): void
     {
+        $dir = getenv('M01_CONCURRENCIA_BARRIER_DIR');
+        if ($dir !== false && $dir !== '' && is_dir($dir)) {
+            $clave = 'traza_'.preg_replace('/[^a-z0-9_]/i', '_', $worker).'_'.preg_replace('/[^a-z0-9_]/i', '_', $fase);
+            file_put_contents(
+                $dir.'/'.$clave,
+                (string) ((int) (microtime(true) * 1_000_000)),
+                LOCK_EX,
+            );
+        }
+
         if (! getenv('M01_CONCURRENCIA_TRACE') || ! Schema::hasTable('m01_concurrencia_traza')) {
             return;
         }

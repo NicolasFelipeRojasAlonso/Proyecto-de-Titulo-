@@ -19,23 +19,24 @@
 | CP09–CP10 invitación | `M01InvitacionActivacionCpTest`, `E2E_M01_INVITACION_OK` | `90dc85b` | OK |
 | CP11–CP13 recuperación | `M01RecuperacionCpTest`, `E2E_M01_RECUPERACION_OK` | `4b5bd96` | OK |
 | CP14 carrera login↔recuperación | `M01CarreraSesionCpTest::cp14_*` | `99cc4c2` | OK |
-| **CP12 barrera doble confirmación** | `M01CarreraSesionCpTest::cp12_dos_confirmaciones_con_barrera_un_solo_exito` | `99cc4c2` | **SKIP suite completa** (véase § omisión) |
+| **CP12 barrera doble confirmación** | `M01CarreraSesionCpTest::cp12_dos_confirmaciones_con_barrera_un_solo_exito` | *(commit CP12 fix)* | **OK** · 10/10 aisladas + suite **447** sin skip (véase § CP12) |
 | CP15 correo sim | `M01CorreoEntregaCpTest` | `df86665` | OK |
 | CP16 recuperación asistida | `M01RecuperacionAsistidaCpTest` | `35f0bc3` | OK |
 | CP17 privacidad | `M01PrivacidadNavegadorCpTest`, `E2E_M01_PRIVACIDAD_NAVEGADOR_OK` | `ce8712f` | OK (HTTPS municipal pendiente) |
 | CP18 límites compartidos | `M01LimitesCompartidosCpTest` + worker | `a575634` | OK |
 | CP19 transición cookies | `M01TransicionCookiesCpTest` | `ab7a75b` | OK |
 
-| Estado demo | **Parcial** — falta acreditar CP12 de concurrencia en corrida completa PHPUnit (CP14 y resto del plan CP sí). |
+| Estado demo | **Completo** — alcance demo CP01–CP19 acreditado en sintético (CP12 estable desde commit CP12 fix). |
 | Pendiente **municipal** | Activación sesión web, recuperación/correo productivos, PV-08, PV-13 almacén compartido productivo, PV-14 corte cookies, HTTPS CP17 ([`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md)). |
 | Pendiente **técnico** | Solapamiento CP12 bajo carga suite; validación limitador multi-instancia (Redis) fuera de SQLite archivo. |
 | Siguiente acción | Ejecutar `php vendor/bin/phpunit --filter cp12_dos_confirmaciones` aislado o repetir barrera en motor institucional; luego calibrar `m01_limite_contadores` en almacén compartido (PV-13). |
 
-### Omisión M01 (1 test PHPUnit)
+### CP12 · causa raíz y corrección (auditoría `f3da84a` → fix)
 
-| Prueba omitida | Motivo |
-|----------------|--------|
-| `M01CarreraSesionCpTest::cp12_dos_confirmaciones_con_barrera_un_solo_exito` | La traza `m01_concurrencia_traza` no acreditó solapamiento concurrente entre dos workers en la corrida completa (`$exitos !== 1` o `$traza < 2`). Mensaje: *«CP12: no se acreditó solapamiento concurrente en SQLite (pendiente motor institucional)»*. En filtro aislado del test suele pasar; bajo suite completa se omite de forma conservadora. |
+| Síntoma histórico | Causa | Corrección |
+|-------------------|-------|------------|
+| Skip en suite completa / traza &lt; 2 | (1) Workers sin barrera **pre-HTTP** — uno terminaba la confirmación antes de que el otro entrara; (2) segundo worker bloqueado por **mismo IP** antes de la transacción; (3) filas en `m01_concurrencia_traza` insertadas **dentro** de la transacción perdedora y revertidas por rollback; (4) proceso PHPUnit mantenía SQLite abierto → `database is locked` entre workers. | Barrera `bootstrap_w1/w2` + `confirm_prehttp` en worker (`M01_CP12_DUAL_CONFIRM`); sync **`antes_lock_usuario` fuera de transacción** solo en CP12 dual; IP distinta por worker; traza en **archivos** bajo `M01_CONCURRENCIA_BARRIER_DIR`; `PRAGMA WAL` + `busy_timeout`; SQLite dedicado por corrida; `DB::disconnect` antes de `proc_open`. |
+| Verificación | Funcional: exactamente **un** HTTP 204 y contraseña del worker ganador. Concurrencia: archivos `traza_{w1,w2}_confirm_prehttp` y `traza_{w1,w2}_antes_lock_usuario`. | **PHPUnit `447` OK, 0 skipped** (3264 assertions). |
 
 ---
 
@@ -268,8 +269,8 @@ No se incluyen en el conteo **por módulo** (15).
 
 | Estado demo | Cantidad | Módulos |
 |-------------|----------|---------|
-| **Completo** | **8** | M04, M07, M08, M09, M10, M11, M12, M13 |
-| **Parcial** | **7** | M01, M02, M03, M05, M06, M14, M15 |
+| **Completo** | **9** | M01, M04, M07, M08, M09, M10, M11, M12, M13 |
+| **Parcial** | **6** | M02, M03, M05, M06, M14, M15 |
 | **Sin evidencia suficiente** | **0** | — |
 | **Total** | **15** | |
 

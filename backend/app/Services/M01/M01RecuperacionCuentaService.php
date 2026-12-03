@@ -147,14 +147,21 @@ final class M01RecuperacionCuentaService
             }
         }
 
-        DB::transaction(function () use ($token, $password, $passwordConfirmation, $reloj) {
+        $dualConfirm = strtolower((string) getenv('M01_CP12_DUAL_CONFIRM')) === '1';
+        if ($dualConfirm) {
+            M01ConcurrenciaBarrera::sincronizar('antes_lock_usuario');
+        }
+
+        DB::transaction(function () use ($token, $password, $passwordConfirmation, $reloj, $dualConfirm) {
             $enlace = $this->enlaces->resolverParaConsumo(
                 $token,
                 M01EnlaceAccesoService::PROPOSITO_RECUPERACION,
                 $reloj,
             );
 
-            M01ConcurrenciaBarrera::sincronizar('antes_lock_usuario');
+            if (! $dualConfirm) {
+                M01ConcurrenciaBarrera::sincronizar('antes_lock_usuario');
+            }
 
             $user = User::query()->whereKey($enlace->user_id)->lockForUpdate()->firstOrFail();
 

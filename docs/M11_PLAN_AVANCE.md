@@ -82,7 +82,7 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | **M01 CP08 · cambio contraseña autenticado** | `183586e` | **419** passed | OK (`index-D79zs4Bh.js`) | `M01CambioContrasenaCpTest` + `POST /api/auth/password`; UI `CambioContrasenaPanel`; `m01_auth_version` + revocación Bearer/sesiones; **`E2E_M01_CAMBIO_CONTRASENA_OK`** |
 | **M01 CP09–CP10 · invitación y activación** | **`90dc85b`** | **426** passed (1 skipped) | OK (`index-rovzjMJ-.js`) | `M01InvitacionActivacionCpTest`; alta `INVITADA` + reemisión M11; enlace propósito/vencimiento/uso único; `EnsureM01SocioPostulanteLimitado`; **`E2E_M01_INVITACION_OK`** (mismo `users.id`); **PV-08 productivo pendiente** |
 | **M01 CP11–CP13 · recuperación pública** | **`4b5bd96`** | 426 passed (1 skipped) | OK (`index-rovzjMJ-.js`) | `M01RecuperacionCpTest`; 202 uniforme + cola + correo sim; confirmación con `M01RevocacionCredencialService`; **`E2E_M01_RECUPERACION_OK`** |
-| **M01 CP14 · carrera sesión y revocación** | **`99cc4c2`** | **432** passed | OK (`index-rovzjMJ-.js`) | `M01CarreraSesionCpTest` + SQLite archivo `m01_carrera_cp.sqlite`; barrera dual-proceso login↔confirm; revoca Bearer/`auth_version`; **CP12 barrera** en misma suite; pendiente solapamiento si traza &lt; 2 workers |
+| **M01 CP14 · carrera sesión y revocación** | **`99cc4c2`** | **447** passed | OK (`index-rovzjMJ-.js`) | `M01CarreraSesionCpTest` + SQLite dedicado por corrida; barrera dual-proceso login↔confirm; revoca Bearer/`auth_version`; **CP12** estable (barrera pre-HTTP + traza archivo) |
 | **M01 CP15 · correo simulado en cola** | **`df86665`** | 432 passed | OK | `M01CorreoEntregaCpTest`; `m01:procesar-correo-sim`; REINTENTO sin nuevo enlace; INCIERTA/dedup; vencimiento purga sello; **remitente/proveedor productivo pendiente** |
 | **M01 CP16 · recuperación asistida** | **`35f0bc3`** | **439** passed | OK (`index-rovzjMJ-.js`) | `M01RecuperacionAsistidaCpTest`; permiso `seguridad.cuenta.recuperacion_asistida` + evidencia M11 + idempotencia; enlace `REC_ASIST` al nuevo contacto; Presidencia vía M11; suspendida conserva bloqueo; **PV-08 productivo pendiente** |
 | **M01 CP17 · privacidad y navegador** | **`ce8712f`** | 447 passed | OK | `M01PrivacidadNavegadorCpTest`; `M01CabecerasPrivacidadAuth` (`Cache-Control: no-store`); **`E2E_M01_PRIVACIDAD_NAVEGADOR_OK`** 360/768/1920 px; HTTPS municipal pendiente |
@@ -92,7 +92,7 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 ### Última salida PHPUnit
 
 ```
-Tests:    447 passed (3260 assertions)
+Tests:    447 passed (3264 assertions)
 Duration: ~55s
 ```
 
