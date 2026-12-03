@@ -56,6 +56,7 @@ final class M01ProvisionCuentaService
                 M01EnlaceAccesoService::PROPOSITO_ACTIVACION,
                 $ruta,
                 $emision['token'],
+                $emision['enlace'],
             );
 
             return ['user' => $user, 'token' => $emision['token']];
@@ -91,6 +92,7 @@ final class M01ProvisionCuentaService
             M01EnlaceAccesoService::PROPOSITO_ACTIVACION,
             '/activar',
             $emision['token'],
+            $emision['enlace'],
         );
 
         return ['user' => $cuenta, 'token' => $emision['token']];

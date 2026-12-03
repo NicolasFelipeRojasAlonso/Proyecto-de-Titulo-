@@ -23,6 +23,7 @@ class M01InvitacionActivacionCpTest extends TestCase
     {
         parent::setUp();
         Config::set('bienestar.m01.correo_sim_guardar_sello', true);
+        Config::set('bienestar.m01.correo_sim_purgar_sello_al_finalizar', false);
         $this->seed(DemoBienestarSeeder::class);
         $this->seed(M11CatalogoSeeder::class);
         $politica = M11EscenarioSynth::activarPoliticaVigente();

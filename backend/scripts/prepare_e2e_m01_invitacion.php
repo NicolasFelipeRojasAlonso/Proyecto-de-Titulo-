@@ -22,6 +22,7 @@ $politicaId = Tests\Support\M11EscenarioSynth::activarPoliticaVigente();
 Tests\Support\M11EscenarioSynth::matrizSeguridadAdmin($politicaId);
 Tests\Support\M11EscenarioSynth::ocuparCupo(1, 'directorio@peralillo.demo', 'ADMIN_COMITE');
 Illuminate\Support\Facades\Config::set('bienestar.m01.correo_sim_guardar_sello', true);
+Illuminate\Support\Facades\Config::set('bienestar.m01.correo_sim_purgar_sello_al_finalizar', false);
 
 file_put_contents($root.'/database/.e2e_m01_invitacion_meta.json', json_encode([
     'sqlite' => $sqlite,
