@@ -218,14 +218,6 @@ final class M02ReingresoSocioService
         unset($efectiva);
     }
 
-    private function tieneIntervaloCerrado(int $socioId): bool
-    {
-        return DB::table('socio_afiliacion_vigencias')
-            ->where('socio_id', $socioId)
-            ->whereNotNull('hasta_exclusivo')
-            ->exists();
-    }
-
     private function ultimoCeseDesdeIntervalos(int $socioId): ?Carbon
     {
         $max = DB::table('socio_afiliacion_vigencias')

@@ -7,6 +7,7 @@ use App\Http\Resources\SocioDirectorioResource;
 use App\Exceptions\M11ConflictoException;
 use App\Models\Socio;
 use App\Services\M02\M02ConsultaAfiliacionService;
+use App\Services\M02\M02EntregaRrhhService;
 use App\Services\M02\M02ReingresoSocioService;
 use Illuminate\Http\Request;
 
@@ -82,6 +83,65 @@ class DirectorioSocioController extends Controller
                 $validated['fecha_efectiva'],
                 $validated['resolucion_ref'],
                 (bool) $validated['confirmacion_resolucion'],
+                $idempotencyKey,
+            );
+        } catch (M11ConflictoException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'codigo' => $e->codigo,
+            ], 409);
+        }
+
+        return response()->json($resultado['body'], $resultado['status']);
+    }
+
+    public function entregaRrhhEnviar(int $id, Request $request, M02EntregaRrhhService $entrega)
+    {
+        $socio = Socio::query()->findOrFail($id);
+        $this->authorize('entregarRrhh', $socio);
+
+        $validated = $request->validate([
+            'intervalo_vigencia_id' => 'nullable|integer',
+            'vigencia_version' => 'nullable|integer|min:1',
+        ]);
+
+        $idempotencyKey = (string) $request->header('Idempotency-Key', '');
+
+        try {
+            $resultado = $entrega->enviar(
+                $request->user(),
+                $socio,
+                $validated['intervalo_vigencia_id'] ?? null,
+                isset($validated['vigencia_version']) ? (int) $validated['vigencia_version'] : null,
+                $idempotencyKey,
+            );
+        } catch (M11ConflictoException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'codigo' => $e->codigo,
+            ], 409);
+        }
+
+        return response()->json($resultado['body'], $resultado['status']);
+    }
+
+    public function entregaRrhhConfirmar(int $id, int $entregaId, Request $request, M02EntregaRrhhService $entrega)
+    {
+        $socio = Socio::query()->findOrFail($id);
+        $this->authorize('entregarRrhh', $socio);
+
+        $validated = $request->validate([
+            'acuse_ref' => 'required|string|min:4|max:128',
+        ]);
+
+        $idempotencyKey = (string) $request->header('Idempotency-Key', '');
+
+        try {
+            $resultado = $entrega->confirmarAcuse(
+                $request->user(),
+                $socio,
+                $entregaId,
+                $validated['acuse_ref'],
                 $idempotencyKey,
             );
         } catch (M11ConflictoException $e) {

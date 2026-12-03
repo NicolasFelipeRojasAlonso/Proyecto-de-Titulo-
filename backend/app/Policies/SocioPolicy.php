@@ -26,4 +26,10 @@ class SocioPolicy
         return $user->esDirectorio();
     }
 
+    public function entregarRrhh(User $user, Socio $socio): bool
+    {
+        unset($socio);
+
+        return $user->esDirectorio();
+    }
 }

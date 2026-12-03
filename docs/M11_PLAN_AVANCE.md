@@ -68,13 +68,15 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M03 alta posterior · VIG-04/VIG-05 · PV-M03-02 | **`e80441a`** | 378 passed | OK | `M03AltaCargaDirectorioTest`; `POST …/cargas`; **`VERIFY_M03_ALTA_CONCURRENTE_OK`** (2 clientes `curl`, 1 servidor; sin solapamiento SQLite acreditado) |
 | M03 backfill legado · VIG-10 · PV-M03-10 | **`5f6831c`** | 382 passed | OK (`index-DoWnvmKa.js`) | `m03:backfill-cargas-legado`; **`VERIFY_M03_VIG10_OK`**; **PV-11/PV-13 pendientes** |
 | M03 cierre verificación local · VIG-04/06 | **224cfdf** + E2E | **387** passed (Ghostty) | OK (`index-Dk9E68xN.js`) | **`overlap_demostrado`** · **`E2E_M03_RECTIFICACION_RUN_OK`** · **`E2E_M03_VIGENCIA_OK`** |
-| M02 SOC vigencia/carencia · pp. 8–9/22 | **da77cca**→ | **395** passed | — | [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md): **SOC-01…04,06** `M02SocVigenciaCarenciaTest`; API `afiliacion-vigencia`; **SOC-05** reingreso pendiente |
+| M02 SOC vigencia/carencia · pp. 8–9/22 | **e9cdcb6** | **395** passed | — | SOC-01…04,06 `M02SocVigenciaCarenciaTest` |
+| M02 SOC-05 reingreso · pp. 9–10 | **`851820a`** | 398 passed | — | `M02ReingresoRrhhTest`; `POST …/reingreso`; intervalos + `M02ConsultaAfiliacionService` |
+| M02 SOC-07 entrega RR.HH. · p. 22–23 | **`a91bbb8`** | **399** passed | — | `M02EntregaRrhhTest`; **FV-05/PV-12** municipales pendientes |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    395 passed (2865 assertions)
-Duration: ~43s
+Tests:    399 passed (2900 assertions)
+Duration: ~36s
 ```
 
 ### Playwright (entregas 2026-12-02)

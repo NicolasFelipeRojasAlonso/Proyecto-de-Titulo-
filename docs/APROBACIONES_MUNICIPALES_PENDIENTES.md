@@ -24,3 +24,6 @@ No bloquean el piloto local con matriz sintética.
 | M05 BEN-11 · votación colegiada PV-03 productiva | Pendiente | Caso de prueba BEN-11 cerrado en piloto (`M05_PV03_COLEGIADA_SYNTH`); quórum/roles/visación y acta municipal fuera del sintético (M05 p.1448) |
 | M05 BEN-07 · consulta M02 productiva | Pendiente | `M05ConsultaAfiliacionM02Service` usa fechas de ficha demo; evidencia certificada M02 fuera del sintético |
 | M02 · vigencia histórica y carencia (RF-05) | Pendiente | `M02_PV_VIGENCIA_AFILIACION_SYNTH` + SOC-01…04/06 PHPUnit; FV-02 y certificación histórica municipal pendientes |
+| M02 · reingreso SOC-05 productivo | Pendiente | Piloto `M02_PV_REINGRESO_SYNTH` + `M02ReingresoRrhhTest`; política municipal de continuidad y resolución fuera del sintético |
+| **M02 · FV-05 canal entrega alta RR.HH.** | Pendiente | Piloto `M02_PV_ENTREGA_RRHH_SYNTH` + `M02EntregaRrhhTest`; sin destinatarios reales |
+| **M02 · PV-12 formato/responsable/período RR.HH.** | Pendiente | Acuse trazable local; homologación municipal de plantilla y calendario de envío |

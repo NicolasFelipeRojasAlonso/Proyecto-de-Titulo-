@@ -12,11 +12,14 @@ Fuente: `modulos/M02_Incorporacion_y_Socios_Especificacion_Integral.pdf`. Polít
 | **SOC-04** | `soc04_intervalos_solapados` · `soc04_run_duplicado_*` + `IncorporacionFlujoTest` duplicado RUN | RUN socio duplicado entre fichas (fuera incorporación) |
 | **SOC-05** | `M02ReingresoRrhhTest::soc05_*` + `POST …/socios/{id}/reingreso` (`Idempotency-Key`); `M02ReingresoSocioService`; consulta por intervalos en `M02ConsultaAfiliacionService` | Política municipal reingreso (productivo); continuidad certificada fuera de sintético |
 | **SOC-06** | `soc06_padron_m08_*` + `M02VigenciaHistoricaService` / `fuente_tipo=M02_INCOMPLETO` | Evidencia histórica municipal certificada |
+| **SOC-07** | `M02EntregaRrhhTest::soc07_*` + `POST …/entrega-rrhh` y `…/confirmar`; canal `M02_RRHH_SYNTH`; clave `M02|socio:{id}|desde:{fecha}|v:{n}` | **FV-05** canal RR.HH.; **PV-12** formato/responsable/período municipal |
+
 ## API / servicios
 
 - `M02ConsultaAfiliacionService` — carencia y vigencia a fecha (consumido por M05/M04); prioriza `socio_afiliacion_vigencias` si existen.
 - `M02SocioAfiliacionIntervaloService` — intervalos `[desde, hasta_exclusivo)` sin solapamiento (tabla `socio_afiliacion_vigencias`).
 - `M02ReingresoSocioService` — cotejo RUN/cuenta, resolución, fecha efectiva, carencia (`M02_REINGRESO_*`).
+- `M02EntregaRrhhService` — envío y acuse simulado (`M02_PV_ENTREGA_RRHH_SYNTH`); sin movimientos de caja al confirmar.
 - `AprobarIncorporacionService` — persiste `fecha_ingreso` y `fecha_habilitacion_beneficios` desde `fecha_efectiva`.
 
 ## Regresión
@@ -27,5 +30,11 @@ Fuente: `modulos/M02_Incorporacion_y_Socios_Especificacion_Integral.pdf`. Polít
 ## Reproducción
 
 ```bash
-cd backend && php vendor/bin/phpunit tests/Feature/M02SocVigenciaCarenciaTest.php tests/Feature/M02ReingresoRrhhTest.php
+cd backend && php vendor/bin/phpunit tests/Feature/M02SocVigenciaCarenciaTest.php tests/Feature/M02ReingresoRrhhTest.php tests/Feature/M02EntregaRrhhTest.php
+```
+
+## PHPUnit (local · feature/roles-permisos)
+
+```
+Tests: 399 passed (2900 assertions)
 ```

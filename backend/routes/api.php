@@ -63,6 +63,10 @@ Route::middleware('auth:sanctum')->group(function () {
             ->whereNumber('id');
         Route::post('/socios/{id}/reingreso', [DirectorioSocioController::class, 'reingreso'])
             ->whereNumber('id');
+        Route::post('/socios/{id}/entrega-rrhh', [DirectorioSocioController::class, 'entregaRrhhEnviar'])
+            ->whereNumber('id');
+        Route::post('/socios/{id}/entrega-rrhh/{entregaId}/confirmar', [DirectorioSocioController::class, 'entregaRrhhConfirmar'])
+            ->whereNumber(['id', 'entregaId']);
         Route::get('/socios/{socioId}/cargas/{cargaId}/vigencia', [DirectorioCargaVigenciaController::class, 'consultar'])
             ->whereNumber(['socioId', 'cargaId']);
         Route::get('/socios/{socioId}/cargas/{cargaId}/historial-vigencia', [DirectorioCargaVigenciaController::class, 'historial'])
