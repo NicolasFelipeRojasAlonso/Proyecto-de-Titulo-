@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DirectorioSeguridadCuentasController;
+use App\Http\Controllers\Api\M01AuthEnlaceController;
+use App\Http\Middleware\EnsureM01SocioPostulanteLimitado;
 use App\Http\Controllers\Api\DirectorioDocumentoAporteController;
 use App\Http\Controllers\Api\DirectorioAportesImportacionController;
 use App\Http\Controllers\Api\DirectorioAportesPeriodoController;
@@ -38,6 +41,8 @@ use App\Http\Middleware\EnsureRolDirectorio;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/auth/login', [AuthController::class, 'login']);
+Route::post('/auth/activaciones/previsualizar', [M01AuthEnlaceController::class, 'previsualizarActivacion']);
+Route::post('/auth/activaciones/confirmar', [M01AuthEnlaceController::class, 'confirmarActivacion']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
@@ -116,6 +121,9 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/usuarios', [DirectorioSeguridadUsuariosController::class, 'index']);
             Route::get('/usuarios/{id}', [DirectorioSeguridadUsuariosController::class, 'show'])->whereNumber('id');
             Route::get('/usuarios/{id}/historial', [DirectorioSeguridadUsuariosController::class, 'historial'])
+                ->whereNumber('id');
+            Route::post('/cuentas', [DirectorioSeguridadCuentasController::class, 'store']);
+            Route::post('/cuentas/{id}/invitaciones', [DirectorioSeguridadCuentasController::class, 'reemitirInvitacion'])
                 ->whereNumber('id');
             Route::post('/presidencia/transferir', [DirectorioSeguridadPresidenciaController::class, 'transferir']);
             Route::get('/delegaciones/elegibles', [DirectorioSeguridadDelegacionesController::class, 'elegibles']);
@@ -244,7 +252,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/aportes-municipales/{id}/transferencias', [DirectorioAporteMunicipalController::class, 'storeTransferencia'])->whereNumber('id');
     });
 
-    Route::prefix('socio')->group(function () {
+    Route::prefix('socio')->middleware(EnsureM01SocioPostulanteLimitado::class)->group(function () {
         Route::get('/incorporacion', [SocioIncorporacionController::class, 'show']);
         Route::post('/incorporacion', [SocioIncorporacionController::class, 'store']);
         Route::get('/ficha', [SocioFichaController::class, 'ficha']);

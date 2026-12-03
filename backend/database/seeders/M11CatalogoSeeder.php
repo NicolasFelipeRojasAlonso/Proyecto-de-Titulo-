@@ -100,6 +100,8 @@ class M11CatalogoSeeder extends Seeder
             ['seguridad.delegacion.otorgar', 'Otorgar delegación', true],
             ['seguridad.delegacion.revocar', 'Revocar delegación', true],
             ['seguridad.historial.consultar', 'Consultar historial M11', false],
+            ['seguridad.cuenta.alta', 'Provisionar cuenta invitada', true],
+            ['seguridad.cuenta.invitar', 'Reemitir invitación de activación', true],
         ] as [$codigo, $nombre, $reservado]) {
             $agregar($codigo, $nombre, $ctxSeg, $reservado, false, ['GLOBAL', 'COMITE']);
         }

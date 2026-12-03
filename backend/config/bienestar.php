@@ -231,6 +231,14 @@ return [
         'activacion_productiva_pendiente' => true,
         'recuperacion_productiva_pendiente' => true,
         'corte_productivo_pendiente' => true,
+        'pv08_productivo_pendiente' => true,
+        'enlace_activacion_horas' => (int) env('M01_ENLACE_ACTIVACION_H', 72),
+        'enlace_recuperacion_horas' => (int) env('M01_ENLACE_RECUPERACION_H', 24),
+        'recuperacion_limite_ip_hora' => (int) env('M01_REC_LIMITE_IP_H', 30),
+        'recuperacion_limite_email_hora' => (int) env('M01_REC_LIMITE_MAIL_H', 5),
+        'recuperacion_procesar_inline' => env('M01_REC_PROCESAR_INLINE', true),
+        'correo_sim_habilitado' => env('M01_CORREO_SIM', true),
+        'correo_sim_guardar_sello' => env('M01_CORREO_SIM_SELLO', true),
     ],
 
     'm03' => [

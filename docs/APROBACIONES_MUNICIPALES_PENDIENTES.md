@@ -8,6 +8,8 @@ No bloquean el piloto local con matriz sintética.
 | **M01 · recuperación de cuenta productiva** | Pendiente | `recuperacion_productiva_pendiente` en `config/bienestar.php`; flujo fuera del sintético |
 | **M01 · corte de sesión productivo (inactividad/absoluta)** | Pendiente | Límites 30 min / 8 h verificados con reloj de prueba; política operativa municipal pendiente |
 | **M01 · CP08 cambio de contraseña productivo** | Pendiente | Piloto `M01CambioContrasenaCpTest` + E2E `E2E_M01_CAMBIO_CONTRASENA_OK`; revocación masiva de sesiones/tokens fuera de comunicación institucional acordada |
+| **M01 · PV-08 alta/invitación productiva** | Pendiente | Piloto CP09–CP10 + E2E `E2E_M01_INVITACION_OK`; fuente de identidad, contacto y evidencia municipal fuera del sintético |
+| **M01 · recuperación productiva (canal PV-08)** | Pendiente | Piloto CP11–CP13 + correo simulado; activación de canal institucional (`recuperacion_productiva_pendiente`) |
 | Publicación matriz de acceso producción | Pendiente | Evidencia acto real fuera del ID sintético 91004 |
 | Delegaciones / cupos en PV | Pendiente | Respaldo documental municipal |
 | Piloto M07 en producción | Pendiente | `APORTES_PILOTO_PERMISOS_M11` solo local/testing hasta validación |

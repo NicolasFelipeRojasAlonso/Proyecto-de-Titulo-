@@ -74,6 +74,24 @@ export async function cambiarContrasenaApi(
   })
 }
 
+export async function previsualizarActivacionApi(token: string) {
+  return apiFetch<{ proposito: string; email_enmascarado: string; nombre: string }>(
+    '/auth/activaciones/previsualizar',
+    { method: 'POST', body: JSON.stringify({ token }) },
+  )
+}
+
+export async function confirmarActivacionApi(
+  token: string,
+  password: string,
+  passwordConfirmation: string,
+): Promise<void> {
+  await apiFetch<void>('/auth/activaciones/confirmar', {
+    method: 'POST',
+    body: JSON.stringify({ token, password, password_confirmation: passwordConfirmation }),
+  })
+}
+
 export async function logoutApi(): Promise<void> {
   try {
     if (sesionWebM01Habilitada()) {

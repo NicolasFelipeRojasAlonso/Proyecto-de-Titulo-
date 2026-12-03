@@ -9,6 +9,10 @@ use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
  */
 class M01ValidateCsrfToken extends ValidateCsrfToken
 {
+    protected $except = [
+        'api/auth/activaciones/*',
+    ];
+
     protected function runningUnitTests(): bool
     {
         if (config('bienestar.m01.validar_csrf_en_testing', false)) {
