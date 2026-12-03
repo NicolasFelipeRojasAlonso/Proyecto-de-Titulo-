@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { spawn } from 'node:child_process'
-import { chromium } from 'playwright'
+import { chromium } from './e2e-playwright-evidencias.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const apiBase = process.env.E2E_API_BASE ?? 'http://127.0.0.1:8001'

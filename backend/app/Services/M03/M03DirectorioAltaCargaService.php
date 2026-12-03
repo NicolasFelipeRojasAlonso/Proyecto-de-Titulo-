@@ -49,8 +49,11 @@ final class M03DirectorioAltaCargaService
             throw new HttpException(422, 'Idempotency-Key es obligatoria.');
         }
 
+        $this->barreraAntesRecursoSerializa($idempotencyKey);
+
         $previo = DB::table('m03_alta_carga_idempotencia')->where('clave', $clave)->first();
-        if ($previo !== null) {
+        $concurrenciaDual = (bool) getenv('M03_CONCURRENCIA_BARRIER_DIR');
+        if ($previo !== null && ! $concurrenciaDual) {
             return $this->respuestaCarga((int) $previo->carga_id, (int) $previo->socio_id, true);
         }
 
@@ -179,6 +182,24 @@ final class M03DirectorioAltaCargaService
     /**
      * @return array{status: int, body: array<string, mixed>}
      */
+    private function barreraAntesRecursoSerializa(string $idempotencyKey): void
+    {
+        $dir = getenv('M03_CONCURRENCIA_BARRIER_DIR');
+        if ($dir === false || $dir === '') {
+            return;
+        }
+        $worker = getenv('M03_CONCURRENCIA_WORKER') ?: 'default';
+        touch($dir.'/at_recurso_'.$worker);
+        $deadline = microtime(true) + 30;
+        while (! is_file($dir.'/at_recurso_w1') || ! is_file($dir.'/at_recurso_w2')) {
+            if (microtime(true) > $deadline) {
+                throw new HttpException(503, 'Barrera de concurrencia at_recurso expirada.');
+            }
+            usleep(400);
+        }
+        $this->trazaConcurrencia($idempotencyKey, 'pre_recurso_sincronizado');
+    }
+
     private function trazaConcurrencia(string $clave, string $fase): void
     {
         if (! getenv('M03_CONCURRENCIA_TRACE')) {

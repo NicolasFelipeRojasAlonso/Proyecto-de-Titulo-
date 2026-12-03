@@ -67,7 +67,7 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M02→M03 incorporación UI · CAR-03 · VIG-01 | **`2e750f8`** | 378 passed | OK (`index-BLNRYrBJ.js`) | `prepare_e2e_m02_socio_incorporacion.php`; **`E2E_M02_M03_INCORPORACION_UI_OK`**; errores por fila; `inc-fecha-efectiva-afiliacion` |
 | M03 alta posterior · VIG-04/VIG-05 · PV-M03-02 | **`e80441a`** | 378 passed | OK | `M03AltaCargaDirectorioTest`; `POST …/cargas`; **`VERIFY_M03_ALTA_CONCURRENTE_OK`** (2 clientes `curl`, 1 servidor; sin solapamiento SQLite acreditado) |
 | M03 backfill legado · VIG-10 · PV-M03-10 | **`5f6831c`** | 382 passed | OK (`index-DoWnvmKa.js`) | `m03:backfill-cargas-legado`; **`VERIFY_M03_VIG10_OK`**; **PV-11/PV-13 pendientes** |
-| M03 cierre verificación local · VIG-04/06 · script puertos | **`f1383ac`** | **387** passed (Ghostty 2026-12-02) | OK (~722 ms) | `run_m03_verificacion_local.sh` puertos **18081/15173**; dual OK + **`overlap_pendiente`** pre-`f1383ac`; E2E rectificación/vigencia **pendiente re-ejecución** (puertos 8001/5173 + Chromium) |
+| M03 cierre verificación local · VIG-04/06 · script puertos | **`f1383ac`** → fix overlap/Playwright | **387** passed (Ghostty 2026-12-02) | OK (`index-Dk9E68xN.js`) | dual OK + **`overlap_pendiente`**; E2E cortó en Chromium **1148** vs install **1255**; re-run script post-fix |
 
 ### Última salida PHPUnit
 

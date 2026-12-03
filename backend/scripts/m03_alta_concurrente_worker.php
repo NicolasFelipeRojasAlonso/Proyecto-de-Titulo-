@@ -15,6 +15,7 @@ putenv('DB_CONNECTION=sqlite');
 putenv('DB_DATABASE='.$sqlite);
 putenv('M03_CONCURRENCIA_TRACE=1');
 putenv('M03_CONCURRENCIA_WORKER='.$worker);
+putenv('M03_CONCURRENCIA_BARRIER_DIR='.$barrierDir);
 putenv('M03_PV02_RUN_CRUCE_SYNTH=1');
 putenv('M03_PV01_VIGENCIA_SYNTH=1');
 

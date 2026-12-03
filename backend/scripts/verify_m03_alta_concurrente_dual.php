@@ -80,12 +80,16 @@ foreach ($trazas->groupBy('worker') as $w => $rows) {
     $ini = null;
     $fin = null;
     foreach ($rows as $row) {
-        if (in_array($row->fase, ['antes_lock_recurso', 'inicio_transaccion'], true)) {
-            $t = (int) $row->microtime_us;
+        $fase = (string) $row->fase;
+        $t = (int) $row->microtime_us;
+        if (in_array($fase, ['pre_recurso_sincronizado', 'antes_lock_recurso', 'inicio_transaccion', 'post_barrera_sincronizada'], true)) {
             $ini = $ini === null ? $t : min($ini, $t);
         }
-        if (str_starts_with((string) $row->fase, 'commit_carga_')) {
-            $fin = (int) $row->microtime_us;
+        if (
+            str_starts_with($fase, 'commit_carga_')
+            || str_starts_with($fase, 'replay_idempotencia_')
+        ) {
+            $fin = $fin === null ? $t : max($fin, $t);
         }
     }
     if ($ini !== null && $fin !== null) {
@@ -129,6 +133,8 @@ Illuminate\Support\Facades\DB::table('m03_alta_carga_idempotencia')->truncate();
 @unlink($barrierDir.'/ready_w2');
 @unlink($barrierDir.'/entered_w1');
 @unlink($barrierDir.'/entered_w2');
+@unlink($barrierDir.'/at_recurso_w1');
+@unlink($barrierDir.'/at_recurso_w2');
 
 foreach ([
     ['w1', 'vig04-conf-a', $meta['run_formato_a'], 'Nombre conflicto A'],

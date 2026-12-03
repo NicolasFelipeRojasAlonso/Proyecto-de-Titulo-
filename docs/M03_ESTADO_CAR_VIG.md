@@ -38,9 +38,9 @@ Política vigencia directorio en piloto: `M03_PV01_VIGENCIA_SYNTH=1` (`bienestar
 | VIG-01 | `IncorporacionM03CargaTest::vig01…`; **`E2E_M02_M03_INCORPORACION_UI_OK`** (`fecha_efectiva` UI, `programada` / vigente por fecha) | — |
 | VIG-02 | PHPUnit + `E2E_M03_VIGENCIA_OK` + **`E2E_M03_VIGENCIA_UI_OK`** | — |
 | VIG-03 | Igual que VIG-02 (UI + API) | — |
-| VIG-04 | **`M03AltaCargaDirectorioTest`**; dual **`VERIFY_M03_ALTA_CONCURRENTE_DUAL_OK`** + conflicto **200/409** (Ghostty 2026-12-02, post-`76897e0`) | Barrera `entered_w1/w2` + trazas `post_barrera_sincronizada` / `antes_lock_recurso` (**`f1383ac`**). Ghostty pre-barrera: **`overlap_pendiente`**; re-ejecutar dual tras pull para **`overlap_demostrado`** |
+| VIG-04 | **`M03AltaCargaDirectorioTest`**; Ghostty: **`VERIFY_M03_ALTA_CONCURRENTE_DUAL_OK`** + **`overlap_demostrado`** + conflicto **200/409**; PHPUnit **387**/2840; build **`index-Dk9E68xN.js`** | — |
 | VIG-05 | **`M03AltaCargaDirectorioTest`** (revisión 202 / bloqueo 409 política validada) | Producción sin sintético (PV-M03-02) |
-| VIG-06 | **`M03RectificacionRunDirectorioTest`** (5/5 en PHPUnit directo); Playwright **`e2e-m03-rectificacion-run-ui.mjs`** + regresión baja/reactivación **no re-ejecutados** en verificación 2026-12-02 (bloqueo `fork`/`uv_thread_create`) | Producción PV-M03-06 municipal; E2E: preparar con `prepare_e2e_m03_rectificacion_run.php` |
+| VIG-06 | **`M03RectificacionRunDirectorioTest`**; Playwright vía `e2e-playwright-evidencias.mjs` (`createRequire` evidencias-ea2) | Tras batería local: **`E2E_M03_RECTIFICACION_RUN_OK`**; producción PV-M03-06 municipal |
 | VIG-07 | `M03VigenciaDirectorioTest::rechazo_cambio…` | UI rechazo (solo API hoy) |
 | VIG-08 | `M05BeneficioFallecimientoFlujoTest` (regresión BEN-06 conservada) | Fuentes no sintéticas (PV-M03-01) |
 | VIG-09 | `M03VigenciaDirectorioTest` ficha ajena; permisos M11 en UI consultor | Descarga documental carga ajena |
@@ -111,7 +111,9 @@ Salida dual: `VERIFY_M03_ALTA_CONCURRENTE_DUAL_OK … overlap_demostrado|overlap
 ```bash
 # Batería completa (puertos por defecto 18081 / 15173 si 8001/5173 ocupados):
 E2E_API_PORT=18081 E2E_WEB_PORT=15173 bash scripts/run_m03_verificacion_local.sh
-# Playwright E2E: paquete docs/evidencias-ea2 (playwright ^1.65) — el script ejecuta npx playwright install chromium
+# Solo smoke API+Vite + curl diagnóstico:
+E2E_API_PORT=18091 E2E_WEB_PORT=15183 bash scripts/run_m03_verificacion_local.sh --smoke-e2e-stack
+# Playwright: docs/evidencias-ea2 — node_modules/.bin/playwright install chromium; import createRequire
 ```
 
 Salidas esperadas: `PHPUNIT_OK` · `BUILD_OK hash=index-*.js` · `VERIFY_M03_ALTA_CONCURRENTE_DUAL_*` · `overlap_demostrado|overlap_pendiente` · `E2E_M03_RECTIFICACION_RUN_OK` · `E2E_M03_VIGENCIA_OK`
@@ -131,8 +133,10 @@ cd backend && composer test-direct
 |------|-----------|--------|
 | `php vendor/bin/phpunit` | **OK** | **387** tests, **2840** aserciones (incl. M11 concurrencia) |
 | `npm run build` | **OK** | Vite ~722 ms (`BUILD_OK` en script) |
-| `verify_m03_alta_concurrente_dual.php` | **OK escenarios** | Mismo `carga_id` + conflicto **200/409**; log **`overlap_pendiente`** → barrera `entered_*` en commits posteriores |
-| E2E rectificación / vigencia | **Pendiente** | Puertos **8001/5173** ocupados; falta **`chromium_headless_shell`** Playwright → script usa puertos **18081/15173** + `npx playwright install chromium` en `docs/evidencias-ea2` |
+| `verify_m03_alta_concurrente_dual.php` | **OK** | **`overlap_demostrado`** + conflicto 200/409 (Ghostty, barrera `at_recurso`) |
+| `BUILD_OK` | **OK** | `index-Dk9E68xN.js` (~532 ms) |
+| E2E rectificación RUN | **Pendiente** | Vite: `curl --noproxy '*'` (evita `http_proxy`); smoke `--smoke-e2e-stack` → **`VITE_READY`** + HTTP 200 |
+| E2E baja/reactivación | **Pendiente** | Tras batería completa: **`E2E_M03_VIGENCIA_OK`** |
 
 **Causa raíz EAGAIN (evidencia 2026-12-02):** cgroup **`app-cursor-7308.scope`** (shell del agente Cursor): **`pids.current` = `pids.max` = 14335**, `pids.events max 489`. **`ulimit -u` = 47786** (no limita). **MemAvailable ~3,2 GiB.** Fallan `fork` / `proc_open` / hilos Node. Diagnóstico archivado en `docs/m03_pids_diagnostico_2026-12-02.txt`.
 
