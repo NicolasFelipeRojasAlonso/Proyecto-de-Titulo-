@@ -41,6 +41,7 @@ $env = 'DB_CONNECTION=sqlite'
     .' M03_PV06_RECTIFICACION_RUN_SYNTH='.escapeshellarg($m03Pv06)
     .' M03_PV10_BACKFILL_SYNTH='.escapeshellarg($m03Pv10)
     .' M01_SESION_WEB='.escapeshellarg($m01Web)
+    .' M01_CORREO_PURGA_SELLO='.(($m01Web === '1' || $m01Web === 'true') ? '0' : '1')
     .' SANCTUM_STATEFUL_DOMAINS='.escapeshellarg($sanctumStateful);
 $cmd = $env.' php artisan serve --host=127.0.0.1 --port='.escapeshellarg($port);
 passthru($cmd, $code);

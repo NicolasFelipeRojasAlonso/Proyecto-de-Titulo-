@@ -84,12 +84,14 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | **M01 CP11–CP13 · recuperación pública** | **`4b5bd96`** | 426 passed (1 skipped) | OK (`index-rovzjMJ-.js`) | `M01RecuperacionCpTest`; 202 uniforme + cola + correo sim; confirmación con `M01RevocacionCredencialService`; **`E2E_M01_RECUPERACION_OK`** |
 | **M01 CP14 · carrera sesión y revocación** | **`99cc4c2`** | **432** passed | OK (`index-rovzjMJ-.js`) | `M01CarreraSesionCpTest` + SQLite archivo `m01_carrera_cp.sqlite`; barrera dual-proceso login↔confirm; revoca Bearer/`auth_version`; **CP12 barrera** en misma suite; pendiente solapamiento si traza &lt; 2 workers |
 | **M01 CP15 · correo simulado en cola** | **`df86665`** | 432 passed | OK | `M01CorreoEntregaCpTest`; `m01:procesar-correo-sim`; REINTENTO sin nuevo enlace; INCIERTA/dedup; vencimiento purga sello; **remitente/proveedor productivo pendiente** |
+| **M01 CP16 · recuperación asistida** | **`35f0bc3`** | **439** passed | OK (`index-rovzjMJ-.js`) | `M01RecuperacionAsistidaCpTest`; permiso `seguridad.cuenta.recuperacion_asistida` + evidencia M11 + idempotencia; enlace `REC_ASIST` al nuevo contacto; Presidencia vía M11; suspendida conserva bloqueo; **PV-08 productivo pendiente** |
+| **M01 CP17 · privacidad y navegador** | **`7fe465d`** | 439 passed | OK | `M01PrivacidadNavegadorCpTest`; `M01CabecerasPrivacidadAuth` (`Cache-Control: no-store`); **`E2E_M01_PRIVACIDAD_NAVEGADOR_OK`** 360/768/1920 px; HTTPS municipal pendiente |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    432 passed (3160 assertions)
-Duration: ~36s
+Tests:    439 passed (3194 assertions)
+Duration: ~40s
 ```
 
 ### Playwright (entregas 2026-12-02)
@@ -124,6 +126,8 @@ Duration: ~36s
 | M01 CP11–CP13 recuperación (`prepare_e2e_m01_sesion_web.php`, `e2e-m01-recuperacion.mjs`; `m01:procesar-recuperaciones` tras POST; `8022`/`5175`) | **`E2E_M01_RECUPERACION_OK cp11-13=web+relogin`** — sesión previa revocada; nueva clave; login con contraseña anterior 422 |
 | M01 CP14–CP12 concurrencia (PHPUnit `M01CarreraSesionCpTest`, workers `m01_carrera_worker.php`, barrier `M01_CONCURRENCIA_*`) | Barrera dual-proceso; **`php vendor/bin/phpunit --filter M01CarreraSesionCpTest`** |
 | M01 CP15 correo cola (PHPUnit `M01CorreoEntregaCpTest`) | `M01_CORREO_SIM_MODO=fallo_transitorio|respuesta_perdida|aceptar`; **`php artisan m01:procesar-correo-sim`** |
+| M01 CP16 recuperación asistida (PHPUnit `M01RecuperacionAsistidaCpTest`) | `POST .../cuentas/{id}/recuperacion-asistida` + resolver + `POST /api/auth/recuperacion-asistida/confirmar` |
+| M01 CP17 privacidad (`prepare_e2e_m01_sesion_web.php` + token CP17 en meta, `e2e-m01-privacidad-navegador.mjs`, `8022`/`5175`) | **`E2E_M01_PRIVACIDAD_NAVEGADOR_OK viewports=360,768,1920`** — foco teclado; `Cache-Control` sin store; `https_local=no_tls`; hosting municipal pendiente |
 | M02 SOC-11 rechazo incorporación (`prepare_e2e_m02_soc11.php`, `e2e-m02-soc11-incorporacion-rechazo.mjs`, SQLite `m02_soc11_e2e.sqlite`) | **`E2E_M02_SOC11_INCORPORACION_RECHAZO_OK folio_movil=000001 folio_escritorio=000002`** — regresión aprobación/rechazo (INC-09/SOC-11) |
 | M02 INC-10 resolución concurrente (`prepare_e2e_m02_incorporacion_concurrente.php`, `verify_m02_incorporacion_resolucion_concurrente.php`) | **`VERIFY_M02_INC10_OK folio=000001`** — dos revisores; un 200 y un 422 |
 | M05 escolaridad BEN-04 (`prepare_e2e_m05_beneficios.php`, `e2e-m05-escolaridad.mjs`, `M05_E2E_SKIP_PREPARE` opcional) | `E2E_M05_ESCOLARIDAD_OK folio=BEN-2026-001 importe=32000` |
@@ -268,6 +272,11 @@ cd backend && php scripts/prepare_e2e_m01_sesion_web.php
 M01_SESION_WEB=1 php scripts/serve_e2e_sqlite.php database/m01_sesion_web_e2e.sqlite 8022
 cd frontend && VITE_M01_SESION_WEB=true VITE_DEV_API_TARGET=http://127.0.0.1:8022 npm run dev -- --host=127.0.0.1 --port=5175 --strictPort
 cd frontend && M01_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8022 E2E_WEB_BASE=http://127.0.0.1:5175 node scripts/e2e-m01-recuperacion.mjs
+# M01 CP17 privacidad (prepare incluye token activación CP17; `M01_CORREO_PURGA_SELLO=0` con `M01_SESION_WEB=1` en serve)
+cd backend && php scripts/prepare_e2e_m01_sesion_web.php
+M01_SESION_WEB=1 php scripts/serve_e2e_sqlite.php database/m01_sesion_web_e2e.sqlite 8022
+cd frontend && VITE_M01_SESION_WEB=true VITE_DEV_API_TARGET=http://127.0.0.1:8022 npm run dev -- --host=127.0.0.1 --port=5175 --strictPort
+cd frontend && M01_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8022 E2E_WEB_BASE=http://127.0.0.1:5175 node scripts/e2e-m01-privacidad-navegador.mjs
 cd backend && php vendor/bin/phpunit
 cd frontend && npm run build
 

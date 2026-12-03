@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->statefulApi();
         $middleware->appendToGroup('api', [
             \App\Http\Middleware\EnsureM01SesionVigente::class,
+            \App\Http\Middleware\M01CabecerasPrivacidadAuth::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
