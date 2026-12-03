@@ -38,9 +38,9 @@ Política vigencia directorio en piloto: `M03_PV01_VIGENCIA_SYNTH=1` (`bienestar
 | VIG-01 | `IncorporacionM03CargaTest::vig01…`; **`E2E_M02_M03_INCORPORACION_UI_OK`** (`fecha_efectiva` UI, `programada` / vigente por fecha) | — |
 | VIG-02 | PHPUnit + `E2E_M03_VIGENCIA_OK` + **`E2E_M03_VIGENCIA_UI_OK`** | — |
 | VIG-03 | Igual que VIG-02 (UI + API) | — |
-| VIG-04 | **`M03AltaCargaDirectorioTest`**; **`VERIFY_M03_ALTA_CONCURRENTE_OK`** (curl, un `serve`); **`verify_m03_alta_concurrente_dual.php`** (`m03_alta_concurrente_worker.php` ×2, misma SQLite, traza `m03_concurrencia_traza`) | Solapamiento transaccional: acreditado solo si `verify_m03_alta_concurrente_dual.php` imprime `overlap_demostrado`; si imprime `overlap_pendiente`, matriz queda abierta en ese punto |
+| VIG-04 | **`M03AltaCargaDirectorioTest`**; **`VERIFY_M03_ALTA_CONCURRENTE_OK`** (curl, un `serve`); motor dual **`verify_m03_alta_concurrente_dual.php`** (pendiente de salida en host con `posix_spawn` disponible) | **`overlap_demostrado`** solo con traza `m03_concurrencia_traza` (ventanas `inicio_transaccion`/`commit_carga_*` que se cruzan). Verificación 2026-12-02: script dual **bloqueado** (`passthru`/`fork` EAGAIN); matriz mantiene **`overlap_pendiente`** |
 | VIG-05 | **`M03AltaCargaDirectorioTest`** (revisión 202 / bloqueo 409 política validada) | Producción sin sintético (PV-M03-02) |
-| VIG-06 | **`M03RectificacionRunDirectorioTest`** (409 revisión/colisión socio, 422 evidencia, 202 VIG-05); **`E2E_M03_RECTIFICACION_RUN_OK`** (`e2e-m03-rectificacion-run-ui.mjs`); API/UI `rectificar-run` + `carga_identidades`; M11 `cargas.identidad.rectificar` | Producción PV-M03-06 municipal |
+| VIG-06 | **`M03RectificacionRunDirectorioTest`** (5/5 en PHPUnit directo); Playwright **`e2e-m03-rectificacion-run-ui.mjs`** + regresión baja/reactivación **no re-ejecutados** en verificación 2026-12-02 (bloqueo `fork`/`uv_thread_create`) | Producción PV-M03-06 municipal; E2E: preparar con `prepare_e2e_m03_rectificacion_run.php` |
 | VIG-07 | `M03VigenciaDirectorioTest::rechazo_cambio…` | UI rechazo (solo API hoy) |
 | VIG-08 | `M05BeneficioFallecimientoFlujoTest` (regresión BEN-06 conservada) | Fuentes no sintéticas (PV-M03-01) |
 | VIG-09 | `M03VigenciaDirectorioTest` ficha ajena; permisos M11 en UI consultor | Descarga documental carga ajena |
@@ -114,14 +114,32 @@ M03_PV01_VIGENCIA_SYNTH=1 M03_PV06_RECTIFICACION_RUN_SYNTH=1 php scripts/serve_e
 cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB_BASE=http://127.0.0.1:5173 \
   NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m03-rectificacion-run-ui.mjs
+# Regresión baja/reactivación (misma SQLite tras serve):
+cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 \
+  NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m03-vigencia-baja-reactivacion.mjs
 ```
 
-Salida esperada: `E2E_M03_RECTIFICACION_RUN_OK`
+Salidas esperadas: `E2E_M03_RECTIFICACION_RUN_OK` · `E2E_M03_VIGENCIA_OK`
 
 ### PHPUnit
 
 ```bash
 cd backend && php artisan test
+# Si artisan no puede proc_open (ProcessStartFailedException), equivalente en el mismo árbol:
+cd backend && composer test-direct
+# o: php vendor/bin/phpunit
 ```
 
-Cierre verificado (dic 2026, rama `feature/roles-permisos`): commits **`749cc30`** (VIG-06) · **`e2d5e41`** (VIG-04). **387** tests PHPUnit (`M03RectificacionRunDirectorioTest` + regresiones VIG-10 / BEN-06 / alta); en host con límite `proc_open`, `M11CupoConcurrenciaAccTest` puede fallar por EAGAIN ambiental. Build: `cd frontend && npm run build` (revalidar hash `index-*.js` localmente; en esta sesión el build no pudo ejecutarse por límite de procesos).
+### Verificación de cierre (2026-12-02 · post-`f2058d0`)
+
+| Comando | Resultado | Notas |
+|---------|-----------|--------|
+| `php artisan test` | **Bloqueado** | `proc_open(): posix_spawn() failed` (Symfony `Process` al arrancar `artisan test`, `artisan:16`) |
+| `php vendor/bin/phpunit` | **385 OK · 2 errores** | **387** tests, **2834** aserciones, ~26 s, PHP 8.5.4. Errores: `M11CupoConcurrenciaAccTest::acc_02_*`, `acc_03_*` (líneas 69 y 100, `proc_open` EAGAIN). Resto verde (incl. `M03RectificacionRunDirectorioTest`, VIG-10, BEN-06, alta M03) |
+| `npm run build` / `vite build` | **Bloqueado** | Node: `uv_thread_create` / `WorkerThreadsTaskRunner` (OS 11 `WouldBlock`) |
+| `php scripts/verify_m03_alta_concurrente_dual.php` | **Bloqueado** | `prepare` vía `passthru`: `sh: Cannot fork` |
+| Playwright rectificación + vigencia | **No ejecutado** | Requiere `serve_e2e_sqlite` + Vite + Chromium (múltiples `fork`) |
+
+**Límite observado:** agotamiento de capacidad para crear procesos/hilos en el entorno (`fork`, `posix_spawn`, `uv_thread_create`), no fallo de lógica M03. `ulimit -u` elevado; el cuello de botella aparece bajo carga del agente (Cursor/sandbox).
+
+Cierre implementación (dic 2026, rama `feature/roles-permisos`): commits **`749cc30`** (VIG-06) · **`e2d5e41`** (VIG-04) · **`f2058d0`** (docs) · **`92662a3`** (esta verificación). Revalidar en estación local con margen de procesos: build `index-*.js`, salida dual con `overlap_*`, `E2E_M03_RECTIFICACION_RUN_OK`, `E2E_M03_VIGENCIA_*`.

@@ -50,6 +50,10 @@
             "@php artisan config:clear --ansi",
             "@php artisan test"
         ],
+        "test-direct": [
+            "@php artisan config:clear --ansi",
+            "@php vendor/bin/phpunit"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
