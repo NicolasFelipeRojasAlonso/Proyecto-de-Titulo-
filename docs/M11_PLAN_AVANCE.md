@@ -81,7 +81,7 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | **M01 sesión web CP01–CP07 (Playwright)** | *(commit local 1)* | 419 passed | OK | `prepare_e2e_m01_sesion_web.php` → SQLite `m01_sesion_web_e2e.sqlite`; `M01_SESION_WEB=1` + `SANCTUM_STATEFUL_DOMAINS`; **`E2E_M01_SESION_WEB_OK`** socio+directorio cookie, recarga, ruta directiva bloqueada, logout en dos pestañas |
 | **M01 CP08 · cambio contraseña autenticado** | `183586e` | **419** passed | OK (`index-D79zs4Bh.js`) | `M01CambioContrasenaCpTest` + `POST /api/auth/password`; UI `CambioContrasenaPanel`; `m01_auth_version` + revocación Bearer/sesiones; **`E2E_M01_CAMBIO_CONTRASENA_OK`** |
 | **M01 CP09–CP10 · invitación y activación** | **`90dc85b`** | **426** passed (1 skipped) | OK (`index-rovzjMJ-.js`) | `M01InvitacionActivacionCpTest`; alta `INVITADA` + reemisión M11; enlace propósito/vencimiento/uso único; `EnsureM01SocioPostulanteLimitado`; **`E2E_M01_INVITACION_OK`** (mismo `users.id`); **PV-08 productivo pendiente** |
-| **M01 CP11–CP13 · recuperación pública** | **`ab0d944`** | 426 passed (1 skipped) | OK (`index-rovzjMJ-.js`) | `M01RecuperacionCpTest`; 202 uniforme + cola + correo sim; confirmación con `M01RevocacionCredencialService`; **CP12 concurrente skipped** si SQLite no acredita solapamiento; **`E2E_M01_RECUPERACION_OK`** |
+| **M01 CP11–CP13 · recuperación pública** | **`4b5bd96`** | 426 passed (1 skipped) | OK (`index-rovzjMJ-.js`) | `M01RecuperacionCpTest`; 202 uniforme + cola + correo sim; confirmación con `M01RevocacionCredencialService`; **CP12 concurrente skipped** si SQLite no acredita solapamiento; **`E2E_M01_RECUPERACION_OK`** |
 
 ### Última salida PHPUnit
 
