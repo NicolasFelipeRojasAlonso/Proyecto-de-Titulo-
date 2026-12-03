@@ -30,7 +30,7 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M13 Playwright CON-09 | `eaf0094` | — | OK | `E2E_M13_CARTOLA_EXPORT_CON09_OK`, `verify_e2e_http_m13.php` + `verify_e2e_m13_export_con09_xlsx.php` |
 | M14 configuración (flujo 1) | `ddcb517` | 233 passed | OK | `M14ConfiguracionFlujoTest` |
 | M14 agenda/cierres VER-01–03 | `b08c9bc` | 233 passed | OK | `M14ConfiguracionAgendaVerTest`, `POST .../cierres`, `E2E_M14_CONFIGURACION_OK` |
-| M14 CFG-08/09/11 + VER-01/03/08 | *(pendiente)* | **461** passed | OK (`index-DO93poAg.js`) | `M14ConfiguracionPublicacionTest`, `M14ConfiguracionPublicacionDualTest`, `M14ConfiguracionVerIntegracionTest`; **`E2E_M14_CONFIGURACION_OK`** (corrida local) |
+| M14 CFG-08/09/11 + VER-01/03/08 | **`f20a74c`** | **461** passed | OK (`index-DO93poAg.js`) | `M14ConfiguracionPublicacionTest`, `M14ConfiguracionPublicacionDualTest`, `M14ConfiguracionVerIntegracionTest`; **`E2E_M14_CONFIGURACION_OK`** (corrida local) |
 | M05 nacimiento (flujo 1) | `2a152cf` | 239 passed | OK | `M05BeneficioNacimientoFlujoTest`, `E2E_M05_BENEFICIOS_NACIMIENTO_OK` |
 | M05 directorio revisión (flujo 2) | `6d122cf` | 246 passed | OK | `M05BeneficioDirectorioFlujoTest`, `E2E_M05_DIRECTORIO_REVISION_OK` |
 | M05→M09 recibir y visar orden | `b3c57ef` | 250 passed | OK | `M09BeneficioFinanzasFlujoTest` |

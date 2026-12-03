@@ -1,6 +1,6 @@
 # Estado de cierre por módulo (M01–M15)
 
-**Corte de auditoría:** commit ***(pendiente M14 CFG/VER)*** (`feature/roles-permisos`, 2026-12-03).  
+**Corte de auditoría:** commit **`f20a74c`** (`feature/roles-permisos`, 2026-12-03).  
 **Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **`461` OK** (`3365` assertions).
 
 **Ámbito demo:** `local` / `testing`, datos sintéticos y flags `*_SYNTH` documentados en `config/bienestar.php`. **Productivo** ≠ bloqueo del piloto demo salvo casos sin evidencia aplicable al alcance demo.
@@ -231,15 +231,15 @@
 | Casos demo | Evidencia | Commit ref. | Resultado |
 |------------|-----------|-------------|-----------|
 | CFG-01…07 simulación, borrador, publicación, M12, cancelación | `M14ConfiguracionFlujoTest` | `ddcb517` | OK |
-| **CFG-08** un hito por código/día | `M14ConfiguracionPublicacionTest::cfg_08_*`, `M14ConfiguracionPublicacionDualTest` | *(este corte)* | OK |
-| **CFG-09** idempotencia reintento idéntico | `M14ConfiguracionPublicacionTest::cfg_09_*` | *(este corte)* | OK |
-| **CFG-11** conflicto clave / rollback M12 | `M14ConfiguracionPublicacionTest::cfg_11_*` | *(este corte)* | OK |
+| **CFG-08** un hito por código/día | `M14ConfiguracionPublicacionTest::cfg_08_*`, `M14ConfiguracionPublicacionDualTest` | `f20a74c` | OK |
+| **CFG-09** idempotencia reintento idéntico | `M14ConfiguracionPublicacionTest::cfg_09_*` | `f20a74c` | OK |
+| **CFG-11** conflicto clave / rollback M12 | `M14ConfiguracionPublicacionTest::cfg_11_*` | `f20a74c` | OK |
 | CFG-10 consumo M05/M06 | `M05BeneficioNacimientoFlujoTest`, `M06BonosInviernoFlujoTest::montos_historicos_*` | histórico | OK (reuso) |
-| VER-01 fecha civil Santiago | `M14ConfiguracionVerIntegracionTest::ver_01_*`, `M14ConfiguracionAgendaVerTest` | *(este corte)* | OK |
+| VER-01 fecha civil Santiago | `M14ConfiguracionVerIntegracionTest::ver_01_*`, `M14ConfiguracionAgendaVerTest` | `f20a74c` | OK |
 | VER-02 vigente hoy | `M14ConfiguracionAgendaVerTest::ver_02_*` | `b08c9bc` | OK |
-| VER-03 cierre → catálogo sin beneficio | `M14ConfiguracionAgendaVerTest`, `M14ConfiguracionVerIntegracionTest::ver_03_*` | *(este corte)* | OK |
-| **VER-08** congelamiento expediente/lote | `M14ConfiguracionVerIntegracionTest::ver_08_*` (+ `M05BeneficioSubsanacionFlujoTest`, `M06BonosInviernoFlujoTest`) | *(este corte)* | OK |
-| UI agenda | `E2E_M14_CONFIGURACION_OK` | `b08c9bc` + corrida *(este corte)* | OK |
+| VER-03 cierre → catálogo sin beneficio | `M14ConfiguracionAgendaVerTest`, `M14ConfiguracionVerIntegracionTest::ver_03_*` | `f20a74c` | OK |
+| **VER-08** congelamiento expediente/lote | `M14ConfiguracionVerIntegracionTest::ver_08_*` (+ `M05BeneficioSubsanacionFlujoTest`, `M06BonosInviernoFlujoTest`) | `f20a74c` | OK |
+| UI agenda | `E2E_M14_CONFIGURACION_OK` | `f20a74c` | OK |
 
 | Estado demo | **Completo** — CFG/VER demo del PDF acreditados en sintético (publicación, agenda, idempotencia, integración M05/M06). |
 | Pendiente **municipal / producción** | Bases, vigencias y alertas con acto municipal; valores productivos M04/M05 vía M14 ([`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md)). |
