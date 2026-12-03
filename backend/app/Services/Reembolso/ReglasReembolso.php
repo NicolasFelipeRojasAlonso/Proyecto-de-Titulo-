@@ -25,16 +25,25 @@ final class ReglasReembolso
         };
     }
 
+    /**
+     * Seis meses calendario (FV-02 sintético): fin de mes usa último día del mes destino.
+     */
     public static function fechaHabilitacionBeneficios(CarbonInterface $fechaIngreso): CarbonInterface
     {
-        return $fechaIngreso->copy()->startOfDay()->addMonths(self::MESES_CARENCIA);
+        return $fechaIngreso->copy()->startOfDay()->addMonthsNoOverflow(self::MESES_CARENCIA);
     }
 
-    public static function cumpleCarencia(CarbonInterface $fechaIngreso, ?CarbonInterface $hoy = null): bool
-    {
-        $hoy ??= Carbon::today();
+    public static function cumpleCarencia(
+        CarbonInterface $fechaIngreso,
+        ?CarbonInterface $fechaReferencia = null,
+        ?CarbonInterface $fechaHabilitacionAlmacenada = null,
+    ): bool {
+        $ref = ($fechaReferencia ?? Carbon::today())->copy()->startOfDay();
+        $habilitacion = $fechaHabilitacionAlmacenada
+            ? $fechaHabilitacionAlmacenada->copy()->startOfDay()
+            : self::fechaHabilitacionBeneficios($fechaIngreso);
 
-        return $fechaIngreso->copy()->startOfDay()->diffInMonths($hoy->copy()->startOfDay()) >= self::MESES_CARENCIA;
+        return $ref->gte($habilitacion);
     }
 
     public static function dentroDePlazo(CarbonInterface $fechaPrestacion, ?CarbonInterface $hoy = null): bool

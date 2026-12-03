@@ -4,6 +4,13 @@
  * PENDIENTE_VALIDACION_CLIENTE_PV02: período enero–junio no bloqueante hasta confirmación operativa.
  */
 return [
+    /** M02 vigencia histórica y carencia · sintético local/testing (pp. 8–9, 22 impresas). */
+    'm02' => [
+        'pv_vigencia_afiliacion_sintetica' => env('M02_PV_VIGENCIA_AFILIACION_SYNTH', true),
+        'pv_intervalos_afiliacion_sintetico' => env('M02_PV_INTERVALOS_AFILIACION_SYNTH', true),
+        'productivo_pendiente' => true,
+    ],
+
     'incorporacion' => [
         'periodo_incorporacion_bloqueante' => false,
         'mensaje_periodo_ordinario' => 'Según la regla documentada, el período ordinario de incorporación corresponde a enero–junio. Esta condición se encuentra pendiente de validación operativa.',

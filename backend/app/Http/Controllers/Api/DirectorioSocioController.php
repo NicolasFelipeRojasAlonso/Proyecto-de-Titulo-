@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SocioDirectorioResource;
 use App\Models\Socio;
+use App\Services\M02\M02ConsultaAfiliacionService;
 use Illuminate\Http\Request;
 
 class DirectorioSocioController extends Controller
@@ -41,5 +42,17 @@ class DirectorioSocioController extends Controller
         $this->authorize('view', $socio);
 
         return (new SocioDirectorioResource($socio))->additional(['meta' => []]);
+    }
+
+    public function consultarAfiliacionVigencia(int $id, Request $request, M02ConsultaAfiliacionService $consulta)
+    {
+        $socio = Socio::query()->findOrFail($id);
+        $this->authorize('view', $socio);
+        $fecha = $request->query('fecha');
+        if (! is_string($fecha) || $fecha === '') {
+            return response()->json(['message' => 'Parámetro fecha obligatorio.'], 422);
+        }
+
+        return response()->json(['data' => $consulta->vigenciaEnFecha($socio, $fecha)]);
     }
 }

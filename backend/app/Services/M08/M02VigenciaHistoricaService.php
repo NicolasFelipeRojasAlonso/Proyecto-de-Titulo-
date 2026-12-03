@@ -37,12 +37,14 @@ final class M02VigenciaHistoricaService
             }
 
             $nombre = $socio->user?->name ?? 'Socio';
+            $cert = (bool) ($certificados[$socio->id] ?? false);
             $incluidos[] = [
                 'socio' => $socio,
                 'identificacion_historica' => trim($nombre.' · '.$socio->run),
                 'fecha_ingreso_ref' => $ingreso->toDateString(),
                 'fecha_cese_ref' => $cese?->toDateString(),
-                'evidencia_certificada' => (bool) ($certificados[$socio->id] ?? false),
+                'evidencia_certificada' => $cert,
+                'historia_insuficiente' => ! $cert,
             ];
         }
 

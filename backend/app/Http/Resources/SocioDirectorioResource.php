@@ -14,7 +14,11 @@ class SocioDirectorioResource extends JsonResource
     public function toArray(Request $request): array
     {
         $user = $this->user;
-        $carenciaCumplida = ReglasReembolso::cumpleCarencia($this->fecha_ingreso);
+        $carenciaCumplida = ReglasReembolso::cumpleCarencia(
+            $this->fecha_ingreso,
+            null,
+            $this->fecha_habilitacion_beneficios,
+        );
 
         $incorporacion = SolicitudIncorporacion::query()
             ->where('user_id', $this->user_id)

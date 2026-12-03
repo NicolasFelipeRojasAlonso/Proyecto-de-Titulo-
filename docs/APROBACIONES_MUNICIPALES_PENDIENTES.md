@@ -23,3 +23,4 @@ No bloquean el piloto local con matriz sintética.
 | M05 BEN-10 · subsanación PV-10 productiva | Pendiente | Flujo socio/API habilitado solo con `M05_PV10_SUBSANACION_SYNTH`; activación municipal pendiente |
 | M05 BEN-11 · votación colegiada PV-03 productiva | Pendiente | Caso de prueba BEN-11 cerrado en piloto (`M05_PV03_COLEGIADA_SYNTH`); quórum/roles/visación y acta municipal fuera del sintético (M05 p.1448) |
 | M05 BEN-07 · consulta M02 productiva | Pendiente | `M05ConsultaAfiliacionM02Service` usa fechas de ficha demo; evidencia certificada M02 fuera del sintético |
+| M02 · vigencia histórica y carencia (RF-05) | Pendiente | `M02_PV_VIGENCIA_AFILIACION_SYNTH` + SOC-01…04/06 PHPUnit; FV-02 y certificación histórica municipal pendientes |

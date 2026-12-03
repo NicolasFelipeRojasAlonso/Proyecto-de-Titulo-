@@ -59,6 +59,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/socios', [DirectorioSocioController::class, 'index'])->name('directorio.socios.index');
         Route::get('/socios/{id}', [DirectorioSocioController::class, 'show'])->name('directorio.socios.show');
+        Route::get('/socios/{id}/afiliacion-vigencia', [DirectorioSocioController::class, 'consultarAfiliacionVigencia'])
+            ->whereNumber('id');
         Route::get('/socios/{socioId}/cargas/{cargaId}/vigencia', [DirectorioCargaVigenciaController::class, 'consultar'])
             ->whereNumber(['socioId', 'cargaId']);
         Route::get('/socios/{socioId}/cargas/{cargaId}/historial-vigencia', [DirectorioCargaVigenciaController::class, 'historial'])
