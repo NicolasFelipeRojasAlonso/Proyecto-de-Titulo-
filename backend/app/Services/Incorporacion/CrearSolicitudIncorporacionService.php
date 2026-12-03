@@ -9,11 +9,13 @@ use App\Models\SolicitudIncorporacion;
 use App\Models\User;
 use App\Support\RunChileno;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class CrearSolicitudIncorporacionService
 {
     /**
      * @param  list<array{nombre: string, run: string}>  $cargas
+     * @return array{solicitud: SolicitudIncorporacion, idempotente: bool}
      */
     public function ejecutar(
         User $user,
@@ -23,17 +25,10 @@ class CrearSolicitudIncorporacionService
         string $calidadContractual,
         bool $aceptaDescuento4,
         array $cargas,
-    ): SolicitudIncorporacion {
+        ?string $idempotencyKey = null,
+    ): array {
         if ($user->socio) {
             throw new \DomainException('Ya es socio del comité. No puede enviar una nueva solicitud de incorporación.');
-        }
-
-        $pendiente = SolicitudIncorporacion::query()
-            ->where('user_id', $user->id)
-            ->whereIn('estado', [EstadoIncorporacion::Pendiente, EstadoIncorporacion::Aprobada])
-            ->exists();
-        if ($pendiente) {
-            throw new \DomainException('Ya existe una solicitud de incorporación activa o aprobada para su cuenta.');
         }
 
         $runNorm = RunChileno::normalizar($run);
@@ -52,8 +47,49 @@ class CrearSolicitudIncorporacionService
         ReglasIncorporacion::advertenciaPeriodo();
 
         $cargas = $this->validarCargas($cargas);
+        $payloadHash = $this->payloadHash($nombre, $runNorm, $grado, $calidadContractual, $cargas);
+        $clave = trim((string) $idempotencyKey);
 
-        return DB::transaction(function () use ($user, $nombre, $runNorm, $grado, $calidadContractual, $aceptaDescuento4, $cargas) {
+        if ($clave !== '') {
+            $previo = DB::table('incorporacion_envio_idempotencia')
+                ->where('user_id', $user->id)
+                ->where('clave', $clave)
+                ->first();
+            if ($previo !== null) {
+                if ($previo->payload_hash !== $payloadHash) {
+                    throw new HttpException(409, 'La Idempotency-Key ya fue usada con datos distintos.');
+                }
+                $solicitud = SolicitudIncorporacion::query()
+                    ->whereKey($previo->solicitud_incorporacion_id)
+                    ->with(['cargas', 'historial', 'user'])
+                    ->firstOrFail();
+
+                return ['solicitud' => $solicitud, 'idempotente' => true];
+            }
+        }
+
+        $solicitudPendiente = SolicitudIncorporacion::query()
+            ->where('user_id', $user->id)
+            ->where('estado', EstadoIncorporacion::Pendiente)
+            ->first();
+        if ($solicitudPendiente !== null) {
+            if ($clave === '') {
+                throw new \DomainException('Ya existe una solicitud de incorporación activa o aprobada para su cuenta.');
+            }
+            throw new HttpException(
+                409,
+                'Ya hay una solicitud pendiente. Reenvíe con la misma Idempotency-Key para recuperar el folio.',
+            );
+        }
+
+        if (SolicitudIncorporacion::query()
+            ->where('user_id', $user->id)
+            ->where('estado', EstadoIncorporacion::Aprobada)
+            ->exists()) {
+            throw new \DomainException('Ya existe una solicitud de incorporación activa o aprobada para su cuenta.');
+        }
+
+        $solicitud = DB::transaction(function () use ($user, $nombre, $runNorm, $grado, $calidadContractual, $cargas, $clave, $payloadHash) {
             $solicitud = SolicitudIncorporacion::query()->create([
                 'user_id' => $user->id,
                 'folio' => 'TMP',
@@ -83,13 +119,42 @@ class CrearSolicitudIncorporacionService
                 'created_at' => now(),
             ]);
 
+            if ($clave !== '') {
+                DB::table('incorporacion_envio_idempotencia')->insert([
+                    'user_id' => $user->id,
+                    'clave' => $clave,
+                    'solicitud_incorporacion_id' => $solicitud->id,
+                    'payload_hash' => $payloadHash,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
             return $solicitud->fresh(['cargas', 'historial', 'user']);
         });
+
+        return ['solicitud' => $solicitud, 'idempotente' => false];
     }
 
     /**
-     * @param  list<array{nombre?: string, run?: string}>  $cargas
+     * @param  list<array{nombre: string, run: string}>  $cargas
      */
+    private function payloadHash(
+        string $nombre,
+        string $runNorm,
+        string $grado,
+        string $calidadContractual,
+        array $cargas,
+    ): string {
+        return hash('sha256', json_encode([
+            'nombre' => trim($nombre),
+            'run' => $runNorm,
+            'grado' => trim($grado),
+            'calidad_contractual' => $calidadContractual,
+            'cargas' => $cargas,
+        ], JSON_THROW_ON_ERROR));
+    }
+
     /**
      * @param  list<array{nombre?: string, run?: string}>  $cargas
      * @return list<array{nombre: string, run: string}>

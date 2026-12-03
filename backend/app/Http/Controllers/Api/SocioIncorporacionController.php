@@ -45,7 +45,7 @@ class SocioIncorporacionController extends Controller
         ]);
 
         try {
-            $solicitud = $service->ejecutar(
+            $resultado = $service->ejecutar(
                 $request->user(),
                 $data['nombre'],
                 $data['run'],
@@ -53,11 +53,19 @@ class SocioIncorporacionController extends Controller
                 $data['calidad_contractual'],
                 (bool) $data['acepta_descuento_4'],
                 $data['cargas'] ?? [],
+                $request->header('Idempotency-Key'),
             );
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            return response()->json(['message' => $e->getMessage()], $e->getStatusCode());
         }
 
-        return (new IncorporacionResource($solicitud))->response()->setStatusCode(201);
+        $status = $resultado['idempotente'] ? 200 : 201;
+
+        return (new IncorporacionResource($resultado['solicitud']))
+            ->additional(['meta' => ['idempotente' => $resultado['idempotente']]])
+            ->response()
+            ->setStatusCode($status);
     }
 }

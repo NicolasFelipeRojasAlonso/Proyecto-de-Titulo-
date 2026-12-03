@@ -38,7 +38,8 @@ $solicitud = $crear->ejecutar(
         ['nombre' => 'Ana E2E', 'run' => '18.765.432-7'],
         ['nombre' => 'Luis E2E', 'run' => '16.012.345-1'],
     ],
-);
+    'e2e-m02-inc-origen',
+)['solicitud'];
 
 file_put_contents(
     $root.'/database/.e2e_m02_incorporacion_meta.json',

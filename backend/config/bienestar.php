@@ -35,6 +35,9 @@ return [
 
     'incorporacion' => [
         'periodo_incorporacion_bloqueante' => false,
+        'zona_horaria_periodo' => env('M02_INC_ZONA_PERIODICIDAD', 'America/Santiago'),
+        /** Sintético: bloqueo fuera de enero–junio; producción depende de PV-02 municipal. */
+        'pv02_periodo_productivo_pendiente' => true,
         'mensaje_periodo_ordinario' => 'Según la regla documentada, el período ordinario de incorporación corresponde a enero–junio. Esta condición se encuentra pendiente de validación operativa.',
         /** Solo testing: fuerza excepción al materializar cargas para CAR-10 (rollback transaccional). */
         'simular_fallo_materializacion_carga' => env('M02_FALLO_MATERIALIZACION_CARGA', false),
