@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\SocioDirectorioResource;
+use App\Exceptions\M11ConflictoException;
 use App\Models\Socio;
 use App\Services\M02\M02ConsultaAfiliacionService;
+use App\Services\M02\M02ReingresoSocioService;
 use Illuminate\Http\Request;
 
 class DirectorioSocioController extends Controller
@@ -54,5 +56,41 @@ class DirectorioSocioController extends Controller
         }
 
         return response()->json(['data' => $consulta->vigenciaEnFecha($socio, $fecha)]);
+    }
+
+    public function reingreso(int $id, Request $request, M02ReingresoSocioService $reingreso)
+    {
+        $socio = Socio::query()->with('user')->findOrFail($id);
+        $this->authorize('reingresar', $socio);
+
+        $validated = $request->validate([
+            'run_cotejo' => 'required|string',
+            'user_id_cotejo' => 'required|integer',
+            'fecha_efectiva' => 'required|date',
+            'resolucion_ref' => 'required|string|min:4|max:128',
+            'confirmacion_resolucion' => 'required|boolean',
+        ]);
+
+        $idempotencyKey = (string) $request->header('Idempotency-Key', '');
+
+        try {
+            $resultado = $reingreso->ejecutar(
+                $request->user(),
+                $socio,
+                $validated['run_cotejo'],
+                (int) $validated['user_id_cotejo'],
+                $validated['fecha_efectiva'],
+                $validated['resolucion_ref'],
+                (bool) $validated['confirmacion_resolucion'],
+                $idempotencyKey,
+            );
+        } catch (M11ConflictoException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'codigo' => $e->codigo,
+            ], 409);
+        }
+
+        return response()->json($resultado['body'], $resultado['status']);
     }
 }

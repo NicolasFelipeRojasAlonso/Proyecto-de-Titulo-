@@ -8,6 +8,11 @@ return [
     'm02' => [
         'pv_vigencia_afiliacion_sintetica' => env('M02_PV_VIGENCIA_AFILIACION_SYNTH', true),
         'pv_intervalos_afiliacion_sintetico' => env('M02_PV_INTERVALOS_AFILIACION_SYNTH', true),
+        'pv_reingreso_sintetico' => env('M02_PV_REINGRESO_SYNTH', true),
+        /** reinicio_completo | continuidad_acreditada */
+        'reingreso_carencia_modo' => env('M02_REINGRESO_CARENCIA_MODO', 'reinicio_completo'),
+        'reingreso_gap_max_dias_continuidad' => (int) env('M02_REINGRESO_GAP_MAX_DIAS', 365),
+        'reingreso_exige_historia_certificada' => (bool) env('M02_REINGRESO_EXIGE_HISTORIA', false),
         'productivo_pendiente' => true,
     ],
 

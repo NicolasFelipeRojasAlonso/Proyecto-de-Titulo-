@@ -14,11 +14,31 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 final class M02SocioAfiliacionIntervaloService
 {
+    public function cerrarIntervalosAbiertos(Socio $socio, string $hastaExclusivo): int
+    {
+        if (! Config::get('bienestar.m02.pv_intervalos_afiliacion_sintetico', true)) {
+            throw new HttpException(503, 'Registro de intervalos M02 sintético no habilitado.');
+        }
+
+        $hasta = Carbon::parse($hastaExclusivo)->startOfDay();
+
+        return DB::table('socio_afiliacion_vigencias')
+            ->where('socio_id', $socio->id)
+            ->whereNull('hasta_exclusivo')
+            ->where('desde', '<', $hasta->toDateString())
+            ->update([
+                'hasta_exclusivo' => $hasta->toDateString(),
+                'updated_at' => now(),
+            ]);
+    }
+
     public function registrarIntervalo(
         Socio $socio,
         string $desde,
         ?string $hastaExclusivo,
         string $fuente = 'M02_SYNTH',
+        int $version = 1,
+        ?string $resolucionRef = null,
     ): int {
         if (! Config::get('bienestar.m02.pv_intervalos_afiliacion_sintetico', true)) {
             throw new HttpException(503, 'Registro de intervalos M02 sintético no habilitado.');
@@ -55,6 +75,10 @@ final class M02SocioAfiliacionIntervaloService
             'desde' => $a0->toDateString(),
             'hasta_exclusivo' => $a1?->toDateString(),
             'fuente' => substr($fuente, 0, 48),
+            'version' => max(1, $version),
+            'resolucion_ref' => $resolucionRef !== null && $resolucionRef !== ''
+                ? substr($resolucionRef, 0, 128)
+                : null,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
