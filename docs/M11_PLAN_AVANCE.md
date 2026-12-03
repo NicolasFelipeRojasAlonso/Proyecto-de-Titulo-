@@ -67,11 +67,12 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M02→M03 incorporación UI · CAR-03 · VIG-01 | **`2e750f8`** | 378 passed | OK (`index-BLNRYrBJ.js`) | `prepare_e2e_m02_socio_incorporacion.php`; **`E2E_M02_M03_INCORPORACION_UI_OK`**; errores por fila; `inc-fecha-efectiva-afiliacion` |
 | M03 alta posterior · VIG-04/VIG-05 · PV-M03-02 | **`e80441a`** | 378 passed | OK | `M03AltaCargaDirectorioTest`; `POST …/cargas`; **`VERIFY_M03_ALTA_CONCURRENTE_OK`** (2 clientes `curl`, 1 servidor; sin solapamiento SQLite acreditado) |
 | M03 backfill legado · VIG-10 · PV-M03-10 | **`5f6831c`** | 382 passed | OK (`index-DoWnvmKa.js`) | `m03:backfill-cargas-legado`; **`VERIFY_M03_VIG10_OK`**; **PV-11/PV-13 pendientes** |
+| M03 cierre verificación local · VIG-04/06 · script puertos | **`f1383ac`** | **387** passed (Ghostty 2026-12-02) | OK (~722 ms) | `run_m03_verificacion_local.sh` puertos **18081/15173**; dual OK + **`overlap_pendiente`** pre-`f1383ac`; E2E rectificación/vigencia **pendiente re-ejecución** (puertos 8001/5173 + Chromium) |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    382 passed (2821 assertions)
+Tests:    387 passed (2840 assertions)   # Ghostty 2026-12-02 · post-76897e0
 Duration: ~23s
 ```
 
@@ -113,7 +114,7 @@ Duration: ~23s
 | M09 BEN-07 pago tercero (`prepare_e2e_m09_ben07_pago.php`, `e2e-m09-ben07-pago-circuito.mjs`, SQLite `8001`, `M09_PAGO_TERCERO_SYNTH=1`) | **`E2E_M09_BEN07_PAGO_OK entrega=1 orden=1 huella=6789 importe=200000`** — reproducción: `cd backend && M09_PAGO_TERCERO_SYNTH=1 php scripts/prepare_e2e_m09_ben07_pago.php && M09_PAGO_TERCERO_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001` → `cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 node scripts/e2e-m09-ben07-pago-circuito.mjs` |
 | M03 vigencia baja/reactivación (`prepare_e2e_m03_vigencia.php`, `e2e-m03-vigencia-baja-reactivacion.mjs`, SQLite `8001`, `M03_PV01_VIGENCIA_SYNTH=1`) | **`E2E_M03_VIGENCIA_OK`** — baja 01/10/2026, reactivación 10/11/2026; consultas 30/09, 01/10, 09/11, 10/11; circuito M02 incorporación previo |
 | M03 UI ficha socio (`e2e-m03-vigencia-ui.mjs`, Vite `5173` + API `8001`) | **`E2E_M03_VIGENCIA_UI_OK socio=3 carga=1 vig11=movil+escritorio`** — baja/reactivación en pantalla; consultor `m03.consulta@peralillo.demo` solo consulta; validación HTML5 móvil |
-| M03 alta concurrente VIG-04 | Ghostty: dual OK + conflicto 200/409; **`overlap_pendiente`** → barrera `entered_*` + trazas `antes_lock_recurso`. `E2E_API_PORT` / `E2E_WEB_PORT` en `run_m03_verificacion_local.sh` |
+| M03 alta concurrente VIG-04 | Ghostty post-`76897e0`: dual OK + 200/409; **`overlap_pendiente`** → **`f1383ac`**: barrera `entered_w1/w2`, `post_barrera_sincronizada`, `antes_lock_recurso`; script `E2E_API_PORT` / `E2E_WEB_PORT` |
 | M03 E2E rectificación + vigencia | Playwright `docs/evidencias-ea2` (^1.65): `npx playwright install chromium`; script espera TCP en puertos alternos antes de UI |
 | M03 rectificación RUN VIG-06 (`prepare_e2e_m03_rectificacion_run.php`, `e2e-m03-rectificacion-run-ui.mjs`, `M03_PV06_RECTIFICACION_RUN_SYNTH=1`) | **`M03RectificacionRunDirectorioTest` 5/5** (PHPUnit directo 2026-12-02); Playwright **`E2E_M03_RECTIFICACION_RUN_OK`** pendiente de re-ejecución local |
 | M03 backfill legado VIG-10 (`prepare_e2e_m03_vig10_legado.php`, `verify_m03_vig10_backfill.php`, `M03_PV10_BACKFILL_SYNTH=1`) | **`VERIFY_M03_VIG10_OK motor=sqlite+artisan+m03:backfill-cargas-legado`** — pasadas 1/2 idempotentes en huella |

@@ -38,7 +38,7 @@ Política vigencia directorio en piloto: `M03_PV01_VIGENCIA_SYNTH=1` (`bienestar
 | VIG-01 | `IncorporacionM03CargaTest::vig01…`; **`E2E_M02_M03_INCORPORACION_UI_OK`** (`fecha_efectiva` UI, `programada` / vigente por fecha) | — |
 | VIG-02 | PHPUnit + `E2E_M03_VIGENCIA_OK` + **`E2E_M03_VIGENCIA_UI_OK`** | — |
 | VIG-03 | Igual que VIG-02 (UI + API) | — |
-| VIG-04 | **`M03AltaCargaDirectorioTest`**; dual **`VERIFY_M03_ALTA_CONCURRENTE_DUAL_OK`** + conflicto **200/409** (Ghostty 2026-12-02, post-`76897e0`) | Idempotencia mismo ID (`76897e0`); barrera `entered_*` + trazas `post_barrera_sincronizada` / `antes_lock_recurso` para **`overlap_demostrado`**. En Ghostty: escenarios OK, primera corrida **`overlap_pendiente`** → barrera ampliada en commit posterior |
+| VIG-04 | **`M03AltaCargaDirectorioTest`**; dual **`VERIFY_M03_ALTA_CONCURRENTE_DUAL_OK`** + conflicto **200/409** (Ghostty 2026-12-02, post-`76897e0`) | Barrera `entered_w1/w2` + trazas `post_barrera_sincronizada` / `antes_lock_recurso` (**`f1383ac`**). Ghostty pre-barrera: **`overlap_pendiente`**; re-ejecutar dual tras pull para **`overlap_demostrado`** |
 | VIG-05 | **`M03AltaCargaDirectorioTest`** (revisión 202 / bloqueo 409 política validada) | Producción sin sintético (PV-M03-02) |
 | VIG-06 | **`M03RectificacionRunDirectorioTest`** (5/5 en PHPUnit directo); Playwright **`e2e-m03-rectificacion-run-ui.mjs`** + regresión baja/reactivación **no re-ejecutados** en verificación 2026-12-02 (bloqueo `fork`/`uv_thread_create`) | Producción PV-M03-06 municipal; E2E: preparar con `prepare_e2e_m03_rectificacion_run.php` |
 | VIG-07 | `M03VigenciaDirectorioTest::rechazo_cambio…` | UI rechazo (solo API hoy) |
@@ -144,4 +144,4 @@ bash scripts/run_m03_verificacion_local.sh
 
 La salida completa queda en `backend/storage/logs/m03_verificacion_evidencia.txt` (no versionar). Tras ejecución local, actualizar esta sección con hash de build, línea `overlap_*` del dual y salidas E2E.
 
-Cierre implementación (dic 2026, rama `feature/roles-permisos`): **`76897e0`** (dual idempotencia) · **`87597d4`** (BUILD basename) · script local con puertos configurables. Tras pull: `E2E_API_PORT=18081 E2E_WEB_PORT=15173 bash scripts/run_m03_verificacion_local.sh` y confirmar **`overlap_demostrado`** + E2E.
+Cierre implementación (dic 2026, rama `feature/roles-permisos`): **`76897e0`** (dual idempotencia) · **`87597d4`** (BUILD basename) · **`f1383ac`** (puertos E2E, Playwright Chromium, barrera overlap VIG-04). Tras pull: `E2E_API_PORT=18081 E2E_WEB_PORT=15173 bash scripts/run_m03_verificacion_local.sh` y confirmar **`overlap_demostrado`** + `E2E_M03_RECTIFICACION_RUN_OK` + `E2E_M03_VIGENCIA_OK`.
