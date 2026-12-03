@@ -44,6 +44,17 @@ final class M03DirectorioCargaVigenciaService
                 'estado' => (string) $carga->estado,
                 'intervalos' => $this->consulta->intervalos($carga),
                 'resoluciones' => $this->consulta->resolucionesAutorizadas((int) $carga->id),
+                'identidades' => DB::table('carga_identidades')
+                    ->where('carga_id', $carga->id)
+                    ->orderBy('version')
+                    ->get(['version', 'run_normalizado', 'acto_ref', 'created_at'])
+                    ->map(fn ($f) => [
+                        'version' => (int) $f->version,
+                        'run_normalizado' => (string) $f->run_normalizado,
+                        'acto_ref' => (string) $f->acto_ref,
+                        'created_at' => (string) $f->created_at,
+                    ])
+                    ->all(),
             ],
         ];
     }

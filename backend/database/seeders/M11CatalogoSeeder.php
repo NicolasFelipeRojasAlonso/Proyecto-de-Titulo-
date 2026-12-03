@@ -129,6 +129,7 @@ class M11CatalogoSeeder extends Seeder
             'cargas.vigencia.consultar' => 'Consultar vigencia histórica de carga',
             'cargas.vigencia.resolver' => 'Resolver baja o reactivación de carga',
             'cargas.alta.materializar' => 'Materializar alta posterior de carga familiar',
+            'cargas.identidad.rectificar' => 'Rectificar RUN de carga con evidencia',
             'notificaciones.alerta.consultar' => 'Consultar bandeja de antigüedad',
             'notificaciones.aviso.consultar' => 'Consultar avisos del portal',
         ] as $codigo => $nombre) {

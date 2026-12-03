@@ -6,6 +6,7 @@ import {
   consultarVigenciaCargaDirectorio,
   historialVigenciaCargaDirectorio,
   reactivarCargaDirectorio,
+  rectificarRunCargaDirectorio,
   type HistorialVigenciaCarga,
   type VigenciaCargaConsulta,
 } from '../api/cargasDirectorio'
@@ -26,10 +27,12 @@ const props = defineProps<{ socioId: number; cargasIniciales: CargaFichaDirector
 
 const PERM_CONSULTAR = 'cargas.vigencia.consultar'
 const PERM_RESOLVER = 'cargas.vigencia.resolver'
+const PERM_RECTIFICAR = 'cargas.identidad.rectificar'
 
 const { tieneAlgunPermiso } = useCapacidadesM11()
 const puedeConsultar = computed(() => tieneAlgunPermiso([PERM_CONSULTAR]))
 const puedeResolver = computed(() => tieneAlgunPermiso([PERM_RESOLVER]))
+const puedeRectificar = computed(() => tieneAlgunPermiso([PERM_RECTIFICAR]))
 
 const cargas = ref<CargaFichaDirectorio[]>([...props.cargasIniciales])
 const cargaSel = ref<number | null>(props.cargasIniciales[0]?.id ?? null)
@@ -42,6 +45,7 @@ const errorConsulta = ref('')
 
 const baja = ref({ fecha_efectiva: '2026-10-01', causal: '', evidencia: '' })
 const reac = ref({ fecha_efectiva: '2026-11-10', causal: '', evidencia: '' })
+const rectRun = ref({ run_nuevo: '', causal: '', evidencia: '', confirmar: false })
 const formError = ref('')
 const enviando = ref(false)
 const conflictoRevision = ref('')
@@ -141,6 +145,69 @@ async function enviarMutacion(tipo: 'baja' | 'reac') {
   }
 }
 
+async function enviarRectificacionRun() {
+  if (!puedeRectificar.value || !cargaActiva.value) return
+  formError.value = ''
+  conflictoRevision.value = ''
+  if (!rectRun.value.confirmar) {
+    formError.value = 'Debe confirmar que se trata de la misma persona.'
+    return
+  }
+  if (rectRun.value.causal.trim().length < 8) {
+    formError.value = 'La causal debe tener al menos 8 caracteres.'
+    return
+  }
+  if (rectRun.value.evidencia.trim().length < 3) {
+    formError.value = 'Indique referencia de evidencia privada (mínimo 3 caracteres).'
+    return
+  }
+  enviando.value = true
+  const revision = cargaActiva.value.revision_identidad
+  const idem = `m03-rect-${crypto.randomUUID()}`
+  try {
+    const resp = await rectificarRunCargaDirectorio(
+      props.socioId,
+      cargaActiva.value.id,
+      {
+        revision_carga_esperada: revision,
+        run_nuevo: rectRun.value.run_nuevo.trim(),
+        confirmacion_misma_persona: true,
+        causal: rectRun.value.causal.trim(),
+        evidencia_privada: { referencia: rectRun.value.evidencia.trim() },
+      },
+      idem,
+    )
+    const idx = cargas.value.findIndex((c) => c.id === cargaActiva.value!.id)
+    if (idx >= 0) {
+      cargas.value[idx] = {
+        ...cargas.value[idx],
+        run: resp.run,
+        revision_identidad: resp.revision_identidad,
+      }
+    }
+    rectRun.value.run_nuevo = ''
+    await consultarVigencia()
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 409 && e.code === 'VERSION_OBSOLETA') {
+      conflictoRevision.value = 'La ficha cambió en otra ventana; actualizamos la revisión.'
+      const causal = rectRun.value.causal
+      const evid = rectRun.value.evidencia
+      const runNuevo = rectRun.value.run_nuevo
+      await recargarCargasDesdeFicha()
+      rectRun.value.causal = causal
+      rectRun.value.evidencia = evid
+      rectRun.value.run_nuevo = runNuevo
+      await consultarVigencia()
+    } else if (e instanceof ApiError) {
+      formError.value = e.message || 'No se pudo rectificar el RUN.'
+    } else {
+      formError.value = 'Error de red al rectificar el RUN.'
+    }
+  } finally {
+    enviando.value = false
+  }
+}
+
 watch(
   () => [cargaSel.value, props.socioId] as const,
   () => {
@@ -218,6 +285,38 @@ watch(
           </li>
         </ul>
       </div>
+
+      <div v-if="historial?.identidades?.length" class="stack">
+        <h3 class="h4">Versiones de identidad archivadas</h3>
+        <ul class="list-plain" data-testid="m03-historial-identidades">
+          <li v-for="idn in historial.identidades" :key="idn.version">
+            v{{ idn.version }} · RUN {{ idn.run_normalizado }} · {{ idn.acto_ref }}
+          </li>
+        </ul>
+      </div>
+
+      <template v-if="puedeRectificar">
+        <h3 class="h4">Rectificar RUN (misma persona)</h3>
+        <form class="stack" data-testid="m03-form-rectificar-run" @submit.prevent="enviarRectificacionRun">
+          <label class="field">
+            <span class="field__label">RUN corregido</span>
+            <input v-model="rectRun.run_nuevo" type="text" class="field__input" required data-testid="m03-rect-run" />
+          </label>
+          <label class="field">
+            <span class="field__label">Causal (mín. 8 caracteres)</span>
+            <textarea v-model="rectRun.causal" rows="2" class="field__input" required minlength="8" data-testid="m03-rect-causal" />
+          </label>
+          <label class="field">
+            <span class="field__label">Referencia evidencia privada</span>
+            <input v-model="rectRun.evidencia" type="text" class="field__input" required minlength="3" data-testid="m03-rect-evidencia" />
+          </label>
+          <label class="field field--checkbox">
+            <input v-model="rectRun.confirmar" type="checkbox" data-testid="m03-rect-confirmar" />
+            <span>Confirmo que el RUN corregido corresponde a la misma persona.</span>
+          </label>
+          <button type="submit" class="btn" data-testid="m03-rect-submit" :disabled="enviando">Confirmar rectificación</button>
+        </form>
+      </template>
 
       <template v-if="puedeResolver">
         <h3 class="h4">Registrar baja</h3>

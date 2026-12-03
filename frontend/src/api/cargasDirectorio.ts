@@ -28,6 +28,19 @@ export interface HistorialVigenciaCarga {
     revision_carga: number
     created_at: string
   }[]
+  identidades?: {
+    version: number
+    run_normalizado: string
+    acto_ref: string
+    created_at: string
+  }[]
+}
+
+export interface RectificarRunRespuesta {
+  carga_id: number
+  run: string
+  run_normalizado: string
+  revision_identidad: number
 }
 
 export interface MutacionVigenciaRespuesta {
@@ -99,6 +112,29 @@ export async function reactivarCargaDirectorio(
 ): Promise<MutacionVigenciaRespuesta> {
   const res = await apiFetch<{ data: MutacionVigenciaRespuesta }>(
     `/directorio/socios/${socioId}/cargas/${cargaId}/reactivacion`,
+    {
+      method: 'POST',
+      headers: { 'Idempotency-Key': idempotencyKey },
+      body: JSON.stringify(body),
+    },
+  )
+  return unwrapData(res)
+}
+
+export async function rectificarRunCargaDirectorio(
+  socioId: number,
+  cargaId: number,
+  body: {
+    revision_carga_esperada: number
+    run_nuevo: string
+    confirmacion_misma_persona: boolean
+    causal: string
+    evidencia_privada: { referencia: string }
+  },
+  idempotencyKey: string,
+): Promise<RectificarRunRespuesta> {
+  const res = await apiFetch<{ data: RectificarRunRespuesta }>(
+    `/directorio/socios/${socioId}/cargas/${cargaId}/rectificar-run`,
     {
       method: 'POST',
       headers: { 'Idempotency-Key': idempotencyKey },

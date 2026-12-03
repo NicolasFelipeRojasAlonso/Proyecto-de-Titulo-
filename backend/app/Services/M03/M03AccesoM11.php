@@ -33,4 +33,11 @@ final class M03AccesoM11
             throw new HttpException(403);
         }
     }
+
+    public function puedeRectificarRun(User $actor): void
+    {
+        if (! $this->autorizacion->autorizar($actor, 'cargas.identidad.rectificar', AlcanceM11::Comite)) {
+            throw new HttpException(403);
+        }
+    }
 }

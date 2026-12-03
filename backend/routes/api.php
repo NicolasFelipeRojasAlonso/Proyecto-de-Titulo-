@@ -71,6 +71,8 @@ Route::middleware('auth:sanctum')->group(function () {
             ->whereNumber(['socioId', 'cargaId']);
         Route::post('/socios/{socioId}/cargas/{cargaId}/rechazar-cambio', [DirectorioCargaVigenciaController::class, 'rechazar'])
             ->whereNumber(['socioId', 'cargaId']);
+        Route::post('/socios/{socioId}/cargas/{cargaId}/rectificar-run', [DirectorioCargaVigenciaController::class, 'rectificarRun'])
+            ->whereNumber(['socioId', 'cargaId']);
         Route::post('/socios/{socioId}/reportes/cartola', [DirectorioReportesController::class, 'storeCartolaSocio'])
             ->whereNumber('socioId');
         Route::get('/reportes/{reporteId}', [DirectorioReportesController::class, 'show']);
