@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\DirectorioSeguridadPresidenciaController;
 use App\Http\Controllers\Api\DirectorioSeguridadUsuariosController;
 use App\Http\Controllers\Api\DirectorioSolicitudController;
 use App\Http\Controllers\Api\SocioCargaFamiliarController;
+use App\Http\Controllers\Api\SocioFichaController;
 use App\Http\Controllers\Api\SocioIncorporacionController;
 use App\Http\Controllers\Api\SocioBeneficiosController;
 use App\Http\Controllers\Api\SocioCartolaController;
@@ -66,6 +67,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/socios/{id}/entrega-rrhh', [DirectorioSocioController::class, 'entregaRrhhEnviar'])
             ->whereNumber('id');
         Route::post('/socios/{id}/entrega-rrhh/{entregaId}/confirmar', [DirectorioSocioController::class, 'entregaRrhhConfirmar'])
+            ->whereNumber(['id', 'entregaId']);
+        Route::get('/socios/{id}/entrega-rrhh/{entregaId}', [DirectorioSocioController::class, 'consultarEntregaRrhh'])
             ->whereNumber(['id', 'entregaId']);
         Route::get('/socios/{socioId}/cargas/{cargaId}/vigencia', [DirectorioCargaVigenciaController::class, 'consultar'])
             ->whereNumber(['socioId', 'cargaId']);
@@ -243,6 +246,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::prefix('socio')->group(function () {
         Route::get('/incorporacion', [SocioIncorporacionController::class, 'show']);
         Route::post('/incorporacion', [SocioIncorporacionController::class, 'store']);
+        Route::get('/ficha', [SocioFichaController::class, 'ficha']);
+        Route::get('/comprobantes/incorporacion/{folio}', [SocioFichaController::class, 'comprobanteIncorporacion']);
         Route::get('/cargas-familiares', [SocioCargaFamiliarController::class, 'index']);
 
         Route::prefix('beneficios')->group(function () {

@@ -6,15 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\SocioDirectorioResource;
 use App\Exceptions\M11ConflictoException;
 use App\Models\Socio;
+use App\Services\M02\M02AccesoM11;
 use App\Services\M02\M02ConsultaAfiliacionService;
+use App\Services\M02\M02ConsultaEntregaRrhhService;
 use App\Services\M02\M02EntregaRrhhService;
 use App\Services\M02\M02ReingresoSocioService;
 use Illuminate\Http\Request;
 
 class DirectorioSocioController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, M02AccesoM11 $acceso)
     {
+        $acceso->assertConsultarFicha($request->user());
         $this->authorize('viewAny', Socio::class);
 
         $q = trim((string) $request->query('q', ''));
@@ -35,8 +38,9 @@ class DirectorioSocioController extends Controller
         return SocioDirectorioResource::collection($socios);
     }
 
-    public function show(int $id)
+    public function show(int $id, Request $request, M02AccesoM11 $acceso)
     {
+        $acceso->assertConsultarFicha($request->user());
         $socio = Socio::query()
             ->with(['user', 'cargasFamiliares'])
             ->withCount('cargasFamiliares')
@@ -47,8 +51,9 @@ class DirectorioSocioController extends Controller
         return (new SocioDirectorioResource($socio))->additional(['meta' => []]);
     }
 
-    public function consultarAfiliacionVigencia(int $id, Request $request, M02ConsultaAfiliacionService $consulta)
+    public function consultarAfiliacionVigencia(int $id, Request $request, M02ConsultaAfiliacionService $consulta, M02AccesoM11 $acceso)
     {
+        $acceso->assertConsultarFicha($request->user());
         $socio = Socio::query()->findOrFail($id);
         $this->authorize('view', $socio);
         $fecha = $request->query('fecha');
@@ -152,5 +157,20 @@ class DirectorioSocioController extends Controller
         }
 
         return response()->json($resultado['body'], $resultado['status']);
+    }
+
+    public function consultarEntregaRrhh(
+        int $id,
+        int $entregaId,
+        Request $request,
+        M02AccesoM11 $acceso,
+        M02ConsultaEntregaRrhhService $consulta,
+    ) {
+        $acceso->assertConsultarEntregaRrhh($request->user());
+        $socio = Socio::query()->findOrFail($id);
+
+        return response()->json([
+            'data' => $consulta->consultar($request->user(), $socio, $entregaId),
+        ]);
     }
 }

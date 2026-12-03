@@ -371,7 +371,7 @@ final class M05BeneficiosSolicitudService
         $this->acceso->puedeConsultarPropia($user, $socio);
         $solicitud = BeneficioSolicitud::query()->with(['documentos'])->find($id);
         if ($solicitud === null || (int) $solicitud->socio_id !== (int) $socio->id) {
-            throw new HttpException(404);
+            throw new \Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
         }
 
         return ['data' => $this->proyectar($solicitud)];

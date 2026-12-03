@@ -70,13 +70,15 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M03 cierre verificación local · VIG-04/06 | **224cfdf** + E2E | **387** passed (Ghostty) | OK (`index-Dk9E68xN.js`) | **`overlap_demostrado`** · **`E2E_M03_RECTIFICACION_RUN_OK`** · **`E2E_M03_VIGENCIA_OK`** |
 | M02 SOC vigencia/carencia · pp. 8–9/22 | **e9cdcb6** | **395** passed | — | SOC-01…04,06 `M02SocVigenciaCarenciaTest` |
 | M02 SOC-05 reingreso · pp. 9–10 | **`851820a`** | 398 passed | — | `M02ReingresoRrhhTest`; `POST …/reingreso`; intervalos + `M02ConsultaAfiliacionService` |
-| M02 SOC-07 entrega RR.HH. · p. 22–23 | **`a91bbb8`** | **399** passed | — | `M02EntregaRrhhTest`; **FV-05/PV-12** municipales pendientes |
+| M02 SOC-07 entrega RR.HH. · p. 22–23 | **`9af14ed`** | **399** passed | — | `M02EntregaRrhhTest`; **FV-05/PV-12** municipales pendientes |
+| M02 SOC-08/10 permisos consulta · RNF-01 | *(commit local 1)* | 402 passed | — | `M02SocPermisosConsultaTest`; `M02AccesoM11`; API socio ficha/comprobante |
+| M02 SOC-09 backfill socios legados · RNF-03 | *(commit local 2)* | **404** passed | — | `M02Soc09BackfillLegadoTest`; `m02:backfill-socios-legado`; motor municipal pendiente |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    399 passed (2900 assertions)
-Duration: ~36s
+Tests:    404 passed (2935 assertions)
+Duration: ~32s
 ```
 
 ### Playwright (entregas 2026-12-02)

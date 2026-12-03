@@ -17,6 +17,20 @@ return [
         'productivo_pendiente' => true,
         'fv05_canal_rrhh_pendiente' => true,
         'pv12_formato_rrhh_pendiente' => true,
+        'pv_consulta_permisos_sintetico' => env('M02_PV_CONSULTA_PERMISOS_SYNTH', true),
+        'pv09_backfill_socios_sintetico' => env('M02_PV09_BACKFILL_SYNTH', true),
+        'entrega_rrhh_campos_autorizados' => [
+            'socio_id',
+            'run',
+            'nombre',
+            'grado',
+            'calidad_contractual',
+            'fecha_alta_efectiva',
+            'vigencia_version',
+            'clave_canonica',
+            'estado',
+            'canal',
+        ],
     ],
 
     'incorporacion' => [

@@ -7,12 +7,14 @@ use App\Http\Resources\IncorporacionResource;
 use App\Models\SolicitudIncorporacion;
 use App\Services\Incorporacion\AprobarIncorporacionService;
 use App\Services\Incorporacion\RechazarIncorporacionService;
+use App\Services\M02\M02AccesoM11;
 use Illuminate\Http\Request;
 
 class DirectorioIncorporacionController extends Controller
 {
-    public function index()
+    public function index(Request $request, M02AccesoM11 $acceso)
     {
+        $acceso->assertListarIncorporaciones($request->user());
         $items = SolicitudIncorporacion::query()
             ->with(['cargas', 'historial', 'user'])
             ->latest()
@@ -21,8 +23,9 @@ class DirectorioIncorporacionController extends Controller
         return IncorporacionResource::collection($items);
     }
 
-    public function show(string $folio)
+    public function show(string $folio, Request $request, M02AccesoM11 $acceso)
     {
+        $acceso->assertRevisarExpediente($request->user());
         $solicitud = SolicitudIncorporacion::query()
             ->where('folio', $folio)
             ->with(['cargas', 'historial', 'user.socio'])
