@@ -56,12 +56,32 @@ export async function meApi(): Promise<UsuarioSesion> {
   return apiFetch<UsuarioSesion>('/auth/me')
 }
 
+export async function cambiarContrasenaApi(
+  passwordActual: string,
+  passwordNueva: string,
+  passwordConfirmacion: string,
+): Promise<void> {
+  if (sesionWebM01Habilitada()) {
+    await asegurarCsrfSanctum()
+  }
+  await apiFetch<void>('/auth/password', {
+    method: 'POST',
+    body: JSON.stringify({
+      password_actual: passwordActual,
+      password_nueva: passwordNueva,
+      password_nueva_confirmation: passwordConfirmacion,
+    }),
+  })
+}
+
 export async function logoutApi(): Promise<void> {
   try {
     if (sesionWebM01Habilitada()) {
       await asegurarCsrfSanctum()
     }
     await apiFetch('/auth/logout', { method: 'POST' })
+  } catch {
+    // Tras CP08 u otra revocación la cookie puede estar ya invalidada.
   } finally {
     clearToken()
   }

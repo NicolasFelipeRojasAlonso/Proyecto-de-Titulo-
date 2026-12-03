@@ -77,13 +77,15 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M02 SOC-11 incorporación UI rechazo · móvil+escritorio | **`8d8c2c9`** | 405 passed | OK (`index-sefTggdN.js`) | `prepare_e2e_m02_soc11.php`; **`E2E_M02_SOC11_INCORPORACION_RECHAZO_OK`** |
 | M02 INC-05/06 ventana e idempotencia · RN-02/RNF-03 | **`cb42fd4`** | **409** passed | OK (`index-sefTggdN.js`) | `M02IncorporacionInc0506Test`; zona `America/Santiago`; **PV-02 productivo pendiente** |
 | M02 INC-10/11 concurrencia y rollback · RNF-03 | **`95e45b9`** | 409 passed | OK | `M02IncorporacionInc1011Test`; **`VERIFY_M02_INC10_OK`**; M12 + CAR-10 |
-| **M01 sesión web CP01–CP07** | *(commit local)* | **417** passed | OK (`index-CxcHgqAQ.js`) | `M01SesionWebCpTest` CP01–CP07; comando `php vendor/bin/phpunit tests/Feature/M01SesionWebCpTest.php`; Playwright M01 **pendiente** (cierre en API); `VITE_M01_SESION_WEB`; **activación/recuperación/corte productivos pendientes** |
+| **M01 sesión web CP01–CP07 (API)** | `35c4a69` | **417** passed | OK (`index-CxcHgqAQ.js`) | `M01SesionWebCpTest` CP01–CP07; expiración con reloj controlado; `VITE_M01_SESION_WEB`; **activación/recuperación/corte productivos pendientes** ([`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md)) |
+| **M01 sesión web CP01–CP07 (Playwright)** | *(commit local 1)* | 419 passed | OK | `prepare_e2e_m01_sesion_web.php` → SQLite `m01_sesion_web_e2e.sqlite`; `M01_SESION_WEB=1` + `SANCTUM_STATEFUL_DOMAINS`; **`E2E_M01_SESION_WEB_OK`** socio+directorio cookie, recarga, ruta directiva bloqueada, logout en dos pestañas |
+| **M01 CP08 · cambio contraseña autenticado** | *(commit local 2)* | **419** passed | OK (`index-D79zs4Bh.js`) | `M01CambioContrasenaCpTest` + `POST /api/auth/password`; UI `CambioContrasenaPanel`; `m01_auth_version` + revocación Bearer/sesiones; **`E2E_M01_CAMBIO_CONTRASENA_OK`** |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    409 passed (2989 assertions)
-Duration: ~28s
+Tests:    419 passed (3079 assertions)
+Duration: ~29s
 ```
 
 ### Playwright (entregas 2026-12-02)
@@ -112,6 +114,10 @@ Duration: ~28s
 | P06 Finanzas rectificación UI (`prepare_e2e_m09_p06_rectificacion.php`, `e2e-m09-p06-rectificacion.mjs`) | `E2E_M09_P06_RECTIFICACION_OK consumo=120000 disponible=30000 contramovimiento=2` (formulario pantalla; 403 socio; cartola REVERTIDO) |
 | M02 incorporación UI (`prepare_e2e_m02_incorporacion.php`, `e2e-m02-incorporacion.mjs`) | `E2E_M02_INCORPORACION_OK` (aprobación única → socio + 2 cargas) |
 | M02→M03 incorporación socio UI (`prepare_e2e_m02_socio_incorporacion.php`, `e2e-m02-m03-incorporacion-ui.mjs`, `M03_PV01_VIGENCIA_SYNTH=1`) | **`E2E_M02_M03_INCORPORACION_UI_OK folio=000001 socio=3 CAR-03 VIG-01`** — carga incompleta por fila; `fecha_efectiva` 2027-03-01; PROGRAMADA/VIGENTE |
+| M01 sesión web cookie (`prepare_e2e_m01_sesion_web.php`, `e2e-m01-sesion-web.mjs`, SQLite `m01_sesion_web_e2e.sqlite`) | **`E2E_M01_SESION_WEB_OK socio+directorio cookie reload logout_2_pestanas`** — cuentas demo socio/directorio; sin Bearer en login web; API puertos libres (ej. `8022`/`5175`) |
+| M01 CP08 cambio contraseña (`e2e-m01-cambio-contrasena.mjs`; **misma SQLite** que sesión; `M01_E2E_SKIP_PREPARE=1` si el servidor ya usa la DB preparada) | **`E2E_M01_CAMBIO_CONTRASENA_OK cp08=web+bearer+relogin`** — fallo con clave incorrecta conserva sesión; cambio válido revoca 2ª pestaña + token previo |
+| M01 sesión web cookie (`prepare_e2e_m01_sesion_web.php`, `e2e-m01-sesion-web.mjs`, SQLite `m01_sesion_web_e2e.sqlite`) | **`E2E_M01_SESION_WEB_OK socio+directorio cookie reload logout_2_pestanas`** — cuentas demo socio/directorio; sin Bearer en login web; API puertos libres (ej. `8022`/`5175`) |
+| M01 CP08 cambio contraseña (`e2e-m01-cambio-contrasena.mjs`; **misma SQLite** que sesión; `M01_E2E_SKIP_PREPARE=1` si el servidor ya usa la DB preparada) | **`E2E_M01_CAMBIO_CONTRASENA_OK cp08=web+bearer+relogin`** — fallo con clave incorrecta conserva sesión; cambio válido revoca 2ª pestaña + token previo |
 | M02 SOC-11 rechazo incorporación (`prepare_e2e_m02_soc11.php`, `e2e-m02-soc11-incorporacion-rechazo.mjs`, SQLite `m02_soc11_e2e.sqlite`) | **`E2E_M02_SOC11_INCORPORACION_RECHAZO_OK folio_movil=000001 folio_escritorio=000002`** — regresión aprobación/rechazo (INC-09/SOC-11) |
 | M02 INC-10 resolución concurrente (`prepare_e2e_m02_incorporacion_concurrente.php`, `verify_m02_incorporacion_resolucion_concurrente.php`) | **`VERIFY_M02_INC10_OK folio=000001`** — dos revisores; un 200 y un 422 |
 | M05 escolaridad BEN-04 (`prepare_e2e_m05_beneficios.php`, `e2e-m05-escolaridad.mjs`, `M05_E2E_SKIP_PREPARE` opcional) | `E2E_M05_ESCOLARIDAD_OK folio=BEN-2026-001 importe=32000` |
@@ -239,6 +245,16 @@ cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB
 cd backend && php scripts/prepare_e2e_m02_incorporacion_concurrente.php
 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001
 php scripts/verify_m02_incorporacion_resolucion_concurrente.php http://127.0.0.1:8001
+# M01 sesión web + CP08 (SQLite aislada; no mezclar prepare con servidor vivo)
+cd backend && php scripts/prepare_e2e_m01_sesion_web.php
+M01_SESION_WEB=1 php scripts/serve_e2e_sqlite.php database/m01_sesion_web_e2e.sqlite 8022
+cd frontend && VITE_M01_SESION_WEB=true VITE_DEV_API_TARGET=http://127.0.0.1:8022 npm run dev -- --host=127.0.0.1 --port=5175 --strictPort
+cd frontend && M01_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8022 E2E_WEB_BASE=http://127.0.0.1:5175 node scripts/e2e-m01-sesion-web.mjs
+# CP08 (re-prepare solo si CP08 alteró claves; o reiniciar serve tras prepare)
+cd frontend && M01_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8022 E2E_WEB_BASE=http://127.0.0.1:5175 node scripts/e2e-m01-cambio-contrasena.mjs
+cd backend && php vendor/bin/phpunit
+cd frontend && npm run build
+
 # M02 SOC-11 / INC-09 UI (rechazo incorporación, SQLite aislada)
 cd backend && php scripts/prepare_e2e_m02_soc11.php
 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001

@@ -41,6 +41,7 @@ Route::post('/auth/login', [AuthController::class, 'login']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::post('/auth/password', [AuthController::class, 'cambiarContrasena']);
     Route::get('/auth/me', [AuthController::class, 'me']);
 
     Route::middleware(EnsureRolDirectorio::class)->prefix('directorio')->group(function () {

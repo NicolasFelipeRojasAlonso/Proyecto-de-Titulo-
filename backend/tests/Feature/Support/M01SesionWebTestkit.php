@@ -75,6 +75,27 @@ trait M01SesionWebTestkit
      * @param  array<string, mixed>  $data
      * @param  array<string, string>  $headers
      */
+    protected function getJsonSoloBearer(TestCase $test, string $uri, string $bearer, array $headers = []): TestResponse
+    {
+        $ref = new \ReflectionClass($test);
+        $prop = $ref->getProperty('withCredentials');
+        $prop->setAccessible(true);
+        $prev = $prop->getValue($test);
+        $prop->setValue($test, false);
+        $cookies = $ref->getProperty('defaultCookies');
+        $cookies->setAccessible(true);
+        $prevCookies = $cookies->getValue($test);
+        $cookies->setValue($test, []);
+        $test->flushHeaders();
+        try {
+            return $test->withToken($bearer)->withHeaders($headers)->getJson($uri);
+        } finally {
+            $prop->setValue($test, $prev);
+            $cookies->setValue($test, $prevCookies);
+            $test->flushHeaders();
+        }
+    }
+
     protected function postJsonSoloBearer(
         TestCase $test,
         string $uri,

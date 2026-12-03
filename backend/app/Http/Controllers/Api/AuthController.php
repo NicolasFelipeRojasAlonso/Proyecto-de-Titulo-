@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\M01\M01CambioContrasenaService;
 use App\Services\M01\M01CredencialesService;
 use App\Services\M01\M01SesionWebService;
 use App\Services\M11\ResolverCapacidadesEfectivas;
@@ -96,5 +97,27 @@ class AuthController extends Controller
             'fecha_habilitacion_beneficios' => $socio?->fecha_habilitacion_beneficios?->format('Y-m-d'),
             'capacidades_m11' => $capacidades->resolver($user)->toArray(),
         ]);
+    }
+
+    public function cambiarContrasena(Request $request, M01CambioContrasenaService $cambio)
+    {
+        $data = $request->validate([
+            'password_actual' => ['required', 'string'],
+            'password_nueva' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $user = $request->user();
+        if ($user === null) {
+            return response()->json(['message' => 'No autenticado.'], 401);
+        }
+
+        $cambio->cambiarSesionValida(
+            $user,
+            $request,
+            $data['password_actual'],
+            $data['password_nueva'],
+        );
+
+        return response()->noContent();
     }
 }
