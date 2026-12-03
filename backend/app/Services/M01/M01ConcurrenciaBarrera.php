@@ -18,7 +18,8 @@ final class M01ConcurrenciaBarrera
         $worker = getenv('M01_CONCURRENCIA_WORKER') ?: 'default';
         touch($dir.'/at_recurso_'.$worker);
 
-        $deadline = microtime(true) + (int) config('bienestar.m01.concurrencia_barrier_segundos', 30);
+        $seg = (int) (getenv('M01_BARRIER_SEG') ?: config('bienestar.m01.concurrencia_barrier_segundos', 30));
+        $deadline = microtime(true) + max(5, $seg);
         while (! is_file($dir.'/at_recurso_w1') || ! is_file($dir.'/at_recurso_w2')) {
             if (microtime(true) > $deadline) {
                 throw new HttpException(503, 'Barrera M01 expirada en '.$fase);

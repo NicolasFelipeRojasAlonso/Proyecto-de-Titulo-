@@ -1,7 +1,7 @@
 # Estado de cierre por módulo (M01–M15)
 
-**Corte de auditoría:** commits locales **`cfg08-fix`** + **`m15-cp09-17-18`** (`feature/roles-permisos`, 2026-12-03; base `a05364e`).  
-**Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **`465` OK** / `3406` assertions) — **1 fallo intermitente** `M01CarreraSesionCpTest::cp12_*` (barrera dual SQLite, no regresión M14/M15).
+**Corte de auditoría:** **`d98750e`** → commits locales M15-CP18 E2E + M01-CP12 barrera (`feature/roles-permisos`, 2026-12-03).  
+**Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **`466` OK** / `3410` assertions).
 
 **Ámbito demo:** `local` / `testing`, datos sintéticos y flags `*_SYNTH` documentados en `config/bienestar.php`. **Productivo** ≠ bloqueo del piloto demo salvo casos sin evidencia aplicable al alcance demo.
 
@@ -19,7 +19,7 @@
 | CP09–CP10 invitación | `M01InvitacionActivacionCpTest`, `E2E_M01_INVITACION_OK` | `90dc85b` | OK |
 | CP11–CP13 recuperación | `M01RecuperacionCpTest`, `E2E_M01_RECUPERACION_OK` | `4b5bd96` | OK |
 | CP14 carrera login↔recuperación | `M01CarreraSesionCpTest::cp14_*` | `99cc4c2` | OK |
-| **CP12 barrera doble confirmación** | `M01CarreraSesionCpTest::cp12_dos_confirmaciones_con_barrera_un_solo_exito` | *(commit CP12 fix)* | **OK** · 10/10 aisladas + suite **447** sin skip (véase § CP12) |
+| **CP12 barrera doble confirmación** | `M01CarreraSesionCpTest::cp12_dos_confirmaciones_con_barrera_un_solo_exito` | commit M01-CP12 | **OK** · 5/5 aisladas + **2× suite 466** (véase § CP12) |
 | CP15 correo sim | `M01CorreoEntregaCpTest` | `df86665` | OK |
 | CP16 recuperación asistida | `M01RecuperacionAsistidaCpTest` | `35f0bc3` | OK |
 | CP17 privacidad | `M01PrivacidadNavegadorCpTest`, `E2E_M01_PRIVACIDAD_NAVEGADOR_OK` | `ce8712f` | OK (HTTPS municipal pendiente) |
@@ -28,16 +28,18 @@
 
 | Estado demo | **Completo** — alcance demo CP01–CP19 acreditado en sintético (CP12 estable desde commit CP12 fix). |
 | Pendiente **municipal** | Activación sesión web, recuperación/correo productivos, PV-08, PV-13 almacén compartido productivo, PV-14 corte cookies, HTTPS CP17 ([`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md)). |
-| Pendiente **técnico** | Solapamiento CP12 bajo carga suite; validación limitador multi-instancia (Redis) fuera de SQLite archivo. |
-| Siguiente acción | Ejecutar `php vendor/bin/phpunit --filter cp12_dos_confirmaciones` aislado o repetir barrera en motor institucional; luego calibrar `m01_limite_contadores` en almacén compartido (PV-13). |
+| Pendiente **técnico** | Validación limitador multi-instancia (Redis/PV-13) fuera de SQLite archivo; motor institucional para réplica CP12. |
+| Siguiente acción | Calibrar `m01_limite_contadores` en almacén compartido (PV-13). |
 
-### CP12 · causa raíz y corrección (auditoría `f3da84a` → fix)
+### CP12 · causa raíz y corrección (corte `d98750e` → barrera pre-HTTP)
 
-| Síntoma histórico | Causa | Corrección |
-|-------------------|-------|------------|
-| Skip en suite completa / traza &lt; 2 | (1) Workers sin barrera **pre-HTTP** — uno terminaba la confirmación antes de que el otro entrara; (2) segundo worker bloqueado por **mismo IP** antes de la transacción; (3) filas en `m01_concurrencia_traza` insertadas **dentro** de la transacción perdedora y revertidas por rollback; (4) proceso PHPUnit mantenía SQLite abierto → `database is locked` entre workers. | Barrera `bootstrap_w1/w2` + `confirm_prehttp` en worker (`M01_CP12_DUAL_CONFIRM`); sync **`antes_lock_usuario` fuera de transacción** solo en CP12 dual; IP distinta por worker; traza en **archivos** bajo `M01_CONCURRENCIA_BARRIER_DIR`; `PRAGMA WAL` + `busy_timeout`; SQLite dedicado por corrida; `DB::disconnect` antes de `proc_open`. |
-| Verificación | Funcional: exactamente **un** HTTP 204 y contraseña del worker ganador. Concurrencia: archivos `traza_{w1,w2}_confirm_prehttp` y `traza_{w1,w2}_antes_lock_usuario`. | **PHPUnit `447` OK, 0 skipped** (3264 assertions). |
-| Corrida 2026-12-03 (post-`dfa52df`) | **1.ª suite completa:** fallo intermitente `cp12_dos_confirmaciones` (w1/w2 status 500/503, sin 204). **Reintento inmediato:** **452 OK**. **CP12 aislado:** OK. | Documentar reintento en CI; véase § M01 pendiente técnico. |
+| Síntoma | Diagnóstico por worker (`ultima_fase` / `error`) | Corrección |
+|---------|--------------------------------------------------|------------|
+| **503** `confirm_bootstrap_barrier_timeout` | Un worker no alcanzó `bootstrap_w{1,2}` (arranque PHP lento bajo carga suite). | Plazo unificado `M01_BARRIER_SEG` (45 s) en bootstrap y `M01ConcurrenciaBarrera::sincronizar`. |
+| **503** `confirm_prehttp_barrier_timeout` | Un worker registró `confirm_prehttp` y el otro aún no — **solapamiento pre-HTTP insuficiente**. | Espera explícita `traza_w{1,2}_confirm_prehttp` **antes** de llamar a `/recuperaciones/confirmar`. |
+| **503** `barrera_m01_expirada` | `antes_lock_usuario` dentro del servicio — el par no llegó a `at_recurso_w{1,2}` a tiempo. | Misma ventana `M01_BARRIER_SEG`; captura `ultima_fase` hasta `confirmar_enlace`. |
+| **500** sin 204 | Excepción no controlada en worker (p. ej. terminate sin respuesta). | `try/catch` en `m01_carrera_worker.php`; salida JSON con `excepcion` + `ultima_fase`. |
+| Verificación 2026-12-03 | Funcional: **1×204** + contraseña ganadora; solapamiento `confirm_prehttp` y `antes_lock_usuario`. | **5× CP12 aislado OK** + **2× suite 466 OK** (3410 assertions). |
 
 ---
 
@@ -258,7 +260,7 @@
 | Correo simulado | `M15CorreoEntregaTest` | `f1a5064` | OK |
 | **CP09** diferencia global aportes | `M15Cp09Cp17Cp18Test::cp09_*` | commit 2 | OK — aviso **solo directorio**, sin inferir socios |
 | **CP17** export / recuperación M01 | `M15Cp09Cp17Cp18Test::cp17_*` | commit 2 | OK — enlace portal, sin adjunto ni token M01 en M15 |
-| **CP18** teclado y viewports | `e2e-m15-cp18-accesibilidad.mjs` (`E2E_M15_CP18_OK`) | commit 2 | OK (360/768/1920 px) |
+| **CP18** teclado y viewports | `M15Cp09Cp17Cp18Test` (API), `VERIFY_M15_ANTIGUEDAD_HTTP_OK`, `E2E_M15_CP18_OK viewports=360,768,1920` (`18190`/`5188`) | commit M15-CP18 | OK — Tab en filtros; contador en encabezado; nivel `SEGUIMIENTO` en `SAL-E2E-ANTIG` |
 
 | Estado demo | **Parcial** — flujos 1–2, CP09/17/18 y correo sim OK; scheduler/correo institucional no demo. |
 | Pendiente **municipal** | Correo/scheduler productivo INT-12; escalaciones productivas. |
@@ -292,9 +294,9 @@ No se incluyen en el conteo **por módulo** (15).
 
 ## Tres pendientes técnicos prioritarios (orden)
 
-1. **M01 CP12** — Acreditar solapamiento concurrente en confirmación de recuperación (`M01CarreraSesionCpTest::cp12_*`) de forma estable en CI (motor distinto de SQLite bajo carga o corrida aislada obligatoria en pipeline).
-2. **M01 CP18 / PV-13** — Validar `m01_limite_contadores` en almacén compartido real (Redis u otro) con dos instancias HTTP, no solo SQLite + worker PHPUnit.
-3. **M06 LOT Excel** — Homologación técnica de plantillas Navidad/Vacaciones productivas (fixtures oficiales + hashes en verify) antes del corte municipal de importación.
+1. **M01 CP18 / PV-13** — Validar `m01_limite_contadores` en almacén compartido real (Redis u otro) con dos instancias HTTP, no solo SQLite + worker PHPUnit.
+2. **M06 LOT Excel** — Homologación técnica de plantillas Navidad/Vacaciones productivas (fixtures oficiales + hashes en verify) antes del corte municipal de importación.
+3. **M15 productivo** — Cola/cron `m15:evaluar-escalaciones` + correo institucional (sin bloquear demo CP09/17/18).
 
 ---
 

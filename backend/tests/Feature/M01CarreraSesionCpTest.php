@@ -220,15 +220,17 @@ class M01CarreraSesionCpTest extends TestCase
 
         $exitos = ($b1['status'] === 204 ? 1 : 0) + ($b2['status'] === 204 ? 1 : 0);
         $resumenWorkers = sprintf(
-            'w1: status=%s exit=%s worker=%s error=%s | w2: status=%s exit=%s worker=%s error=%s',
+            'w1: status=%s exit=%s fase=%s error=%s body=%s | w2: status=%s exit=%s fase=%s error=%s body=%s',
             (string) ($b1['status'] ?? '?'),
             (string) $c1,
-            (string) ($b1['worker'] ?? '?'),
+            (string) ($b1['ultima_fase'] ?? '—'),
             (string) ($b1['error'] ?? '—'),
+            json_encode($b1['body'] ?? null, JSON_UNESCAPED_UNICODE),
             (string) ($b2['status'] ?? '?'),
             (string) $c2,
-            (string) ($b2['worker'] ?? '?'),
+            (string) ($b2['ultima_fase'] ?? '—'),
             (string) ($b2['error'] ?? '—'),
+            json_encode($b2['body'] ?? null, JSON_UNESCAPED_UNICODE),
         );
 
         $this->assertSame(
