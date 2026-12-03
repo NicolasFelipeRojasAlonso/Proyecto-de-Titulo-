@@ -80,10 +80,11 @@ foreach ($trazas->groupBy('worker') as $w => $rows) {
     $ini = null;
     $fin = null;
     foreach ($rows as $row) {
-        if (str_starts_with($row->fase, 'inicio_transaccion')) {
-            $ini = (int) $row->microtime_us;
+        if (in_array($row->fase, ['antes_lock_recurso', 'inicio_transaccion'], true)) {
+            $t = (int) $row->microtime_us;
+            $ini = $ini === null ? $t : min($ini, $t);
         }
-        if (str_starts_with($row->fase, 'commit_carga_')) {
+        if (str_starts_with((string) $row->fase, 'commit_carga_')) {
             $fin = (int) $row->microtime_us;
         }
     }
@@ -97,6 +98,13 @@ if (isset($ventanas['w1'], $ventanas['w2'])) {
     [$b0, $b1] = $ventanas['w2'];
     $solapamiento = $a0 <= $b1 && $b0 <= $a1;
 }
+$postBarrera = $trazas->where('fase', 'post_barrera_sincronizada');
+if ($postBarrera->count() >= 2 && $solapamiento) {
+    $spreadUs = $postBarrera->max('microtime_us') - $postBarrera->min('microtime_us');
+    fwrite(STDERR, "traza_post_barrera_spread_us={$spreadUs}\n");
+} elseif ($postBarrera->count() < 2) {
+    fwrite(STDERR, "traza_post_barrera_insuficiente count={$postBarrera->count()}\n");
+}
 
 $cargas = Illuminate\Support\Facades\DB::table('cargas_familiares')
     ->where('socio_id', $meta['socio_id'])
@@ -106,7 +114,7 @@ $intervalos = Illuminate\Support\Facades\DB::table('carga_familiar_vigencias')
     ->where('carga_id', $id1)
     ->count();
 
-$overlapTag = $solapamiento ? 'overlap_demostrado' : 'overlap_pendiente';
+$overlapTag = ($solapamiento && $postBarrera->count() >= 2) ? 'overlap_demostrado' : 'overlap_pendiente';
 echo "VERIFY_M03_ALTA_CONCURRENTE_DUAL_OK carga={$id1} intervalos={$intervalos} cargas_run={$cargas} {$overlapTag}\n";
 
 // Conflicto: mismas condiciones RUN, claves distintas, nombres distintos
@@ -119,6 +127,8 @@ Illuminate\Support\Facades\DB::table('m03_alta_carga_idempotencia')->truncate();
 @unlink($barrierDir.'/go');
 @unlink($barrierDir.'/ready_w1');
 @unlink($barrierDir.'/ready_w2');
+@unlink($barrierDir.'/entered_w1');
+@unlink($barrierDir.'/entered_w2');
 
 foreach ([
     ['w1', 'vig04-conf-a', $meta['run_formato_a'], 'Nombre conflicto A'],

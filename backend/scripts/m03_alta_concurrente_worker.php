@@ -39,6 +39,24 @@ while (! is_file($go)) {
     usleep(2000);
 }
 
+touch($barrierDir.'/entered_'.$worker);
+$deadline = microtime(true) + 30;
+while (! is_file($barrierDir.'/entered_w1') || ! is_file($barrierDir.'/entered_w2')) {
+    if (microtime(true) > $deadline) {
+        fwrite(STDERR, "worker {$worker}: barrier entered timeout\n");
+        exit(1);
+    }
+    usleep(500);
+}
+Illuminate\Support\Facades\DB::table('m03_concurrencia_traza')->insert([
+    'worker' => substr($worker, 0, 32),
+    'fase' => 'post_barrera_sincronizada',
+    'idempotency_key' => substr($clave, 0, 120),
+    'microtime_us' => (int) (microtime(true) * 1_000_000),
+    'created_at' => now(),
+    'updated_at' => now(),
+]);
+
 $email = getenv('M03_WORKER_ACTOR_EMAIL') ?: 'directorio@peralillo.demo';
 $actor = App\Models\User::query()->where('email', $email)->firstOrFail();
 $svc = $app->make(App\Services\M03\M03DirectorioAltaCargaService::class);

@@ -38,7 +38,7 @@ Política vigencia directorio en piloto: `M03_PV01_VIGENCIA_SYNTH=1` (`bienestar
 | VIG-01 | `IncorporacionM03CargaTest::vig01…`; **`E2E_M02_M03_INCORPORACION_UI_OK`** (`fecha_efectiva` UI, `programada` / vigente por fecha) | — |
 | VIG-02 | PHPUnit + `E2E_M03_VIGENCIA_OK` + **`E2E_M03_VIGENCIA_UI_OK`** | — |
 | VIG-03 | Igual que VIG-02 (UI + API) | — |
-| VIG-04 | **`M03AltaCargaDirectorioTest`**; **`VERIFY_M03_ALTA_CONCURRENTE_OK`** (curl); motor dual **`verify_m03_alta_concurrente_dual.php`** (idempotencia misma clave + conflicto nombre distinto) | Corregido 2026-12-02: carrera con clave compartida (re-check idempotencia bajo lock + mismo `nombre` en ambos workers). **`overlap_demostrado`** solo si el script lo imprime tras traza; revalidar en Ghostty tras pull |
+| VIG-04 | **`M03AltaCargaDirectorioTest`**; dual **`VERIFY_M03_ALTA_CONCURRENTE_DUAL_OK`** + conflicto **200/409** (Ghostty 2026-12-02, post-`76897e0`) | Idempotencia mismo ID (`76897e0`); barrera `entered_*` + trazas `post_barrera_sincronizada` / `antes_lock_recurso` para **`overlap_demostrado`**. En Ghostty: escenarios OK, primera corrida **`overlap_pendiente`** → barrera ampliada en commit posterior |
 | VIG-05 | **`M03AltaCargaDirectorioTest`** (revisión 202 / bloqueo 409 política validada) | Producción sin sintético (PV-M03-02) |
 | VIG-06 | **`M03RectificacionRunDirectorioTest`** (5/5 en PHPUnit directo); Playwright **`e2e-m03-rectificacion-run-ui.mjs`** + regresión baja/reactivación **no re-ejecutados** en verificación 2026-12-02 (bloqueo `fork`/`uv_thread_create`) | Producción PV-M03-06 municipal; E2E: preparar con `prepare_e2e_m03_rectificacion_run.php` |
 | VIG-07 | `M03VigenciaDirectorioTest::rechazo_cambio…` | UI rechazo (solo API hoy) |
@@ -109,17 +109,12 @@ Salida dual: `VERIFY_M03_ALTA_CONCURRENTE_DUAL_OK … overlap_demostrado|overlap
 ### Rectificación RUN VIG-06 (PV-M03-06)
 
 ```bash
-cd backend && M03_PV01_VIGENCIA_SYNTH=1 M03_PV06_RECTIFICACION_RUN_SYNTH=1 php scripts/prepare_e2e_m03_rectificacion_run.php
-M03_PV01_VIGENCIA_SYNTH=1 M03_PV06_RECTIFICACION_RUN_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001
-cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
-cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB_BASE=http://127.0.0.1:5173 \
-  NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m03-rectificacion-run-ui.mjs
-# Regresión baja/reactivación (misma SQLite tras serve):
-cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 \
-  NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m03-vigencia-baja-reactivacion.mjs
+# Batería completa (puertos por defecto 18081 / 15173 si 8001/5173 ocupados):
+E2E_API_PORT=18081 E2E_WEB_PORT=15173 bash scripts/run_m03_verificacion_local.sh
+# Playwright E2E: paquete docs/evidencias-ea2 (playwright ^1.65) — el script ejecuta npx playwright install chromium
 ```
 
-Salidas esperadas: `E2E_M03_RECTIFICACION_RUN_OK` · `E2E_M03_VIGENCIA_OK`
+Salidas esperadas: `PHPUNIT_OK` · `BUILD_OK hash=index-*.js` · `VERIFY_M03_ALTA_CONCURRENTE_DUAL_*` · `overlap_demostrado|overlap_pendiente` · `E2E_M03_RECTIFICACION_RUN_OK` · `E2E_M03_VIGENCIA_OK`
 
 ### PHPUnit
 
@@ -130,15 +125,14 @@ cd backend && composer test-direct
 # o: php vendor/bin/phpunit
 ```
 
-### Verificación de cierre (2026-12-02 · post-`f2058d0`)
+### Verificación de cierre (Ghostty · 2026-12-02 · post-`76897e0`)
 
-| Comando | Resultado | Notas |
-|---------|-----------|--------|
-| `php artisan test` | **Bloqueado** | `proc_open(): posix_spawn() failed` (Symfony `Process` al arrancar `artisan test`, `artisan:16`) |
-| `php vendor/bin/phpunit` | **385 OK · 2 errores** | **387** tests, **2834** aserciones, ~26 s, PHP 8.5.4. Errores: `M11CupoConcurrenciaAccTest::acc_02_*`, `acc_03_*` (líneas 69 y 100, `proc_open` EAGAIN). Resto verde (incl. `M03RectificacionRunDirectorioTest`, VIG-10, BEN-06, alta M03) |
-| `npm run build` / `vite build` | **Bloqueado** | Node: `uv_thread_create` / `WorkerThreadsTaskRunner` (OS 11 `WouldBlock`) |
-| `php scripts/verify_m03_alta_concurrente_dual.php` | **Bloqueado** | `prepare` vía `passthru`: `sh: Cannot fork` |
-| Playwright rectificación + vigencia | **No ejecutado** | Requiere `serve_e2e_sqlite` + Vite + Chromium (múltiples `fork`) |
+| Paso | Resultado | Notas |
+|------|-----------|--------|
+| `php vendor/bin/phpunit` | **OK** | **387** tests, **2840** aserciones (incl. M11 concurrencia) |
+| `npm run build` | **OK** | Vite ~722 ms (`BUILD_OK` en script) |
+| `verify_m03_alta_concurrente_dual.php` | **OK escenarios** | Mismo `carga_id` + conflicto **200/409**; log **`overlap_pendiente`** → barrera `entered_*` en commits posteriores |
+| E2E rectificación / vigencia | **Pendiente** | Puertos **8001/5173** ocupados; falta **`chromium_headless_shell`** Playwright → script usa puertos **18081/15173** + `npx playwright install chromium` en `docs/evidencias-ea2` |
 
 **Causa raíz EAGAIN (evidencia 2026-12-02):** cgroup **`app-cursor-7308.scope`** (shell del agente Cursor): **`pids.current` = `pids.max` = 14335**, `pids.events max 489`. **`ulimit -u` = 47786** (no limita). **MemAvailable ~3,2 GiB.** Fallan `fork` / `proc_open` / hilos Node. Diagnóstico archivado en `docs/m03_pids_diagnostico_2026-12-02.txt`.
 
@@ -150,4 +144,4 @@ bash scripts/run_m03_verificacion_local.sh
 
 La salida completa queda en `backend/storage/logs/m03_verificacion_evidencia.txt` (no versionar). Tras ejecución local, actualizar esta sección con hash de build, línea `overlap_*` del dual y salidas E2E.
 
-Cierre implementación (dic 2026, rama `feature/roles-permisos`): commits **`749cc30`** (VIG-06) · **`e2d5e41`** (VIG-04) · **`f2058d0`** (docs) · **`faf2a96`** · **`45b60d8`** (diagnóstico EAGAIN + script local). Revalidar en estación local con margen de procesos: build `index-*.js`, salida dual con `overlap_*`, `E2E_M03_RECTIFICACION_RUN_OK`, `E2E_M03_VIGENCIA_*`.
+Cierre implementación (dic 2026, rama `feature/roles-permisos`): **`76897e0`** (dual idempotencia) · **`87597d4`** (BUILD basename) · script local con puertos configurables. Tras pull: `E2E_API_PORT=18081 E2E_WEB_PORT=15173 bash scripts/run_m03_verificacion_local.sh` y confirmar **`overlap_demostrado`** + E2E.

@@ -92,8 +92,9 @@ final class M03DirectorioAltaCargaService
 
         try {
             return DB::transaction(function () use ($actor, $socioId, $nombre, $runNorm, $fecha, $clave, $idempotencyKey) {
-                $this->trazaConcurrencia($idempotencyKey, 'inicio_transaccion');
+                $this->trazaConcurrencia($idempotencyKey, 'antes_lock_recurso');
                 Socio::query()->whereKey($socioId)->lockForUpdate()->firstOrFail();
+                $this->trazaConcurrencia($idempotencyKey, 'inicio_transaccion');
 
                 $previoEnTx = DB::table('m03_alta_carga_idempotencia')->where('clave', $clave)->first();
                 if ($previoEnTx !== null) {
