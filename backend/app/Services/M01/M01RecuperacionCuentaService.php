@@ -108,6 +108,7 @@ final class M01RecuperacionCuentaService
                 M01EnlaceAccesoService::PROPOSITO_RECUPERACION,
                 '/recuperar',
                 $emision['token'],
+                $emision['enlace'],
             );
 
             $fila->forceFill(['estado' => 'PROCESADA'])->save();
@@ -127,6 +128,8 @@ final class M01RecuperacionCuentaService
                 $reloj,
             );
 
+            M01ConcurrenciaBarrera::sincronizar('antes_lock_usuario');
+
             $user = User::query()->whereKey($enlace->user_id)->lockForUpdate()->firstOrFail();
 
             if ((string) $user->m01_estado_cuenta !== 'activa' || $user->email_verified_at === null) {
@@ -141,6 +144,8 @@ final class M01RecuperacionCuentaService
             if ($password !== $passwordConfirmation) {
                 throw ValidationException::withMessages(['password_confirmation' => ['La confirmación no coincide.']]);
             }
+
+            M01ConcurrenciaBarrera::sincronizar('antes_commit_revocacion');
 
             $this->revocacion->aplicarNuevaContrasena($user, $password);
             $this->enlaces->marcarConsumido($enlace);

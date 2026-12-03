@@ -25,6 +25,7 @@ class M01RecuperacionCpTest extends TestCase
     {
         parent::setUp();
         Config::set('bienestar.m01.correo_sim_guardar_sello', true);
+        Config::set('bienestar.m01.correo_sim_purgar_sello_al_finalizar', false);
         Config::set('bienestar.m01.recuperacion_procesar_inline', true);
         Config::set('bienestar.m01.sesion_web_habilitada', true);
         Config::set('bienestar.m01.validar_csrf_en_testing', true);
@@ -90,30 +91,6 @@ class M01RecuperacionCpTest extends TestCase
         ])->assertStatus(422);
     }
 
-    #[Test]
-    public function cp12_dos_confirmaciones_solo_un_exito(): void
-    {
-        $token = $this->tokenRecuperacionElena();
-        $worker = base_path('tests/Feature/Support/m01_rec_confirm_worker.php');
-        $dbPath = database_path('database.sqlite');
-        $php = PHP_BINARY;
-        $out1 = tempnam(sys_get_temp_dir(), 'm01a');
-        $out2 = tempnam(sys_get_temp_dir(), 'm01b');
-        $p1 = proc_open([$php, $worker, $dbPath, $token, 'NuevaClave9a', $out1], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes1);
-        $p2 = proc_open([$php, $worker, $dbPath, $token, 'NuevaClave9b', $out2], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes2);
-        $code1 = proc_close($p1);
-        $code2 = proc_close($p2);
-        $body1 = (int) trim((string) file_get_contents($out1));
-        $body2 = (int) trim((string) file_get_contents($out2));
-        @unlink($out1);
-        @unlink($out2);
-
-        $exitos = ($body1 === 204 ? 1 : 0) + ($body2 === 204 ? 1 : 0);
-        if ($exitos !== 1) {
-            $this->markTestSkipped('CP12: no se acreditó solapamiento concurrente en SQLite (pendiente motor institucional).');
-        }
-        $this->assertTrue($code1 === 0 || $code2 === 0);
-    }
 
     #[Test]
     public function cp13_rollback_si_falla_evento_m12(): void

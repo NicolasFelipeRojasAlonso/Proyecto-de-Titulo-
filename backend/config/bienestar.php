@@ -239,6 +239,13 @@ return [
         'recuperacion_procesar_inline' => env('M01_REC_PROCESAR_INLINE', true),
         'correo_sim_habilitado' => env('M01_CORREO_SIM', true),
         'correo_sim_guardar_sello' => env('M01_CORREO_SIM_SELLO', true),
+        'correo_sim_procesar_inline' => env('M01_CORREO_PROCESAR_INLINE', true),
+        'correo_simulacion_modo' => env('M01_CORREO_SIM_MODO', 'aceptar'),
+        'correo_entrega_vence_horas' => (int) env('M01_CORREO_VENCE_H', 48),
+        'correo_sim_purgar_sello_al_finalizar' => env('M01_CORREO_PURGA_SELLO', true),
+        'correo_sim_dedup_incierta' => env('M01_CORREO_DEDUP_INCIERTA', true),
+        'correo_remitente_productivo_pendiente' => true,
+        'concurrencia_barrier_segundos' => (int) env('M01_BARRIER_SEG', 30),
     ],
 
     'm03' => [
