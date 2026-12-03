@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { loginApi, logoutApi, meApi, type UsuarioSesion } from '../api/auth'
-import { getToken } from '../api/client'
+import { getToken, sesionWebM01Habilitada } from '../api/client'
 import type { Rol } from '../types'
 
 export const autenticado = ref(false)
@@ -40,13 +40,13 @@ export async function cambiarRol() {
 
 /** Recarga capacidades M11 desde GET /auth/me sin cerrar sesión (contrato login intacto). */
 export async function refrescarCapacidadesSesion(): Promise<void> {
-  if (!getToken()) return
+  if (!sesionWebM01Habilitada() && !getToken()) return
   const user = await meApi()
   aplicarUsuario(user)
 }
 
 export async function restaurarSesion(): Promise<boolean> {
-  if (!getToken()) return false
+  if (!sesionWebM01Habilitada() && !getToken()) return false
   restaurandoSesion.value = true
   try {
     const user = await meApi()

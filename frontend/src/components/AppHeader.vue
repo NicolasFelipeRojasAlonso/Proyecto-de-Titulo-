@@ -60,7 +60,7 @@ async function cerrarSesion() {
         <span class="user__name">{{ usuarioDemo.nombre }}</span>
         <span class="user__role">{{ usuarioDemo.cargo }}</span>
       </div>
-      <button class="btn btn-secondary btn-sm" type="button" @click="cerrarSesion">Salir</button>
+      <button class="btn btn-secondary btn-sm" type="button" data-testid="app-salir" @click="cerrarSesion">Salir</button>
     </div>
   </header>
 </template>

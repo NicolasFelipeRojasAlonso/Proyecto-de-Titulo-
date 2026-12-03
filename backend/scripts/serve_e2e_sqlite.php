@@ -28,6 +28,8 @@ $m03Pv02 = getenv('M03_PV02_RUN_CRUCE_SYNTH') ?: '0';
 $m03Pv02Pol = getenv('M03_PV02_RUN_POLITICA_VALIDADA') ?: '0';
 $m03Pv06 = getenv('M03_PV06_RECTIFICACION_RUN_SYNTH') ?: '0';
 $m03Pv10 = getenv('M03_PV10_BACKFILL_SYNTH') ?: '0';
+$m01Web = getenv('M01_SESION_WEB') ?: '0';
+$sanctumStateful = getenv('SANCTUM_STATEFUL_DOMAINS') ?: '127.0.0.1:5173,127.0.0.1:5174,127.0.0.1:5175,localhost:5173,localhost,127.0.0.1';
 $env = 'DB_CONNECTION=sqlite'
     .' DB_DATABASE='.escapeshellarg($sqlite)
     .' APP_ENV=local'
@@ -37,7 +39,9 @@ $env = 'DB_CONNECTION=sqlite'
     .' M03_PV02_RUN_CRUCE_SYNTH='.escapeshellarg($m03Pv02)
     .' M03_PV02_RUN_POLITICA_VALIDADA='.escapeshellarg($m03Pv02Pol)
     .' M03_PV06_RECTIFICACION_RUN_SYNTH='.escapeshellarg($m03Pv06)
-    .' M03_PV10_BACKFILL_SYNTH='.escapeshellarg($m03Pv10);
+    .' M03_PV10_BACKFILL_SYNTH='.escapeshellarg($m03Pv10)
+    .' M01_SESION_WEB='.escapeshellarg($m01Web)
+    .' SANCTUM_STATEFUL_DOMAINS='.escapeshellarg($sanctumStateful);
 $cmd = $env.' php artisan serve --host=127.0.0.1 --port='.escapeshellarg($port);
 passthru($cmd, $code);
 exit($code);
