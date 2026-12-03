@@ -71,6 +71,7 @@ class DirectorioCargaVigenciaController extends Controller
         $data = $request->validate([
             'revision_carga_esperada' => ['required', 'integer', 'min:1'],
             'causal' => ['required', 'string', 'min:8', 'max:255'],
+            'resolucion_pendiente_id' => ['nullable', 'integer', 'min:1'],
         ]);
         try {
             return response()->json($service->registrarRechazoPropuesta(
@@ -79,6 +80,7 @@ class DirectorioCargaVigenciaController extends Controller
                 $cargaId,
                 (int) $data['revision_carga_esperada'],
                 $data['causal'],
+                isset($data['resolucion_pendiente_id']) ? (int) $data['resolucion_pendiente_id'] : null,
             ));
         } catch (M11ConflictoException $e) {
             return response()->json(['message' => $e->getMessage(), 'code' => $e->codigo], 409);

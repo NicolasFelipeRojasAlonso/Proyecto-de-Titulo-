@@ -102,10 +102,26 @@ class M03VigenciaDirectorioTest extends TestCase
     public function rechazo_cambio_conserva_vigencia_vig_07(): void
     {
         Sanctum::actingAs($this->admin);
+        $pendienteId = DB::table('carga_familiar_resoluciones')->insertGetId([
+            'carga_id' => $this->cargaId,
+            'socio_id' => $this->socio->id,
+            'tipo' => 'CAMBIO_PROPUESTO',
+            'estado' => 'PENDIENTE',
+            'fecha_efectiva' => '2026-12-20',
+            'causal' => 'Cambio propuesto sin confirmar',
+            'evidencia_privada' => null,
+            'revision_carga' => 1,
+            'resolucion_ref' => hash('sha256', 'M03|PENDIENTE|TEST'),
+            'actor_id' => $this->admin->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
         $this->postJson("/api/directorio/socios/{$this->socio->id}/cargas/{$this->cargaId}/rechazar-cambio", [
             'revision_carga_esperada' => 1,
             'causal' => 'Propuesta rechazada sin aplicar cambio',
+            'resolucion_pendiente_id' => $pendienteId,
         ])->assertOk();
+        $this->assertSame('RECHAZADA', DB::table('carga_familiar_resoluciones')->where('id', $pendienteId)->value('estado'));
 
         $this->assertSame(1, (int) CargaFamiliar::query()->find($this->cargaId)->revision_identidad);
         $this->assertTrue($this->consultar('2026-09-30')['acreditada']);

@@ -275,6 +275,7 @@ final class M03DirectorioCargaVigenciaService
         int $cargaId,
         int $revisionEsperada,
         string $causal,
+        ?int $resolucionPendienteId = null,
     ): array {
         $this->acceso->puedeResolverVigencia($actor);
         $carga = $this->obligarCarga($socioId, $cargaId);
@@ -282,20 +283,44 @@ final class M03DirectorioCargaVigenciaService
             throw new M11ConflictoException('VERSION_OBSOLETA', 'La revisión de la carga no coincide.');
         }
         $vigenciaAntes = $this->consulta->vigenciaEnFecha($carga, now()->toDateString());
-        $resolucionId = DB::table('carga_familiar_resoluciones')->insertGetId([
-            'carga_id' => $carga->id,
-            'socio_id' => $socioId,
-            'tipo' => 'CAMBIO_PROPUESTO',
-            'estado' => 'RECHAZADA',
-            'fecha_efectiva' => now()->toDateString(),
-            'causal' => $causal,
-            'evidencia_privada' => null,
-            'revision_carga' => $revisionEsperada,
-            'resolucion_ref' => hash('sha256', 'M03|RECHAZO|'.$carga->id.'|'.uniqid()),
-            'actor_id' => $actor->id,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
+
+        if ($resolucionPendienteId !== null) {
+            $pendiente = DB::table('carga_familiar_resoluciones')
+                ->where('id', $resolucionPendienteId)
+                ->where('carga_id', $carga->id)
+                ->where('estado', 'PENDIENTE')
+                ->first();
+            if ($pendiente === null) {
+                throw new HttpException(404, 'Propuesta pendiente no encontrada.');
+            }
+            if ((int) $pendiente->revision_carga !== $revisionEsperada) {
+                throw new M11ConflictoException('VERSION_OBSOLETA', 'La revisión de la carga no coincide.');
+            }
+            DB::table('carga_familiar_resoluciones')
+                ->where('id', $resolucionPendienteId)
+                ->update([
+                    'estado' => 'RECHAZADA',
+                    'causal' => $causal,
+                    'actor_id' => $actor->id,
+                    'updated_at' => now(),
+                ]);
+            $resolucionId = $resolucionPendienteId;
+        } else {
+            $resolucionId = DB::table('carga_familiar_resoluciones')->insertGetId([
+                'carga_id' => $carga->id,
+                'socio_id' => $socioId,
+                'tipo' => 'CAMBIO_PROPUESTO',
+                'estado' => 'RECHAZADA',
+                'fecha_efectiva' => now()->toDateString(),
+                'causal' => $causal,
+                'evidencia_privada' => null,
+                'revision_carga' => $revisionEsperada,
+                'resolucion_ref' => hash('sha256', 'M03|RECHAZO|'.$carga->id.'|'.uniqid()),
+                'actor_id' => $actor->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
         $this->auditoria->registrar('CARGA_CAMBIO_RECHAZADO', $actor->id, [
             'carga_id' => $carga->id,
             'resolucion_id' => $resolucionId,

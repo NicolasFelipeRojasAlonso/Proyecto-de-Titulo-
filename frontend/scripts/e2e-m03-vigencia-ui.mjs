@@ -49,11 +49,42 @@ async function consultarEn(page, fecha) {
   ])
 }
 
+async function flujoRechazoVig07(page) {
+  const ficha = `/directorio/socios/${meta.socio_id}`
+  await page.getByTestId('m03-propuestas-pendientes').waitFor()
+  await consultarEn(page, '2026-09-30')
+  await vigenciaEs(page, true)
+  const pendiente = page
+    .getByTestId('m03-historial-resoluciones')
+    .locator('[data-estado="PENDIENTE"]')
+    .first()
+  await pendiente.waitFor()
+  await page.getByTestId('m03-rechazo-causal').fill(meta.causal_rechazo_vig07)
+  const [rechazoResp] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/rechazar-cambio') && r.ok()),
+    page.getByTestId('m03-rechazo-submit').click(),
+  ])
+  if (!rechazoResp.ok()) throw new Error(`rechazo_status=${rechazoResp.status()}`)
+  await page
+    .getByTestId('m03-historial-resoluciones')
+    .locator(`[data-resolucion-id="${meta.propuesta_pendiente_id}"][data-estado="RECHAZADA"]`)
+    .waitFor()
+  const causalLine = await page
+    .getByTestId('m03-historial-resoluciones')
+    .locator(`[data-resolucion-id="${meta.propuesta_pendiente_id}"]`)
+    .innerText()
+  if (!causalLine.includes(meta.causal_rechazo_vig07)) throw new Error('causal_rechazo_no_visible')
+  await consultarEn(page, '2026-09-30')
+  await vigenciaEs(page, true)
+}
+
 async function flujoEscritorio(page) {
   const ficha = `/directorio/socios/${meta.socio_id}`
   await login(page, meta.directorio_email, meta.directorio_password, ficha)
   await page.goto(`${webBase}${ficha}`)
   await page.getByTestId('m03-cargas-panel').waitFor()
+
+  await flujoRechazoVig07(page)
 
   await consultarEn(page, '2026-09-30')
   await vigenciaEs(page, true)
@@ -108,6 +139,9 @@ async function perfilSoloConsulta(page) {
   if (await page.getByTestId('m03-baja-submit').isVisible().catch(() => false)) {
     throw new Error('consultor_ve_baja')
   }
+  if (await page.getByTestId('m03-rechazo-submit').isVisible().catch(() => false)) {
+    throw new Error('consultor_ve_rechazo')
+  }
   await consultarEn(page, '2026-11-10')
   await vigenciaEs(page, true)
 }
@@ -133,4 +167,6 @@ try {
   await browser.close()
 }
 
-console.log(`E2E_M03_VIGENCIA_UI_OK socio=${meta.socio_id} carga=${meta.carga_id} vig11=movil+escritorio`)
+console.log(
+  `E2E_M03_VIGENCIA_UI_OK socio=${meta.socio_id} carga=${meta.carga_id} vig07=rechazo vig11=movil+escritorio`,
+)

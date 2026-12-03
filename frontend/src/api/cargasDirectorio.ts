@@ -121,6 +121,32 @@ export async function reactivarCargaDirectorio(
   return unwrapData(res)
 }
 
+export interface RechazoCambioRespuesta {
+  resolucion_id: number
+  estado: string
+  revision_identidad: number
+  vigencia_conservada?: VigenciaCargaConsulta
+}
+
+export async function rechazarCambioCargaDirectorio(
+  socioId: number,
+  cargaId: number,
+  body: {
+    revision_carga_esperada: number
+    causal: string
+    resolucion_pendiente_id?: number
+  },
+): Promise<RechazoCambioRespuesta> {
+  const res = await apiFetch<{ data: RechazoCambioRespuesta }>(
+    `/directorio/socios/${socioId}/cargas/${cargaId}/rechazar-cambio`,
+    {
+      method: 'POST',
+      body: JSON.stringify(body),
+    },
+  )
+  return unwrapData(res)
+}
+
 export async function rectificarRunCargaDirectorio(
   socioId: number,
   cargaId: number,

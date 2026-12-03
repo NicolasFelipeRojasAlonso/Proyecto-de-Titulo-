@@ -6,6 +6,7 @@ import {
   consultarVigenciaCargaDirectorio,
   historialVigenciaCargaDirectorio,
   reactivarCargaDirectorio,
+  rechazarCambioCargaDirectorio,
   rectificarRunCargaDirectorio,
   type HistorialVigenciaCarga,
   type VigenciaCargaConsulta,
@@ -46,11 +47,15 @@ const errorConsulta = ref('')
 const baja = ref({ fecha_efectiva: '2026-10-01', causal: '', evidencia: '' })
 const reac = ref({ fecha_efectiva: '2026-11-10', causal: '', evidencia: '' })
 const rectRun = ref({ run_nuevo: '', causal: '', evidencia: '', confirmar: false })
+const rechazo = ref({ resolucionId: null as number | null, causal: '' })
 const formError = ref('')
 const enviando = ref(false)
 const conflictoRevision = ref('')
 
 const cargaActiva = computed(() => cargas.value.find((c) => c.id === cargaSel.value) ?? null)
+const propuestasPendientes = computed(() =>
+  (historial.value?.resoluciones ?? []).filter((r) => r.estado === 'PENDIENTE'),
+)
 
 function tonoVigencia(v: VigenciaCargaConsulta | null) {
   if (!v) return 'neutral'
@@ -85,6 +90,44 @@ async function consultarVigencia() {
     errorConsulta.value = 'No fue posible consultar vigencia (verifique permisos o fecha).'
   } finally {
     cargandoConsulta.value = false
+  }
+}
+
+async function enviarRechazoPropuesta() {
+  if (!puedeResolver.value || !cargaActiva.value) return
+  formError.value = ''
+  conflictoRevision.value = ''
+  const resolucionId = rechazo.value.resolucionId ?? propuestasPendientes.value[0]?.id ?? null
+  if (resolucionId === null) {
+    formError.value = 'No hay propuesta pendiente seleccionada.'
+    return
+  }
+  if (rechazo.value.causal.trim().length < 8) {
+    formError.value = 'La causal de rechazo debe tener al menos 8 caracteres.'
+    return
+  }
+  enviando.value = true
+  const revision = cargaActiva.value.revision_identidad
+  try {
+    await rechazarCambioCargaDirectorio(props.socioId, cargaActiva.value.id, {
+      revision_carga_esperada: revision,
+      causal: rechazo.value.causal.trim(),
+      resolucion_pendiente_id: resolucionId,
+    })
+    rechazo.value.causal = ''
+    await consultarVigencia()
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 409 && e.code === 'VERSION_OBSOLETA') {
+      conflictoRevision.value = 'La ficha cambió; actualice la revisión e intente de nuevo.'
+      await recargarCargasDesdeFicha()
+      await consultarVigencia()
+    } else if (e instanceof ApiError) {
+      formError.value = e.message || 'No se pudo rechazar la propuesta.'
+    } else {
+      formError.value = 'Error de red al rechazar la propuesta.'
+    }
+  } finally {
+    enviando.value = false
   }
 }
 
@@ -216,6 +259,12 @@ watch(
   { immediate: true },
 )
 
+watch(propuestasPendientes, (lista) => {
+  if (lista.length && rechazo.value.resolucionId === null) {
+    rechazo.value.resolucionId = lista[0].id
+  }
+})
+
 watch(
   () => props.cargasIniciales,
   (lista) => {
@@ -280,10 +329,43 @@ watch(
       <div v-if="historial?.resoluciones?.length" class="stack">
         <h3 class="h4">Resoluciones autorizadas</h3>
         <ul class="list-plain" data-testid="m03-historial-resoluciones">
-          <li v-for="r in historial.resoluciones" :key="r.id">
+          <li v-for="r in historial.resoluciones" :key="r.id" :data-estado="r.estado" :data-resolucion-id="r.id">
             {{ r.tipo }} · {{ r.estado }} · {{ fechaCorta(r.fecha_efectiva) }} — {{ r.causal }}
           </li>
         </ul>
+      </div>
+
+      <div v-if="propuestasPendientes.length && puedeResolver" class="stack" data-testid="m03-propuestas-pendientes">
+        <h3 class="h4">Propuestas pendientes de resolución</h3>
+        <ul class="list-plain">
+          <li v-for="p in propuestasPendientes" :key="p.id">
+            {{ p.tipo }} · {{ fechaCorta(p.fecha_efectiva) }} — {{ p.causal }}
+          </li>
+        </ul>
+        <form class="stack" data-testid="m03-form-rechazo-cambio" @submit.prevent="enviarRechazoPropuesta">
+          <label v-if="propuestasPendientes.length > 1" class="field">
+            <span class="field__label">Propuesta a rechazar</span>
+            <select v-model="rechazo.resolucionId" class="field__input" data-testid="m03-rechazo-propuesta-select">
+              <option v-for="p in propuestasPendientes" :key="p.id" :value="p.id">
+                #{{ p.id }} · {{ p.tipo }}
+              </option>
+            </select>
+          </label>
+          <label class="field">
+            <span class="field__label">Causal de rechazo (mín. 8 caracteres)</span>
+            <textarea
+              v-model="rechazo.causal"
+              rows="2"
+              class="field__input"
+              required
+              minlength="8"
+              data-testid="m03-rechazo-causal"
+            />
+          </label>
+          <button type="submit" class="btn btn-secondary" data-testid="m03-rechazo-submit" :disabled="enviando">
+            Rechazar propuesta sin aplicar cambio
+          </button>
+        </form>
       </div>
 
       <div v-if="historial?.identidades?.length" class="stack">
@@ -353,7 +435,9 @@ watch(
           <button type="submit" class="btn btn-secondary" data-testid="m03-reac-submit" :disabled="enviando">Confirmar reactivación</button>
         </form>
       </template>
-      <p v-else class="muted" data-testid="m03-solo-consulta">Su perfil puede consultar vigencia e historial; las acciones de baja o reactivación requieren capacidad adicional.</p>
+      <p v-else class="muted" data-testid="m03-solo-consulta">
+        Su perfil puede consultar vigencia e historial; las acciones de baja, reactivación o rechazo de propuestas requieren capacidad adicional.
+      </p>
 
       <p v-if="conflictoRevision" class="form-error" role="alert" data-testid="m03-conflicto-revision">{{ conflictoRevision }}</p>
       <p v-if="formError" class="form-error" role="alert" data-testid="m03-form-error">{{ formError }}</p>

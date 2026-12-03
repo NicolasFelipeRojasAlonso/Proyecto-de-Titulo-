@@ -41,7 +41,7 @@ Política vigencia directorio en piloto: `M03_PV01_VIGENCIA_SYNTH=1` (`bienestar
 | VIG-04 | **`M03AltaCargaDirectorioTest`**; Ghostty: **`VERIFY_M03_ALTA_CONCURRENTE_DUAL_OK`** + **`overlap_demostrado`** + conflicto **200/409**; PHPUnit **387**/2840; build **`index-Dk9E68xN.js`** | — |
 | VIG-05 | **`M03AltaCargaDirectorioTest`** (revisión 202 / bloqueo 409 política validada) | Producción sin sintético (PV-M03-02) |
 | VIG-06 | **`M03RectificacionRunDirectorioTest`**; Ghostty/aislado: **`E2E_M03_RECTIFICACION_RUN_OK`** (Playwright, puertos libres, prepare desacopla RUN hermana M02) | Producción PV-M03-06 municipal |
-| VIG-07 | `M03VigenciaDirectorioTest::rechazo_cambio…` | UI rechazo (solo API hoy) |
+| VIG-07 | `M03VigenciaDirectorioTest::rechazo_cambio…` (PENDIENTE→RECHAZADA); **`SocioFichaCargasPanel`**; **`E2E_M03_VIGENCIA_UI_OK vig07=rechazo`** | — |
 | VIG-08 | `M05BeneficioFallecimientoFlujoTest` (regresión BEN-06 conservada) | Fuentes no sintéticas (PV-M03-01) |
 | VIG-09 | `M03VigenciaDirectorioTest::consulta_carga_en_ficha_ajena_404`; **`M03VigenciaAccesoAlcanceTest`** (mutaciones 404, export `ASIGNADO`/`m10_cartola_asignaciones`, consultor sin `resolver`) | UI consultor ampliada |
 | VIG-10 | **`M03Vig10BackfillLegadoTest`**; **`VERIFY_M03_VIG10_OK`** (`sqlite+artisan+m03:backfill-cargas-legado`, 2 pasadas) | Producción: **PV-11/PV-13** datos y motor municipales |

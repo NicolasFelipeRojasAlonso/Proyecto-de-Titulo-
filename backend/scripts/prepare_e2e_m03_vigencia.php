@@ -28,6 +28,7 @@ $politicaId = Tests\Support\M11EscenarioSynth::activarPoliticaVigente();
 Tests\Support\M11EscenarioSynth::matrizSeguridadAdmin($politicaId);
 Tests\Support\M11EscenarioSynth::ocuparCupo(1, $incMeta['directorio_email'], 'ADMIN_COMITE');
 Tests\Support\M11EscenarioSynth::vincularRolCupo($politicaId, 7, 'FUNCIONAL_REF');
+Tests\Support\M11EscenarioSynth::concederRolPermiso($politicaId, 'FUNCIONAL_REF', 'socios.ficha.consultar', 'COMITE');
 Tests\Support\M11EscenarioSynth::concederRolPermiso($politicaId, 'FUNCIONAL_REF', 'cargas.vigencia.consultar', 'COMITE');
 $consultor = Tests\Support\M11EscenarioSynth::ocuparCupo(7, 'm03.consulta@peralillo.demo', 'FUNCIONAL_REF')['user'];
 $consultor->forceFill(['password' => Illuminate\Support\Facades\Hash::make('consulta123')])->save();
@@ -52,6 +53,21 @@ if ($carga === null) {
     exit(1);
 }
 
+$propuestaPendienteId = DB::table('carga_familiar_resoluciones')->insertGetId([
+    'carga_id' => $carga->id,
+    'socio_id' => $socio->id,
+    'tipo' => 'CAMBIO_PROPUESTO',
+    'estado' => 'PENDIENTE',
+    'fecha_efectiva' => '2026-12-15',
+    'causal' => 'Propuesta de cambio pendiente de resolución E2E VIG-07',
+    'evidencia_privada' => null,
+    'revision_carga' => (int) $carga->revision_identidad,
+    'resolucion_ref' => hash('sha256', 'M03|PENDIENTE|E2E|'.$carga->id),
+    'actor_id' => $directorio->id,
+    'created_at' => now(),
+    'updated_at' => now(),
+]);
+
 $metaPath = $root.'/database/.e2e_m03_vigencia_meta.json';
 file_put_contents(
     $metaPath,
@@ -62,6 +78,8 @@ file_put_contents(
         'directorio_password' => 'directorio123',
         'consultor_email' => 'm03.consulta@peralillo.demo',
         'consultor_password' => 'consulta123',
+        'propuesta_pendiente_id' => (int) $propuestaPendienteId,
+        'causal_rechazo_vig07' => 'Rechazo administrativo sin aplicar cambio propuesto',
     ]), JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT),
 );
 

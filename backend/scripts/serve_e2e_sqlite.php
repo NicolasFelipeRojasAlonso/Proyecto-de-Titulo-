@@ -23,7 +23,10 @@ $_SERVER['DB_DATABASE'] = $sqlite;
 chdir($root);
 passthru('php artisan config:clear', $_);
 $m09Synth = getenv('M09_PAGO_TERCERO_SYNTH') ?: '0';
-$m03Synth = getenv('M03_PV01_VIGENCIA_SYNTH') ?: '0';
+$m03Synth = getenv('M03_PV01_VIGENCIA_SYNTH');
+if ($m03Synth === false || $m03Synth === '') {
+    $m03Synth = '1';
+}
 $m03Pv02 = getenv('M03_PV02_RUN_CRUCE_SYNTH') ?: '0';
 $m03Pv02Pol = getenv('M03_PV02_RUN_POLITICA_VALIDADA') ?: '0';
 $m03Pv06 = getenv('M03_PV06_RECTIFICACION_RUN_SYNTH') ?: '0';

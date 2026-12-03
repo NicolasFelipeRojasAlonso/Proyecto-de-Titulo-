@@ -63,6 +63,8 @@ cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB
   NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m02-soc11-incorporacion-rechazo.mjs
 ```
 
+| Estado demo M02 (sintético) | **Completo** — matriz INC/SOC acreditada; pendientes productivos en [`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md) (PV-02, FV-02, FV-04, FV-05/PV-12, etc.). |
+
 ## PHPUnit (local · feature/roles-permisos)
 
 INC-10 concurrente (SQLite aislada):

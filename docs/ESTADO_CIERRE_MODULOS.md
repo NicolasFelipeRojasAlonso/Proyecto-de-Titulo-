@@ -1,7 +1,7 @@
 # Estado de cierre por módulo (M01–M15)
 
-**Corte de auditoría:** commit **`dfa52df`** (`feature/roles-permisos`, 2026-12-03).  
-**Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **`452` OK** (`3288` assertions); CP12 aislado estable; suite completa puede requerir reintento por SQLite concurrente (véase § CP12).
+**Corte de auditoría:** commit ***(pendiente VIG-07 UI)*** (`feature/roles-permisos`, 2026-12-03).  
+**Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **`452` OK** (`3289` assertions).
 
 **Ámbito demo:** `local` / `testing`, datos sintéticos y flags `*_SYNTH` documentados en `config/bienestar.php`. **Productivo** ≠ bloqueo del piloto demo salvo casos sin evidencia aplicable al alcance demo.
 
@@ -37,6 +37,7 @@
 |-------------------|-------|------------|
 | Skip en suite completa / traza &lt; 2 | (1) Workers sin barrera **pre-HTTP** — uno terminaba la confirmación antes de que el otro entrara; (2) segundo worker bloqueado por **mismo IP** antes de la transacción; (3) filas en `m01_concurrencia_traza` insertadas **dentro** de la transacción perdedora y revertidas por rollback; (4) proceso PHPUnit mantenía SQLite abierto → `database is locked` entre workers. | Barrera `bootstrap_w1/w2` + `confirm_prehttp` en worker (`M01_CP12_DUAL_CONFIRM`); sync **`antes_lock_usuario` fuera de transacción** solo en CP12 dual; IP distinta por worker; traza en **archivos** bajo `M01_CONCURRENCIA_BARRIER_DIR`; `PRAGMA WAL` + `busy_timeout`; SQLite dedicado por corrida; `DB::disconnect` antes de `proc_open`. |
 | Verificación | Funcional: exactamente **un** HTTP 204 y contraseña del worker ganador. Concurrencia: archivos `traza_{w1,w2}_confirm_prehttp` y `traza_{w1,w2}_antes_lock_usuario`. | **PHPUnit `447` OK, 0 skipped** (3264 assertions). |
+| Corrida 2026-12-03 (post-`dfa52df`) | **1.ª suite completa:** fallo intermitente `cp12_dos_confirmaciones` (w1/w2 status 500/503, sin 204). **Reintento inmediato:** **452 OK**. **CP12 aislado:** OK. | Documentar reintento en CI; véase § M01 pendiente técnico. |
 
 ---
 
@@ -54,10 +55,10 @@
 | SOC-11 / INC UI | `E2E_M02_SOC11_INCORPORACION_RECHAZO_OK`, `E2E_M02_INCORPORACION_OK` | `8d8c2c9` | OK |
 | M02→M03 | `IncorporacionM03CargaTest`, `E2E_M02_M03_INCORPORACION_UI_OK` | `2e750f8` | OK |
 
-| Estado demo | **Parcial** — pilotos SOC/INC cerrados; FV-02 histórico certificado y PV-02 período ordinario siguen fuera de evidencia productiva (no aplican cierre demo sintético como gap de prueba, pero spec productiva pendiente). |
-| Pendiente **municipal** | PV-02, FV-04 correo rechazo, FV-05/PV-12 RR.HH., reingreso SOC-05, backfill SOC-09 motor real. |
+| Estado demo | **Completo** — INC/SOC acreditados en sintético (incl. INC-10 dual proceso). |
+| Pendiente **municipal / producción** | PV-02 período ordinario, FV-02 histórico certificado, FV-04 correo rechazo, FV-05/PV-12 RR.HH., reingreso SOC-05 productivo, backfill SOC-09 motor real ([`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md)). |
 | Pendiente **técnico** | Homologar `m02:backfill-socios-legado` en motor institucional; matriz consulta productiva SOC-08/10. |
-| Siguiente acción | Formalizar PV-02 en config productiva; E2E FV-04 con transporte institucional cuando exista. |
+| Siguiente acción | Formalizar PV-02/FV-04 en despliegue municipal; E2E FV-04 con transporte institucional. |
 
 ---
 
@@ -68,12 +69,12 @@
 | CAR-01…11 | Matriz en [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md) | varios | OK (CAR-01: `IncorporacionM03CargaTest::car01_aprobacion_sin_filas…`) |
 | VIG-01…06, 10, 11 | PHPUnit + E2E vigencia/rectificación/backfill | `224cfdf`, `5f6831c` | OK |
 | **VIG-09 alcance/permisos** | `M03VigenciaAccesoAlcanceTest` (rutas carga ajena, export ASIGNADO, consultor sin resolver) | *(este corte)* | **OK** API |
-| VIG-07 rechazo UI | Solo API `M03VigenciaDirectorioTest` | `4914d06` | Parcial en UI |
+| **VIG-07 rechazo UI** | `SocioFichaCargasPanel` + `POST …/rechazar-cambio`; **`E2E_M03_VIGENCIA_UI_OK`** (`vig07=rechazo`) | *(este corte)* | **OK** |
 
-| Estado demo | **Parcial** — VIG-07 sin pantalla de rechazo en UI (API acreditada). |
-| Pendiente **municipal** | PV-M03-01, PV-M03-02, PV-M03-06, PV-M03-10/11/13. |
-| Pendiente **técnico** | UI rechazo VIG-07; backfill en motor municipal validado. |
-| Siguiente acción | Pantalla directorio «rechazar cambio» + Playwright; corrida backfill en staging institucional. |
+| Estado demo | **Completo** — CAR/VIG demo acreditados (VIG-07 UI + API). |
+| Pendiente **municipal / producción** | PV-M03-01, PV-M03-02, PV-M03-06, PV-M03-10/11/13 ([`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md)). |
+| Pendiente **técnico** | Backfill en motor municipal validado. |
+| Siguiente acción | Corrida backfill staging institucional; homologación PV-M03 productivas. |
 
 ---
 
@@ -271,8 +272,8 @@ No se incluyen en el conteo **por módulo** (15).
 
 | Estado demo | Cantidad | Módulos |
 |-------------|----------|---------|
-| **Completo** | **9** | M01, M04, M07, M08, M09, M10, M11, M12, M13 |
-| **Parcial** | **6** | M02, M03, M05, M06, M14, M15 |
+| **Completo** | **11** | M01, M02, M03, M04, M07, M08, M09, M10, M11, M12, M13 |
+| **Parcial** | **4** | M05, M06, M14, M15 |
 | **Sin evidencia suficiente** | **0** | — |
 | **Total** | **15** | |
 
