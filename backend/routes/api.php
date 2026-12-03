@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DirectorioSeguridadCuentasController;
 use App\Http\Controllers\Api\M01AuthEnlaceController;
+use App\Http\Controllers\Api\M01AuthRecuperacionAsistidaController;
 use App\Http\Controllers\Api\M01AuthRecuperacionEnlaceController;
 use App\Http\Middleware\EnsureM01SocioPostulanteLimitado;
 use App\Http\Controllers\Api\DirectorioDocumentoAporteController;
@@ -47,6 +48,8 @@ Route::post('/auth/activaciones/confirmar', [M01AuthEnlaceController::class, 'co
 Route::post('/auth/recuperaciones', [M01AuthRecuperacionEnlaceController::class, 'solicitar']);
 Route::post('/auth/recuperaciones/previsualizar', [M01AuthRecuperacionEnlaceController::class, 'previsualizar']);
 Route::post('/auth/recuperaciones/confirmar', [M01AuthRecuperacionEnlaceController::class, 'confirmar']);
+Route::post('/auth/recuperacion-asistida/previsualizar', [M01AuthRecuperacionAsistidaController::class, 'previsualizar']);
+Route::post('/auth/recuperacion-asistida/confirmar', [M01AuthRecuperacionAsistidaController::class, 'confirmar']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
@@ -129,6 +132,10 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/cuentas', [DirectorioSeguridadCuentasController::class, 'store']);
             Route::post('/cuentas/{id}/invitaciones', [DirectorioSeguridadCuentasController::class, 'reemitirInvitacion'])
                 ->whereNumber('id');
+            Route::post('/cuentas/{id}/recuperacion-asistida', [DirectorioSeguridadCuentasController::class, 'abrirRecuperacionAsistida'])
+                ->whereNumber('id');
+            Route::post('/cuentas/{id}/recuperacion-asistida/{casoId}/resolver', [DirectorioSeguridadCuentasController::class, 'resolverRecuperacionAsistida'])
+                ->whereNumber(['id', 'casoId']);
             Route::post('/presidencia/transferir', [DirectorioSeguridadPresidenciaController::class, 'transferir']);
             Route::get('/delegaciones/elegibles', [DirectorioSeguridadDelegacionesController::class, 'elegibles']);
             Route::get('/delegaciones', [DirectorioSeguridadDelegacionesController::class, 'index']);

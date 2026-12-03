@@ -21,6 +21,8 @@ class M01EnlaceAcceso extends Model
         'revoked_at',
         'motivo_codigo',
         'actor_id',
+        'contacto_destino',
+        'recuperacion_asistida_caso_id',
     ];
 
     protected function casts(): array

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 if ($argc < 4) {
-    fwrite(STDERR, "Uso: php m01_fetch_sim_token.php <sqlite> <email> <ACTIVACION|RECUPERACION>\n");
+    fwrite(STDERR, "Uso: php m01_fetch_sim_token.php <sqlite> <email> <ACTIVACION|RECUPERACION|REC_ASIST>\n");
     exit(1);
 }
 

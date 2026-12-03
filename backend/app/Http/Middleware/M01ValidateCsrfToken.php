@@ -13,6 +13,7 @@ class M01ValidateCsrfToken extends ValidateCsrfToken
         'api/auth/activaciones/*',
         'api/auth/recuperaciones',
         'api/auth/recuperaciones/*',
+        'api/auth/recuperacion-asistida/*',
     ];
 
     protected function runningUnitTests(): bool

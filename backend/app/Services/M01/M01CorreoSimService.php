@@ -19,12 +19,13 @@ final class M01CorreoSimService
         string $rutaPortal,
         string $tokenPlano,
         ?M01EnlaceAcceso $enlace = null,
+        ?string $destinatarioOverride = null,
     ): void {
         if (! config('bienestar.m01.correo_sim_habilitado', true)) {
             return;
         }
 
-        $entrega = $this->encolar($user, $proposito, $rutaPortal, $tokenPlano, $enlace);
+        $entrega = $this->encolar($user, $proposito, $rutaPortal, $tokenPlano, $enlace, $destinatarioOverride);
 
         if (config('bienestar.m01.correo_sim_procesar_inline', true)) {
             $this->entregas->procesarUnaPorId($entrega->id);
@@ -37,6 +38,7 @@ final class M01CorreoSimService
         string $rutaPortal,
         string $tokenPlano,
         ?M01EnlaceAcceso $enlace = null,
+        ?string $destinatarioOverride = null,
     ): M01CorreoSim {
         $sello = null;
         if (config('bienestar.m01.correo_sim_guardar_sello', false)) {
@@ -49,7 +51,7 @@ final class M01CorreoSimService
             'user_id' => $user->id,
             'enlace_acceso_id' => $enlace?->id,
             'proposito' => $proposito,
-            'destinatario' => mb_strtolower(trim($user->email)),
+            'destinatario' => mb_strtolower(trim($destinatarioOverride ?? $user->email)),
             'ruta_portal' => $rutaPortal,
             'token_sello' => $sello,
             'estado' => 'PENDIENTE',

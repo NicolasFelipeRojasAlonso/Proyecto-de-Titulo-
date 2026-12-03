@@ -4,8 +4,12 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Exceptions\M11ConflictoException;
+use App\Models\M01RecuperacionAsistidaCaso;
 use App\Services\M01\M01ProvisionCuentaService;
+use App\Services\M01\M01RecuperacionAsistidaService;
 use App\Services\M11\ResolverCapacidadesEfectivas;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -66,6 +70,77 @@ class DirectorioSeguridadCuentasController extends Controller
         );
 
         return response()->json(['estado' => 'PROCESANDO'], 202);
+    }
+
+    public function abrirRecuperacionAsistida(
+        Request $request,
+        int $id,
+        M01RecuperacionAsistidaService $recuperacionAsistida,
+    ): JsonResponse {
+        $data = $request->validate([
+            'version_control' => ['required', 'integer', 'min:1'],
+            'evidencia_id' => ['required', 'integer', 'min:1'],
+            'motivo' => ['required', 'string', 'max:500'],
+        ]);
+
+        $clave = $request->header('Idempotency-Key');
+        if (! is_string($clave) || trim($clave) === '') {
+            return response()->json(['message' => 'Idempotency-Key es obligatoria.'], 422);
+        }
+
+        $titular = User::query()->whereKey($id)->firstOrFail();
+
+        try {
+            $resultado = $recuperacionAsistida->abrirCaso(
+                $request->user(),
+                $titular,
+                (int) $data['version_control'],
+                (int) $data['evidencia_id'],
+                (string) $data['motivo'],
+                $clave,
+            );
+        } catch (M11ConflictoException $e) {
+            return response()->json(['message' => $e->getMessage(), 'code' => $e->codigo], 409);
+        }
+
+        return response()->json($resultado['body'], $resultado['status']);
+    }
+
+    public function resolverRecuperacionAsistida(
+        Request $request,
+        int $id,
+        int $casoId,
+        M01RecuperacionAsistidaService $recuperacionAsistida,
+    ): JsonResponse {
+        $data = $request->validate([
+            'version_control' => ['required', 'integer', 'min:1'],
+            'contacto_email' => ['required', 'email', 'max:191'],
+        ]);
+
+        $clave = $request->header('Idempotency-Key');
+        if (! is_string($clave) || trim($clave) === '') {
+            return response()->json(['message' => 'Idempotency-Key es obligatoria.'], 422);
+        }
+
+        User::query()->whereKey($id)->firstOrFail();
+        $caso = M01RecuperacionAsistidaCaso::query()
+            ->whereKey($casoId)
+            ->where('titular_user_id', $id)
+            ->firstOrFail();
+
+        try {
+            $resultado = $recuperacionAsistida->resolverCaso(
+                $request->user(),
+                $caso,
+                (int) $data['version_control'],
+                (string) $data['contacto_email'],
+                $clave,
+            );
+        } catch (M11ConflictoException $e) {
+            return response()->json(['message' => $e->getMessage(), 'code' => $e->codigo], 409);
+        }
+
+        return response()->json($resultado['body'], $resultado['status']);
     }
 
     private function exigirPermiso(Request $request, ResolverCapacidadesEfectivas $capacidades, string $codigo): void

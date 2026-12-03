@@ -184,6 +184,7 @@ final class M11EscenarioSynth
             'seguridad.historial.consultar',
             'seguridad.cuenta.alta',
             'seguridad.cuenta.invitar',
+            'seguridad.cuenta.recuperacion_asistida',
             'auditoria.evento.consultar',
         ] as $codigo) {
             self::concederRolPermiso($politicaId, 'ADMIN_COMITE', $codigo, 'GLOBAL');
@@ -269,6 +270,20 @@ final class M11EscenarioSynth
                 'estado' => 'AUTORIZADO',
                 'usuario_sucesor_id' => $usuarioDestinoId,
                 'referencia' => 'Respaldo sintético delegación M11',
+                'registrado_at' => now('UTC'),
+            ],
+        );
+    }
+
+    public static function evidenciaActoRecuperacionAsistida(int $evidenciaId, int $titularUserId): void
+    {
+        DB::table('m11_evidencias_acto')->updateOrInsert(
+            ['id' => $evidenciaId],
+            [
+                'tipo_acto' => 'RECUPERACION_ASISTIDA',
+                'estado' => 'AUTORIZADO',
+                'usuario_sucesor_id' => $titularUserId,
+                'referencia' => 'Acto sintético recuperación asistida M01',
                 'registrado_at' => now('UTC'),
             ],
         );

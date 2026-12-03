@@ -15,6 +15,8 @@ final class M01EnlaceAccesoService
 
     public const PROPOSITO_RECUPERACION = 'RECUPERACION';
 
+    public const PROPOSITO_RECUPERACION_ASISTIDA = 'REC_ASIST';
+
     public function emitir(
         User $user,
         string $proposito,
@@ -22,16 +24,31 @@ final class M01EnlaceAccesoService
         ?int $actorId = null,
         ?string $motivoCodigo = null,
         bool $revocarAnteriores = true,
+        ?string $contactoDestino = null,
+        ?int $recuperacionAsistidaCasoId = null,
     ): array {
-        $horas = $proposito === self::PROPOSITO_ACTIVACION
-            ? (int) config('bienestar.m01.enlace_activacion_horas', 72)
-            : (int) config('bienestar.m01.enlace_recuperacion_horas', 24);
+        $horas = match ($proposito) {
+            self::PROPOSITO_ACTIVACION => (int) config('bienestar.m01.enlace_activacion_horas', 72),
+            self::PROPOSITO_RECUPERACION, self::PROPOSITO_RECUPERACION_ASISTIDA => (int) config('bienestar.m01.enlace_recuperacion_horas', 24),
+            default => (int) config('bienestar.m01.enlace_recuperacion_horas', 24),
+        };
 
         $expira ??= now('UTC')->addHours($horas);
         $tokenPlano = Str::random(64);
         $hash = hash('sha256', $tokenPlano);
 
-        return DB::transaction(function () use ($user, $proposito, $hash, $expira, $actorId, $motivoCodigo, $revocarAnteriores, $tokenPlano) {
+        return DB::transaction(function () use (
+            $user,
+            $proposito,
+            $hash,
+            $expira,
+            $actorId,
+            $motivoCodigo,
+            $revocarAnteriores,
+            $tokenPlano,
+            $contactoDestino,
+            $recuperacionAsistidaCasoId,
+        ) {
             if ($revocarAnteriores) {
                 M01EnlaceAcceso::query()
                     ->where('user_id', $user->id)
@@ -55,6 +72,8 @@ final class M01EnlaceAccesoService
                 'expires_at' => $expira,
                 'motivo_codigo' => $motivoCodigo,
                 'actor_id' => $actorId,
+                'contacto_destino' => $contactoDestino,
+                'recuperacion_asistida_caso_id' => $recuperacionAsistidaCasoId,
             ]);
 
             return ['token' => $tokenPlano, 'enlace' => $enlace];

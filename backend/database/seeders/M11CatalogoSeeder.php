@@ -102,6 +102,7 @@ class M11CatalogoSeeder extends Seeder
             ['seguridad.historial.consultar', 'Consultar historial M11', false],
             ['seguridad.cuenta.alta', 'Provisionar cuenta invitada', true],
             ['seguridad.cuenta.invitar', 'Reemitir invitación de activación', true],
+            ['seguridad.cuenta.recuperacion_asistida', 'Recuperación asistida de cuenta', true],
         ] as [$codigo, $nombre, $reservado]) {
             $agregar($codigo, $nombre, $ctxSeg, $reservado, false, ['GLOBAL', 'COMITE']);
         }
