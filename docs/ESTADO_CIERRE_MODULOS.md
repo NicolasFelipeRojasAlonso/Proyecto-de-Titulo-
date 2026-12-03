@@ -1,6 +1,6 @@
 # Estado de cierre por módulo (M01–M15)
 
-**Corte de auditoría:** commit ***(pendiente VIG-07 UI)*** (`feature/roles-permisos`, 2026-12-03).  
+**Corte de auditoría:** commit **`0838e14`** (`feature/roles-permisos`, 2026-12-03).  
 **Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **`452` OK** (`3289` assertions).
 
 **Ámbito demo:** `local` / `testing`, datos sintéticos y flags `*_SYNTH` documentados en `config/bienestar.php`. **Productivo** ≠ bloqueo del piloto demo salvo casos sin evidencia aplicable al alcance demo.
