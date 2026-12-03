@@ -73,8 +73,8 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M02 SOC-07 entrega RR.HH. · p. 22–23 | **`9af14ed`** | **399** passed | — | `M02EntregaRrhhTest`; **FV-05/PV-12** municipales pendientes |
 | M02 SOC-08/10 permisos consulta · RNF-01 | **`63517a3`** | 402 passed | — | `M02SocPermisosConsultaTest`; `M02AccesoM11`; API socio ficha/comprobante |
 | M02 SOC-09 backfill socios legados · RNF-03 | **`3f963ce`** | **404** passed | — | `M02Soc09BackfillLegadoTest`; `m02:backfill-socios-legado`; motor municipal pendiente |
-| M02 INC-09 rechazo y aviso · FV-04 | *(pendiente commit)* | **405** passed | OK (`index-sefTggdN.js`) | `M02Inc09RechazoAvisoTest`; M15 `INCORPORACION_RECHAZADA`; correo sim `fallo_transitorio`; **FV-04 productivo pendiente** |
-| M02 SOC-11 incorporación UI rechazo · móvil+escritorio | *(pendiente commit)* | 405 passed | OK (`index-sefTggdN.js`) | `prepare_e2e_m02_soc11.php`; **`E2E_M02_SOC11_INCORPORACION_RECHAZO_OK`** |
+| M02 INC-09 rechazo y aviso · FV-04 | **`8f428e1`** | **405** passed | OK (`index-sefTggdN.js`) | `M02Inc09RechazoAvisoTest`; M15 `INCORPORACION_RECHAZADA`; correo sim `fallo_transitorio`; **FV-04 productivo pendiente** |
+| M02 SOC-11 incorporación UI rechazo · móvil+escritorio | **`8d8c2c9`** | 405 passed | OK (`index-sefTggdN.js`) | `prepare_e2e_m02_soc11.php`; **`E2E_M02_SOC11_INCORPORACION_RECHAZO_OK`** |
 
 ### Última salida PHPUnit
 
