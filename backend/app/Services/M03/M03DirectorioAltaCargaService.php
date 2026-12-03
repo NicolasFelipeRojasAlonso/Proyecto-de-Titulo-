@@ -91,7 +91,8 @@ final class M03DirectorioAltaCargaService
         }
 
         try {
-            return DB::transaction(function () use ($actor, $socioId, $nombre, $runNorm, $fecha, $clave) {
+            return DB::transaction(function () use ($actor, $socioId, $nombre, $runNorm, $fecha, $clave, $idempotencyKey) {
+                $this->trazaConcurrencia($idempotencyKey, 'inicio_transaccion');
                 Socio::query()->whereKey($socioId)->lockForUpdate()->firstOrFail();
 
                 $existente = CargaFamiliar::query()->where('socio_id', $socioId)->where('run', $runNorm)->first();
@@ -145,6 +146,8 @@ final class M03DirectorioAltaCargaService
                     'updated_at' => now(),
                 ]);
 
+                $this->trazaConcurrencia($idempotencyKey, 'commit_carga_'.$carga->id);
+
                 return $this->respuestaCarga((int) $carga->id, $socioId, false);
             });
         } catch (QueryException $e) {
@@ -160,6 +163,22 @@ final class M03DirectorioAltaCargaService
     /**
      * @return array{status: int, body: array<string, mixed>}
      */
+    private function trazaConcurrencia(string $clave, string $fase): void
+    {
+        if (! getenv('M03_CONCURRENCIA_TRACE')) {
+            return;
+        }
+        $worker = getenv('M03_CONCURRENCIA_WORKER') ?: 'default';
+        DB::table('m03_concurrencia_traza')->insert([
+            'worker' => substr($worker, 0, 32),
+            'fase' => substr($fase, 0, 48),
+            'idempotency_key' => substr($clave, 0, 120),
+            'microtime_us' => (int) (microtime(true) * 1_000_000),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
     private function respuestaCarga(int $cargaId, int $socioId, bool $reutilizada): array
     {
         $carga = CargaFamiliar::query()->findOrFail($cargaId);
