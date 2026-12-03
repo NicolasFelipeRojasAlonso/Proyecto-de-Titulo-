@@ -150,4 +150,4 @@ bash scripts/run_m03_verificacion_local.sh
 
 La salida completa queda en `backend/storage/logs/m03_verificacion_evidencia.txt` (no versionar). Tras ejecución local, actualizar esta sección con hash de build, línea `overlap_*` del dual y salidas E2E.
 
-Cierre implementación (dic 2026, rama `feature/roles-permisos`): commits **`749cc30`** (VIG-06) · **`e2d5e41`** (VIG-04) · **`f2058d0`** (docs) · **`faf2a96`** (esta verificación). Revalidar en estación local con margen de procesos: build `index-*.js`, salida dual con `overlap_*`, `E2E_M03_RECTIFICACION_RUN_OK`, `E2E_M03_VIGENCIA_*`.
+Cierre implementación (dic 2026, rama `feature/roles-permisos`): commits **`749cc30`** (VIG-06) · **`e2d5e41`** (VIG-04) · **`f2058d0`** (docs) · **`faf2a96`** · **`45b60d8`** (diagnóstico EAGAIN + script local). Revalidar en estación local con margen de procesos: build `index-*.js`, salida dual con `overlap_*`, `E2E_M03_RECTIFICACION_RUN_OK`, `E2E_M03_VIGENCIA_*`.
