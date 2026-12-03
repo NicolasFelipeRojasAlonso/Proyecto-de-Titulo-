@@ -142,4 +142,4 @@ cd backend && composer test-direct
 
 **Límite observado:** agotamiento de capacidad para crear procesos/hilos en el entorno (`fork`, `posix_spawn`, `uv_thread_create`), no fallo de lógica M03. `ulimit -u` elevado; el cuello de botella aparece bajo carga del agente (Cursor/sandbox).
 
-Cierre implementación (dic 2026, rama `feature/roles-permisos`): commits **`749cc30`** (VIG-06) · **`e2d5e41`** (VIG-04) · **`f2058d0`** (docs) · **`92662a3`** (esta verificación). Revalidar en estación local con margen de procesos: build `index-*.js`, salida dual con `overlap_*`, `E2E_M03_RECTIFICACION_RUN_OK`, `E2E_M03_VIGENCIA_*`.
+Cierre implementación (dic 2026, rama `feature/roles-permisos`): commits **`749cc30`** (VIG-06) · **`e2d5e41`** (VIG-04) · **`f2058d0`** (docs) · **`faf2a96`** (esta verificación). Revalidar en estación local con margen de procesos: build `index-*.js`, salida dual con `overlap_*`, `E2E_M03_RECTIFICACION_RUN_OK`, `E2E_M03_VIGENCIA_*`.
