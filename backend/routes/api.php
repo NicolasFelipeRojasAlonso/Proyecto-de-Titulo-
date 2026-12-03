@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\DirectorioSeguridadCuentasController;
 use App\Http\Controllers\Api\M01AuthEnlaceController;
 use App\Http\Controllers\Api\M01AuthRecuperacionAsistidaController;
+use App\Http\Controllers\Api\M01TransicionAccesoController;
 use App\Http\Controllers\Api\M01AuthRecuperacionEnlaceController;
 use App\Http\Middleware\EnsureM01SocioPostulanteLimitado;
 use App\Http\Controllers\Api\DirectorioDocumentoAporteController;
@@ -50,6 +51,10 @@ Route::post('/auth/recuperaciones/previsualizar', [M01AuthRecuperacionEnlaceCont
 Route::post('/auth/recuperaciones/confirmar', [M01AuthRecuperacionEnlaceController::class, 'confirmar']);
 Route::post('/auth/recuperacion-asistida/previsualizar', [M01AuthRecuperacionAsistidaController::class, 'previsualizar']);
 Route::post('/auth/recuperacion-asistida/confirmar', [M01AuthRecuperacionAsistidaController::class, 'confirmar']);
+
+if (app()->environment(['local', 'testing'])) {
+    Route::get('/auth/transicion/inventario-sintetico', [M01TransicionAccesoController::class, 'inventarioSintetico']);
+}
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);

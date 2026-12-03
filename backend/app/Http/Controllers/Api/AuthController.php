@@ -54,7 +54,8 @@ class AuthController extends Controller
 
         $token = null;
         if ($this->sesionWeb->emitirBearerPorDefecto($request)) {
-            $token = $user->createToken('spa')->plainTextToken;
+            $nombre = $this->esClienteLegado($request) ? 'legacy' : 'spa';
+            $token = $user->createToken($nombre)->plainTextToken;
         }
 
         return response()->json([
@@ -191,6 +192,15 @@ class AuthController extends Controller
         } catch (M01LimitadorIndisponibleException) {
             // Sin registro si el almacén falló tras el intento de autenticación.
         }
+    }
+
+    private function esClienteLegado(Request $request): bool
+    {
+        if (! config('bienestar.m01.cliente_legado_habilitado', true)) {
+            return false;
+        }
+
+        return strtolower((string) $request->header('X-M01-Cliente', '')) === 'legacy';
     }
 
     private function relojPrueba(Request $request): ?Carbon

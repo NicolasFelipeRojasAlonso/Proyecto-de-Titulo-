@@ -86,7 +86,8 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | **M01 CP15 · correo simulado en cola** | **`df86665`** | 432 passed | OK | `M01CorreoEntregaCpTest`; `m01:procesar-correo-sim`; REINTENTO sin nuevo enlace; INCIERTA/dedup; vencimiento purga sello; **remitente/proveedor productivo pendiente** |
 | **M01 CP16 · recuperación asistida** | **`35f0bc3`** | **439** passed | OK (`index-rovzjMJ-.js`) | `M01RecuperacionAsistidaCpTest`; permiso `seguridad.cuenta.recuperacion_asistida` + evidencia M11 + idempotencia; enlace `REC_ASIST` al nuevo contacto; Presidencia vía M11; suspendida conserva bloqueo; **PV-08 productivo pendiente** |
 | **M01 CP17 · privacidad y navegador** | **`ce8712f`** | 447 passed | OK | `M01PrivacidadNavegadorCpTest`; `M01CabecerasPrivacidadAuth` (`Cache-Control: no-store`); **`E2E_M01_PRIVACIDAD_NAVEGADOR_OK`** 360/768/1920 px; HTTPS municipal pendiente |
-| **M01 CP18 · límites compartidos** | *(commit CP18)* | 447 passed | OK (`index-rovzjMJ-.js`) | `M01LimitesCompartidosCpTest` + worker `m01_limites_worker.php`; tabla `m01_limite_contadores`; 5/30 login·15m, 15/3 recuperación; 503 sin enlaces si limitador caído; **PV-13 almacén pendiente** |
+| **M01 CP18 · límites compartidos** | **`a575634`** | 447 passed | OK (`index-rovzjMJ-.js`) | `M01LimitesCompartidosCpTest` + worker `m01_limites_worker.php`; tabla `m01_limite_contadores`; 5/30 login·15m, 15/3 recuperación; 503 sin enlaces si limitador caído; **PV-13 almacén pendiente** |
+| **M01 CP19 · transición cookies y retorno** | **`87d435f`** | 447 passed | OK (`index-rovzjMJ-.js`) | `M01TransicionCookiesCpTest`; inventario `GET /auth/transicion/inventario-sintetico` (sin valores); cookie+CSRF + Bearer legado; **`E2E_M01_SESION_WEB_OK`** + **`E2E_M01_CAMBIO_CONTRASENA_OK`** (`8022`/`5175`); **PV-14 corte productivo pendiente** |
 
 ### Última salida PHPUnit
 
@@ -129,6 +130,8 @@ Duration: ~55s
 | M01 CP15 correo cola (PHPUnit `M01CorreoEntregaCpTest`) | `M01_CORREO_SIM_MODO=fallo_transitorio|respuesta_perdida|aceptar`; **`php artisan m01:procesar-correo-sim`** |
 | M01 CP16 recuperación asistida (PHPUnit `M01RecuperacionAsistidaCpTest`) | `POST .../cuentas/{id}/recuperacion-asistida` + resolver + `POST /api/auth/recuperacion-asistida/confirmar` |
 | M01 CP17 privacidad (`prepare_e2e_m01_sesion_web.php` + token CP17 en meta, `e2e-m01-privacidad-navegador.mjs`, `8022`/`5175`) | **`E2E_M01_PRIVACIDAD_NAVEGADOR_OK viewports=360,768,1920`** — foco teclado; `Cache-Control` sin store; `https_local=no_tls`; hosting municipal pendiente |
+| M01 CP18 límites compartidos (PHPUnit + worker; SQLite `m01_limites_cp.sqlite`) | **`php vendor/bin/phpunit --filter M01LimitesCompartidosCpTest`** — instancias A/B alternas + worker; reapertura 15 min; recuperación IP·15 |
+| M01 CP19 transición (`M01TransicionCookiesCpTest`; E2E sesión/cambio clave `e2e-m01-sesion-web.mjs`, `e2e-m01-cambio-contrasena.mjs`) | **`E2E_M01_SESION_WEB_OK`** + **`E2E_M01_CAMBIO_CONTRASENA_OK`** (`8022`/`5175`); 3 tests PHPUnit inventario/revocación/retorno |
 | M02 SOC-11 rechazo incorporación (`prepare_e2e_m02_soc11.php`, `e2e-m02-soc11-incorporacion-rechazo.mjs`, SQLite `m02_soc11_e2e.sqlite`) | **`E2E_M02_SOC11_INCORPORACION_RECHAZO_OK folio_movil=000001 folio_escritorio=000002`** — regresión aprobación/rechazo (INC-09/SOC-11) |
 | M02 INC-10 resolución concurrente (`prepare_e2e_m02_incorporacion_concurrente.php`, `verify_m02_incorporacion_resolucion_concurrente.php`) | **`VERIFY_M02_INC10_OK folio=000001`** — dos revisores; un 200 y un 422 |
 | M05 escolaridad BEN-04 (`prepare_e2e_m05_beneficios.php`, `e2e-m05-escolaridad.mjs`, `M05_E2E_SKIP_PREPARE` opcional) | `E2E_M05_ESCOLARIDAD_OK folio=BEN-2026-001 importe=32000` |
