@@ -7,6 +7,8 @@ use App\Models\IncorporacionHistorial;
 use App\Models\SolicitudIncorporacion;
 use App\Models\User;
 use App\Services\M02\M02IncorporacionRechazoAvisoService;
+use App\Services\M02\M02IncorporacionResolucionBarrera;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 
 class RechazarIncorporacionService
@@ -21,7 +23,9 @@ class RechazarIncorporacionService
             throw new \DomainException('La causal de rechazo debe tener al menos 8 caracteres.');
         }
 
-        return DB::transaction(function () use ($solicitud, $actor, $causal) {
+        try {
+            return DB::transaction(function () use ($solicitud, $actor, $causal) {
+            M02IncorporacionResolucionBarrera::sincronizarAntesLock();
             /** @var SolicitudIncorporacion $bloqueada */
             $bloqueada = SolicitudIncorporacion::query()->whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
             if ($bloqueada->estado !== EstadoIncorporacion::Pendiente) {
@@ -45,6 +49,13 @@ class RechazarIncorporacionService
             $this->avisoRechazo->confirmarEnTransaccion($bloqueada, $causal);
 
             return $bloqueada->fresh(['cargas', 'historial', 'user']);
-        });
+            });
+        } catch (QueryException $e) {
+            if (str_contains($e->getMessage(), 'database is locked')) {
+                throw new \DomainException('Conflicto concurrente al resolver la solicitud.');
+            }
+
+            throw $e;
+        }
     }
 }

@@ -1,7 +1,7 @@
 # Estado de cierre por módulo (M01–M15)
 
-**Corte de auditoría:** commit **`ab7a75b`** (`feature/roles-permisos`, 2026-12-03).  
-**Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **`447` OK · `1` skipped** (`3259` assertions).
+**Corte de auditoría:** commit ***(pendiente commit M02/M03 INC-10·VIG-09)*** (`feature/roles-permisos`, 2026-12-03).  
+**Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **`452` OK** (`3288` assertions); CP12 aislado estable; suite completa puede requerir reintento por SQLite concurrente (véase § CP12).
 
 **Ámbito demo:** `local` / `testing`, datos sintéticos y flags `*_SYNTH` documentados en `config/bienestar.php`. **Productivo** ≠ bloqueo del piloto demo salvo casos sin evidencia aplicable al alcance demo.
 
@@ -45,6 +45,7 @@
 | Casos demo | Evidencia | Commit ref. | Resultado |
 |------------|-----------|-------------|-----------|
 | INC-01…11 (núcleo) | `IncorporacionFlujoTest`, `M02IncorporacionInc0506Test`, `M02IncorporacionInc1011Test`, `M02Inc09RechazoAvisoTest` | `cb42fd4`, `95e45b9`, `8f428e1` | OK |
+| **INC-10 solapamiento dual** | `M02IncorporacionInc10DualTest::inc10_dos_procesos…` + worker `m02_inc10_worker.php` + `M02IncorporacionResolucionBarrera` (`traza_*_antes_lock`) | *(este corte)* | **OK** · 1×2xx + 1×422; mantiene `verify_m02_incorporacion_resolucion_concurrente.php` |
 | SOC-01…06 | `M02SocVigenciaCarenciaTest` | `e9cdcb6` | OK |
 | SOC-05 reingreso | `M02ReingresoRrhhTest` | `851820a` | OK |
 | SOC-07 RR.HH. | `M02EntregaRrhhTest` | `9af14ed` | OK (canal sintético) |
@@ -64,11 +65,12 @@
 
 | Casos demo | Evidencia | Commit ref. | Resultado |
 |------------|-----------|-------------|-----------|
-| CAR-01…11 | Matriz en [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md) | varios | OK (CAR-01 sin E2E dedicado «sin filas») |
-| VIG-01…06, 10, 11 | PHPUnit + `E2E_M03_VIGENCIA_OK`, `E2E_M03_VIGENCIA_UI_OK`, `E2E_M03_RECTIFICACION_RUN_OK`, `VERIFY_M03_VIG10_OK` | `224cfdf`, `5f6831c` | OK |
+| CAR-01…11 | Matriz en [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md) | varios | OK (CAR-01: `IncorporacionM03CargaTest::car01_aprobacion_sin_filas…`) |
+| VIG-01…06, 10, 11 | PHPUnit + E2E vigencia/rectificación/backfill | `224cfdf`, `5f6831c` | OK |
+| **VIG-09 alcance/permisos** | `M03VigenciaAccesoAlcanceTest` (rutas carga ajena, export ASIGNADO, consultor sin resolver) | *(este corte)* | **OK** API |
 | VIG-07 rechazo UI | Solo API `M03VigenciaDirectorioTest` | `4914d06` | Parcial en UI |
 
-| Estado demo | **Parcial** — VIG-07 sin pantalla de rechazo; CAR-01 sin caso E2E explícito. |
+| Estado demo | **Parcial** — VIG-07 sin pantalla de rechazo en UI (API acreditada). |
 | Pendiente **municipal** | PV-M03-01, PV-M03-02, PV-M03-06, PV-M03-10/11/13. |
 | Pendiente **técnico** | UI rechazo VIG-07; backfill en motor municipal validado. |
 | Siguiente acción | Pantalla directorio «rechazar cambio» + Playwright; corrida backfill en staging institucional. |

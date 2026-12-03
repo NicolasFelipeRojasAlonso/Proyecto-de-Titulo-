@@ -19,7 +19,7 @@ Política vigencia directorio en piloto: `M03_PV01_VIGENCIA_SYNTH=1` (`bienestar
 
 | ID | Evidencia acreditada | Pendiente concreto |
 |----|----------------------|-------------------|
-| CAR-01 | `IncorporacionFlujoTest` (cargas vacías); E2E M02 | Caso dedicado “sin fila cargas” en E2E |
+| CAR-01 | `IncorporacionFlujoTest` (cargas vacías); **`IncorporacionM03CargaTest::car01_aprobacion_sin_filas_carga_deja_cero_carga_familiar`**; E2E M02 | — |
 | CAR-02 | `IncorporacionFlujoTest`, `prepare_e2e_m02_incorporacion.php`, E2E M02 | — |
 | CAR-03 | `IncorporacionFlujoTest` (422 por fila); **`E2E_M02_M03_INCORPORACION_UI_OK`** (error por fila, conservación, corrección) | — |
 | CAR-04 | `IncorporacionFlujoTest` (DV inválido) | — |
@@ -43,7 +43,7 @@ Política vigencia directorio en piloto: `M03_PV01_VIGENCIA_SYNTH=1` (`bienestar
 | VIG-06 | **`M03RectificacionRunDirectorioTest`**; Ghostty/aislado: **`E2E_M03_RECTIFICACION_RUN_OK`** (Playwright, puertos libres, prepare desacopla RUN hermana M02) | Producción PV-M03-06 municipal |
 | VIG-07 | `M03VigenciaDirectorioTest::rechazo_cambio…` | UI rechazo (solo API hoy) |
 | VIG-08 | `M05BeneficioFallecimientoFlujoTest` (regresión BEN-06 conservada) | Fuentes no sintéticas (PV-M03-01) |
-| VIG-09 | `M03VigenciaDirectorioTest` ficha ajena; permisos M11 en UI consultor | Descarga documental carga ajena |
+| VIG-09 | `M03VigenciaDirectorioTest::consulta_carga_en_ficha_ajena_404`; **`M03VigenciaAccesoAlcanceTest`** (mutaciones 404, export `ASIGNADO`/`m10_cartola_asignaciones`, consultor sin `resolver`) | UI consultor ampliada |
 | VIG-10 | **`M03Vig10BackfillLegadoTest`**; **`VERIFY_M03_VIG10_OK`** (`sqlite+artisan+m03:backfill-cargas-legado`, 2 pasadas) | Producción: **PV-11/PV-13** datos y motor municipales |
 | VIG-11 | **`E2E_M03_VIGENCIA_UI_OK`** (validación HTML5 móvil, foco, escritorio baja/reactivación) | Auditoría a11y ampliada |
 

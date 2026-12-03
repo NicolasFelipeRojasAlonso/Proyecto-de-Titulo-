@@ -8,9 +8,11 @@ use App\Models\IncorporacionHistorial;
 use App\Models\Socio;
 use App\Models\SolicitudIncorporacion;
 use App\Models\User;
+use App\Services\M02\M02IncorporacionResolucionBarrera;
 use App\Services\M12\M12BitacoraEscritor;
 use App\Services\Reembolso\ReglasReembolso;
 use Carbon\Carbon;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 
@@ -29,7 +31,9 @@ class AprobarIncorporacionService
         ?string $observacion = null,
         ?string $fechaEfectiva = null,
     ): SolicitudIncorporacion {
-        return DB::transaction(function () use ($solicitud, $actor, $observacion, $fechaEfectiva) {
+        try {
+            return DB::transaction(function () use ($solicitud, $actor, $observacion, $fechaEfectiva) {
+            M02IncorporacionResolucionBarrera::sincronizarAntesLock();
             /** @var SolicitudIncorporacion $bloqueada */
             $bloqueada = SolicitudIncorporacion::query()->whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
 
@@ -119,6 +123,13 @@ class AprobarIncorporacionService
             );
 
             return $bloqueada->fresh(['cargas', 'historial', 'user.socio']);
-        });
+            });
+        } catch (QueryException $e) {
+            if (str_contains($e->getMessage(), 'database is locked')) {
+                throw new \DomainException('Conflicto concurrente al resolver la solicitud.');
+            }
+
+            throw $e;
+        }
     }
 }

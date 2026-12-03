@@ -40,6 +40,28 @@ class IncorporacionM03CargaTest extends TestCase
     }
 
     #[Test]
+    public function car01_aprobacion_sin_filas_carga_deja_cero_carga_familiar(): void
+    {
+        Sanctum::actingAs($this->postulante());
+        $folio = $this->postJson('/api/socio/incorporacion', [
+            'nombre' => 'Pedro Lagos Muñoz',
+            'run' => '12.345.678-5',
+            'grado' => 'Administrativo grado 12',
+            'calidad_contractual' => 'planta',
+            'acepta_descuento_4' => true,
+            'cargas' => [],
+        ], ['Idempotency-Key' => 'car01-sin-filas'])->assertCreated()->json('data.id');
+
+        Sanctum::actingAs($this->directorio());
+        $this->postJson("/api/directorio/incorporaciones/{$folio}/aprobar")->assertOk();
+
+        $socio = Socio::query()->where('user_id', $this->postulante()->id)->firstOrFail();
+        $this->assertSame(EstadoIncorporacion::Aprobada, SolicitudIncorporacion::query()->where('folio', $folio)->first()->estado);
+        $this->assertSame(0, CargaFamiliar::query()->where('socio_id', $socio->id)->count());
+        $this->assertSame(0, DB::table('carga_familiar_vigencias')->count());
+    }
+
+    #[Test]
     public function car09_reintento_aprobacion_conserva_carga_id_e_intervalo(): void
     {
         Sanctum::actingAs($this->postulante());

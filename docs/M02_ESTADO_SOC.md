@@ -27,7 +27,7 @@ Fuente: `modulos/M02_Incorporacion_y_Socios_Especificacion_Integral.pdf`. Polít
 | **INC-06** | `M02IncorporacionInc0506Test::inc06_*` · `Idempotency-Key` mismo folio; 409 segunda clave con pendiente | — |
 | **INC-07…08** | `IncorporacionM03CargaTest` / `IncorporacionFlujoTest` (aprobación atómica; permisos directorio) | Evidencia/acta productiva |
 | **INC-09** | `M02Inc09RechazoAvisoTest::inc09_*` + `RechazarIncorporacionService` → M15 `INCORPORACION_RECHAZADA`; correo simulado `fallo_transitorio`→`REINTENTO`; `GET /api/socio/incorporacion` y `…/comprobantes/incorporacion/{folio}` rechazada | **FV-04** correo productivo |
-| **INC-10** | `M02IncorporacionInc1011Test::inc10_*` + `verify_m02_incorporacion_resolucion_concurrente.php` (`prepare_e2e_m02_incorporacion_concurrente.php`) | — |
+| **INC-10** | `M02IncorporacionInc1011Test::inc10_*` (secuencial 200+422); **`M02IncorporacionInc10DualTest`** (dos procesos PHP, barrera `M02_INC10_BARRIER_DIR`, traza `traza_{w1,w2}_antes_lock`, `overlap_demostrado`); `verify_m02_incorporacion_resolucion_concurrente.php` | — |
 | **INC-11** | `M02IncorporacionInc1011Test::inc11_*` + `IncorporacionM03CargaTest::car10_*` (M12 forzado + materialización) | — |
 
 ## API / servicios
@@ -68,6 +68,8 @@ cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB
 INC-10 concurrente (SQLite aislada):
 
 ```bash
+cd backend && php vendor/bin/phpunit tests/Feature/M02IncorporacionInc10DualTest.php
+# HTTP dual (curl):
 cd backend && php scripts/prepare_e2e_m02_incorporacion_concurrente.php
 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001
 php scripts/verify_m02_incorporacion_resolucion_concurrente.php http://127.0.0.1:8001
