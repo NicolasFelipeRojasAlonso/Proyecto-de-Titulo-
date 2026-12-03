@@ -140,6 +140,14 @@ cd backend && composer test-direct
 | `php scripts/verify_m03_alta_concurrente_dual.php` | **Bloqueado** | `prepare` vía `passthru`: `sh: Cannot fork` |
 | Playwright rectificación + vigencia | **No ejecutado** | Requiere `serve_e2e_sqlite` + Vite + Chromium (múltiples `fork`) |
 
-**Límite observado:** agotamiento de capacidad para crear procesos/hilos en el entorno (`fork`, `posix_spawn`, `uv_thread_create`), no fallo de lógica M03. `ulimit -u` elevado; el cuello de botella aparece bajo carga del agente (Cursor/sandbox).
+**Causa raíz EAGAIN (evidencia 2026-12-02):** cgroup **`app-cursor-7308.scope`** (shell del agente Cursor): **`pids.current` = `pids.max` = 14335**, `pids.events max 489`. **`ulimit -u` = 47786** (no limita). **MemAvailable ~3,2 GiB.** Fallan `fork` / `proc_open` / hilos Node. Diagnóstico archivado en `docs/m03_pids_diagnostico_2026-12-02.txt`.
+
+**Solución:** ejecutar la batería en **terminal Ubuntu fuera de Cursor** (TTY o terminal del sistema, no el panel integrado del IDE) o **reiniciar Cursor** para vaciar el scope; luego:
+
+```bash
+bash scripts/run_m03_verificacion_local.sh
+```
+
+La salida completa queda en `backend/storage/logs/m03_verificacion_evidencia.txt` (no versionar). Tras ejecución local, actualizar esta sección con hash de build, línea `overlap_*` del dual y salidas E2E.
 
 Cierre implementación (dic 2026, rama `feature/roles-permisos`): commits **`749cc30`** (VIG-06) · **`e2d5e41`** (VIG-04) · **`f2058d0`** (docs) · **`faf2a96`** (esta verificación). Revalidar en estación local con margen de procesos: build `index-*.js`, salida dual con `overlap_*`, `E2E_M03_RECTIFICACION_RUN_OK`, `E2E_M03_VIGENCIA_*`.
