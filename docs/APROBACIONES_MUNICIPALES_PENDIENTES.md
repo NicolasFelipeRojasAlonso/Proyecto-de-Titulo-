@@ -27,3 +27,5 @@ No bloquean el piloto local con matriz sintética.
 | M02 · reingreso SOC-05 productivo | Pendiente | Piloto `M02_PV_REINGRESO_SYNTH` + `M02ReingresoRrhhTest`; política municipal de continuidad y resolución fuera del sintético |
 | **M02 · FV-05 canal entrega alta RR.HH.** | Pendiente | Piloto `M02_PV_ENTREGA_RRHH_SYNTH` + `M02EntregaRrhhTest`; sin destinatarios reales |
 | **M02 · PV-12 formato/responsable/período RR.HH.** | Pendiente | Acuse trazable local; homologación municipal de plantilla y calendario de envío |
+| M02 · backfill socios históricos SOC-09 | Pendiente | `m02:backfill-socios-legado` + staging sintético; homologación en motor institucional y fuentes municipales |
+| M02 · matriz consulta productiva SOC-08/10 | Pendiente | `M02_PV_CONSULTA_PERMISOS_SYNTH`; roles RR.HH./revisor fuera del piloto local |
