@@ -12,6 +12,7 @@ No bloquean el piloto local con matriz sintética.
 | M05 BEN-04 · calendario devengo/pago | Pendiente | 1.ª quincena de abril referenciada en especificación; sin fijar ventana de postulación en código |
 | **PV-M03-01 · resolución vigencia carga (baja/reactivación)** | Pendiente | Piloto `M03_PV01_VIGENCIA_SYNTH` + E2E `E2E_M03_VIGENCIA_OK` y API directorio; acto/resolución municipal, evidencia institucional y fuentes distintas de sintético |
 | **PV-M03-02 · alta posterior y cruce RUN** | Pendiente | Piloto `M03_PV02_RUN_CRUCE_SYNTH` + pruebas VIG-04/VIG-05; política municipal de cruce y revisión autorizada fuera del sintético |
+| **PV-M03-06 · rectificación RUN con evidencia** | Pendiente | Piloto `M03_PV06_RECTIFICACION_RUN_SYNTH` + VIG-06 (API/UI/E2E); acto y archivo privado institucional fuera del sintético |
 | **PV-M03-10 / PV-11 · datos históricos legados** | Pendiente | Backfill VIG-10 solo con `M03_PV10_BACKFILL_SYNTH` y fixtures sintéticos; inventario/cruce contra fuentes municipales reales pendiente |
 | **PV-M03-13 · motor despliegue backfill** | Pendiente | Verificación SQLite local; homologación en motor institucional validado (M03 p. 15 impresa) |
 | M05 BEN-06 · vigencia histórica M03 al evento | Pendiente | Consulta a `carga_familiar_vigencias` / resoluciones; E2E con `M03_SYNTH` no sustituye fuentes municipales |

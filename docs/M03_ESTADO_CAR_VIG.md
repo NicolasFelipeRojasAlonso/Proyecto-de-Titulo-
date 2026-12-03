@@ -11,7 +11,7 @@ Política vigencia directorio en piloto: `M03_PV01_VIGENCIA_SYNTH=1` (`bienestar
 | Socio · declaración en incorporación | `POST /api/socio/incorporacion`, UI incorporación socio (`carga-error-{i}`) |
 | Directorio · bandeja y resolución M02 | `GET/POST /api/directorio/incorporaciones/{folio}/…` (+ `fecha_efectiva` opcional), UI directorio (`inc-fecha-efectiva-afiliacion`) |
 | Directorio · alta posterior carga | `POST /api/directorio/socios/{socioId}/cargas` (+ `Idempotency-Key`; PV-M03-02) |
-| Directorio · vigencia carga (API) | `GET …/vigencia`, `GET …/historial-vigencia`, `POST …/baja`, `…/reactivacion`, `…/rechazar-cambio` |
+| Directorio · vigencia carga (API) | `GET …/vigencia`, `GET …/historial-vigencia`, `POST …/baja`, `…/reactivacion`, `…/rechazar-cambio`, `POST …/rectificar-run` (PV-M03-06) |
 | Directorio · vigencia carga (UI) | `SocioFichaCargasPanel` en ficha socio (`/directorio/socios/{id}`); M11 `cargas.vigencia.consultar` / `resolver` |
 | Socio · ficha cargas | `CargasView.vue` (sin resolución directorio) |
 
@@ -38,9 +38,9 @@ Política vigencia directorio en piloto: `M03_PV01_VIGENCIA_SYNTH=1` (`bienestar
 | VIG-01 | `IncorporacionM03CargaTest::vig01…`; **`E2E_M02_M03_INCORPORACION_UI_OK`** (`fecha_efectiva` UI, `programada` / vigente por fecha) | — |
 | VIG-02 | PHPUnit + `E2E_M03_VIGENCIA_OK` + **`E2E_M03_VIGENCIA_UI_OK`** | — |
 | VIG-03 | Igual que VIG-02 (UI + API) | — |
-| VIG-04 | **`M03AltaCargaDirectorioTest`**; **`VERIFY_M03_ALTA_CONCURRENTE_OK`** | Concurrencia **no acreditada** como dos procesos `artisan serve` sobre la misma SQLite: se usaron **dos clientes HTTP** (`curl` en paralelo) contra **un** servidor; el solapamiento de escritura concurrente en fichero SQLite **no quedó demostrado** |
+| VIG-04 | **`M03AltaCargaDirectorioTest`**; **`VERIFY_M03_ALTA_CONCURRENTE_OK`** (curl, un `serve`); **`verify_m03_alta_concurrente_dual.php`** (`m03_alta_concurrente_worker.php` ×2, misma SQLite, traza `m03_concurrencia_traza`) | Solapamiento transaccional: acreditado solo si `verify_m03_alta_concurrente_dual.php` imprime `overlap_demostrado`; si imprime `overlap_pendiente`, matriz queda abierta en ese punto |
 | VIG-05 | **`M03AltaCargaDirectorioTest`** (revisión 202 / bloqueo 409 política validada) | Producción sin sintético (PV-M03-02) |
-| VIG-06 | 409 `VERSION_OBSOLETA` en API; UI refresca revisión y conserva causal | Rectificación RUN con evidencia (flujo completo) |
+| VIG-06 | **`M03RectificacionRunDirectorioTest`** (409 revisión/colisión socio, 422 evidencia, 202 VIG-05); **`E2E_M03_RECTIFICACION_RUN_OK`** (`e2e-m03-rectificacion-run-ui.mjs`); API/UI `rectificar-run` + `carga_identidades`; M11 `cargas.identidad.rectificar` | Producción PV-M03-06 municipal |
 | VIG-07 | `M03VigenciaDirectorioTest::rechazo_cambio…` | UI rechazo (solo API hoy) |
 | VIG-08 | `M05BeneficioFallecimientoFlujoTest` (regresión BEN-06 conservada) | Fuentes no sintéticas (PV-M03-01) |
 | VIG-09 | `M03VigenciaDirectorioTest` ficha ajena; permisos M11 en UI consultor | Descarga documental carga ajena |
@@ -99,9 +99,24 @@ Salida verificada (dic 2026): `VERIFY_M03_VIG10_OK` — inventario 7 cargas / 2 
 cd backend && M03_PV02_RUN_CRUCE_SYNTH=1 php scripts/prepare_e2e_m03_alta_concurrente.php
 M03_PV01_VIGENCIA_SYNTH=1 M03_PV02_RUN_CRUCE_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001
 php scripts/verify_m03_alta_concurrente.php http://127.0.0.1:8001
+# Motor dual proceso (misma SQLite, sin HTTP):
+php scripts/verify_m03_alta_concurrente_dual.php
 ```
 
-Salida esperada: `VERIFY_M03_ALTA_CONCURRENTE_OK carga=… motor=curl+dual_background+sqlite`
+Salida curl: `VERIFY_M03_ALTA_CONCURRENTE_OK carga=… motor=curl+dual_background+sqlite`  
+Salida dual: `VERIFY_M03_ALTA_CONCURRENTE_DUAL_OK … overlap_demostrado|overlap_pendiente`
+
+### Rectificación RUN VIG-06 (PV-M03-06)
+
+```bash
+cd backend && M03_PV01_VIGENCIA_SYNTH=1 M03_PV06_RECTIFICACION_RUN_SYNTH=1 php scripts/prepare_e2e_m03_rectificacion_run.php
+M03_PV01_VIGENCIA_SYNTH=1 M03_PV06_RECTIFICACION_RUN_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001
+cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
+cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB_BASE=http://127.0.0.1:5173 \
+  NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m03-rectificacion-run-ui.mjs
+```
+
+Salida esperada: `E2E_M03_RECTIFICACION_RUN_OK`
 
 ### PHPUnit
 
@@ -109,4 +124,4 @@ Salida esperada: `VERIFY_M03_ALTA_CONCURRENTE_OK carga=… motor=curl+dual_backg
 cd backend && php artisan test
 ```
 
-Cierre verificado: **382** tests; `M03Vig10BackfillLegadoTest`, `M03AltaCargaDirectorioTest`, regresión BEN-06 / baja-reactivación. Build `index-DoWnvmKa.js`.
+Cierre verificado (dic 2026, rama `feature/roles-permisos`): commits **`749cc30`** (VIG-06) · **`e2d5e41`** (VIG-04). **387** tests PHPUnit (`M03RectificacionRunDirectorioTest` + regresiones VIG-10 / BEN-06 / alta); en host con límite `proc_open`, `M11CupoConcurrenciaAccTest` puede fallar por EAGAIN ambiental. Build: `cd frontend && npm run build` (revalidar hash `index-*.js` localmente; en esta sesión el build no pudo ejecutarse por límite de procesos).
