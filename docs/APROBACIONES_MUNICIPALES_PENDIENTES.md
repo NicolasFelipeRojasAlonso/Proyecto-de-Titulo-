@@ -4,6 +4,9 @@ No bloquean el piloto local con matriz sintética.
 
 | Tema | Estado | Notas |
 |------|--------|-------|
+| **M01 · activación sesión web productiva (cookie/CSRF)** | Pendiente | Piloto `M01_SESION_WEB` + `M01SesionWebCpTest` CP01–CP07; dominios Sanctum y HTTPS institucional fuera de local/testing |
+| **M01 · recuperación de cuenta productiva** | Pendiente | `recuperacion_productiva_pendiente` en `config/bienestar.php`; flujo fuera del sintético |
+| **M01 · corte de sesión productivo (inactividad/absoluta)** | Pendiente | Límites 30 min / 8 h verificados con reloj de prueba; política operativa municipal pendiente |
 | Publicación matriz de acceso producción | Pendiente | Evidencia acto real fuera del ID sintético 91004 |
 | Delegaciones / cupos en PV | Pendiente | Respaldo documental municipal |
 | Piloto M07 en producción | Pendiente | `APORTES_PILOTO_PERMISOS_M11` solo local/testing hasta validación |

@@ -77,6 +77,7 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M02 SOC-11 incorporación UI rechazo · móvil+escritorio | **`8d8c2c9`** | 405 passed | OK (`index-sefTggdN.js`) | `prepare_e2e_m02_soc11.php`; **`E2E_M02_SOC11_INCORPORACION_RECHAZO_OK`** |
 | M02 INC-05/06 ventana e idempotencia · RN-02/RNF-03 | **`cb42fd4`** | **409** passed | OK (`index-sefTggdN.js`) | `M02IncorporacionInc0506Test`; zona `America/Santiago`; **PV-02 productivo pendiente** |
 | M02 INC-10/11 concurrencia y rollback · RNF-03 | **`95e45b9`** | 409 passed | OK | `M02IncorporacionInc1011Test`; **`VERIFY_M02_INC10_OK`**; M12 + CAR-10 |
+| **M01 sesión web CP01–CP07** | *(commit local)* | **417** passed | OK (`index-CxcHgqAQ.js`) | `M01SesionWebCpTest` CP01–CP07; comando `php vendor/bin/phpunit tests/Feature/M01SesionWebCpTest.php`; Playwright M01 **pendiente** (cierre en API); `VITE_M01_SESION_WEB`; **activación/recuperación/corte productivos pendientes** |
 
 ### Última salida PHPUnit
 
