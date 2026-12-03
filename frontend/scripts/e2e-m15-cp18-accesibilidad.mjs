@@ -33,7 +33,11 @@ if (verify.status !== 0) {
   throw new Error('Verificación HTTP previa falló')
 }
 
-const browser = await chromium.launch({ headless: true })
+const launchOpts = { headless: true }
+if (process.env.PLAYWRIGHT_EXECUTABLE_PATH) {
+  launchOpts.executablePath = process.env.PLAYWRIGHT_EXECUTABLE_PATH
+}
+const browser = await chromium.launch(launchOpts)
 try {
   const login = await (
     await browser.newPage()
@@ -56,11 +60,14 @@ try {
 
     await page.getByTestId('m15-filtro-tipo').focus()
     await page.keyboard.press('Tab')
-    await page.getByTestId('m15-filtro-nivel').selectOption('ATENCION')
-    await page.waitForTimeout(350)
-
-    const nivelVisible = await page.locator('[data-testid="m15-nivel-texto"]').first().isVisible()
-    if (!nivelVisible) throw new Error(`CP18 ${vp.name}: nivel no visible`)
+    const focoNivel = await page.evaluate(() => document.activeElement?.getAttribute('data-testid'))
+    if (focoNivel !== 'm15-filtro-nivel') throw new Error(`CP18 ${vp.name}: Tab no enfocó filtro nivel (${focoNivel})`)
+    await page.getByTestId('m15-filtro-nivel').selectOption('SEGUIMIENTO')
+    await page.waitForTimeout(400)
+    const fila = page.getByTestId(`m15-fila-${meta.folio_salud}`)
+    await fila.waitFor({ timeout: 10000 })
+    const nivelTexto = await fila.getByTestId('m15-nivel-texto').textContent()
+    if (!nivelTexto?.includes('Seguimiento')) throw new Error(`CP18 ${vp.name}: nivel no legible: ${nivelTexto}`)
 
     const headerText = (await header.textContent()) ?? ''
     if (!headerText.includes('expediente')) throw new Error(`CP18 ${vp.name}: contador ausente en encabezado`)
