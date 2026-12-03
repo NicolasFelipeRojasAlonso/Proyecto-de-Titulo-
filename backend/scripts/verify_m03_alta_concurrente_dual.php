@@ -25,9 +25,10 @@ $socio = (string) $meta['socio_id'];
 
 $procs = [];
 $actorEmail = $meta['directorio_email'];
+$nombreIdempotente = 'Concurrente E2E VIG04';
 foreach ([
-    ['w1', 'vig04-dual-key', $meta['run_formato_a'], 'Concurrente Dual A'],
-    ['w2', 'vig04-dual-key', $meta['run_formato_b'], 'Concurrente Dual B'],
+    ['w1', 'vig04-dual-key', $meta['run_formato_a'], $nombreIdempotente],
+    ['w2', 'vig04-dual-key', $meta['run_formato_b'], $nombreIdempotente],
 ] as [$wid, $key, $run, $nom]) {
     $cmd = sprintf(
         'M03_WORKER_ACTOR_EMAIL=%s php %s %s %s %s %s %s %s %s',
@@ -41,7 +42,10 @@ foreach ([
         escapeshellarg($run),
         escapeshellarg($nom),
     );
-    $procs[$wid] = proc_open($cmd, [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes, $root);
+    $procs[$wid] = [
+        'proc' => proc_open($cmd, [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes, $root),
+        'pipes' => $pipes,
+    ];
 }
 $deadline = microtime(true) + 30;
 while (! is_file($barrierDir.'/ready_w1') || ! is_file($barrierDir.'/ready_w2')) {
@@ -52,8 +56,11 @@ while (! is_file($barrierDir.'/ready_w1') || ! is_file($barrierDir.'/ready_w2'))
     usleep(5000);
 }
 touch($barrierDir.'/go');
-foreach ($procs as $wid => $p) {
-    proc_close($p);
+foreach ($procs as $wid => $entry) {
+    $err = stream_get_contents($entry['pipes'][2]);
+    $out = stream_get_contents($entry['pipes'][1]);
+    $exit = proc_close($entry['proc']);
+    fwrite(STDERR, "worker_{$wid} exit={$exit} stdout=".trim((string) $out)." stderr=".trim((string) $err)."\n");
 }
 
 $r1 = json_decode((string) file_get_contents($barrierDir.'/result_w1.json'), true, 512, JSON_THROW_ON_ERROR);
@@ -62,6 +69,8 @@ $id1 = $r1['body']['data']['carga_id'] ?? null;
 $id2 = $r2['body']['data']['carga_id'] ?? null;
 if ($id1 === null || $id2 === null || $id1 !== $id2) {
     fwrite(STDERR, "VERIFY_M03_ALTA_CONCURRENTE_DUAL_FAIL ids id1={$id1} id2={$id2}\n");
+    fwrite(STDERR, 'worker_w1_json='.json_encode($r1, JSON_UNESCAPED_UNICODE)."\n");
+    fwrite(STDERR, 'worker_w2_json='.json_encode($r2, JSON_UNESCAPED_UNICODE)."\n");
     exit(1);
 }
 
@@ -127,7 +136,10 @@ foreach ([
         escapeshellarg($run),
         escapeshellarg($nom),
     );
-    $procs[$wid] = proc_open($cmd, [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes, $root);
+    $procs[$wid] = [
+        'proc' => proc_open($cmd, [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes, $root),
+        'pipes' => $pipes,
+    ];
 }
 $deadline = microtime(true) + 30;
 while (! is_file($barrierDir.'/ready_w1') || ! is_file($barrierDir.'/ready_w2')) {
@@ -138,8 +150,22 @@ while (! is_file($barrierDir.'/ready_w1') || ! is_file($barrierDir.'/ready_w2'))
     usleep(5000);
 }
 touch($barrierDir.'/go');
-foreach ($procs as $p) {
-    proc_close($p);
+$rConf1 = null;
+$rConf2 = null;
+foreach ($procs as $wid => $entry) {
+    $err = stream_get_contents($entry['pipes'][2]);
+    $out = stream_get_contents($entry['pipes'][1]);
+    $exit = proc_close($entry['proc']);
+    fwrite(STDERR, "worker_{$wid}_conflicto exit={$exit} stdout=".trim((string) $out)." stderr=".trim((string) $err)."\n");
+}
+$rConf1 = json_decode((string) file_get_contents($barrierDir.'/result_w1.json'), true);
+$rConf2 = json_decode((string) file_get_contents($barrierDir.'/result_w2.json'), true);
+$status = [(int) ($rConf1['status'] ?? 0), (int) ($rConf2['status'] ?? 0)];
+sort($status);
+if ($status !== [200, 409]) {
+    fwrite(STDERR, 'VERIFY_M03_ALTA_CONCURRENTE_DUAL_FAIL conflicto_status='.json_encode($status)."\n");
+    fwrite(STDERR, 'w1='.json_encode($rConf1)."\nw2=".json_encode($rConf2)."\n");
+    exit(1);
 }
 $final = Illuminate\Support\Facades\DB::table('cargas_familiares')
     ->where('socio_id', $meta['socio_id'])

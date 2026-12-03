@@ -95,6 +95,13 @@ final class M03DirectorioAltaCargaService
                 $this->trazaConcurrencia($idempotencyKey, 'inicio_transaccion');
                 Socio::query()->whereKey($socioId)->lockForUpdate()->firstOrFail();
 
+                $previoEnTx = DB::table('m03_alta_carga_idempotencia')->where('clave', $clave)->first();
+                if ($previoEnTx !== null) {
+                    $this->trazaConcurrencia($idempotencyKey, 'replay_idempotencia_'.$previoEnTx->carga_id);
+
+                    return $this->respuestaCarga((int) $previoEnTx->carga_id, (int) $previoEnTx->socio_id, true);
+                }
+
                 $existente = CargaFamiliar::query()->where('socio_id', $socioId)->where('run', $runNorm)->first();
                 if ($existente !== null) {
                     if (strcasecmp(trim($existente->nombre), $nombre) !== 0) {
@@ -103,14 +110,16 @@ final class M03DirectorioAltaCargaService
                             'El RUN ya está vinculado a este socio con otro registro.',
                         );
                     }
-                    DB::table('m03_alta_carga_idempotencia')->insert([
-                        'clave' => $clave,
-                        'socio_id' => $socioId,
-                        'carga_id' => $existente->id,
-                        'run_normalizado' => $runNorm,
-                        'created_at' => now(),
-                        'updated_at' => now(),
-                    ]);
+                    if (! DB::table('m03_alta_carga_idempotencia')->where('clave', $clave)->exists()) {
+                        DB::table('m03_alta_carga_idempotencia')->insert([
+                            'clave' => $clave,
+                            'socio_id' => $socioId,
+                            'carga_id' => $existente->id,
+                            'run_normalizado' => $runNorm,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    }
 
                     return $this->respuestaCarga((int) $existente->id, $socioId, true);
                 }
@@ -151,6 +160,12 @@ final class M03DirectorioAltaCargaService
                 return $this->respuestaCarga((int) $carga->id, $socioId, false);
             });
         } catch (QueryException $e) {
+            if (str_contains($e->getMessage(), 'm03_alta_carga_idempotencia') && str_contains($e->getMessage(), 'UNIQUE')) {
+                $previo = DB::table('m03_alta_carga_idempotencia')->where('clave', $clave)->first();
+                if ($previo !== null) {
+                    return $this->respuestaCarga((int) $previo->carga_id, (int) $previo->socio_id, true);
+                }
+            }
             if (str_contains($e->getMessage(), 'cargas_familiares_socio_run_unique')) {
                 $existente = CargaFamiliar::query()->where('socio_id', $socioId)->where('run', $runNorm)->firstOrFail();
 

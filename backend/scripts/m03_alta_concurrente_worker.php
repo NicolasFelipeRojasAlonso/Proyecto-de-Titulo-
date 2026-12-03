@@ -44,8 +44,10 @@ $actor = App\Models\User::query()->where('email', $email)->firstOrFail();
 $svc = $app->make(App\Services\M03\M03DirectorioAltaCargaService::class);
 try {
     $res = $svc->materializar($actor, (int) $socioId, $nombre, $run, '2026-07-01', $clave);
+} catch (App\Exceptions\M11ConflictoException $e) {
+    $res = ['status' => 409, 'body' => ['code' => $e->codigo, 'message' => $e->getMessage()]];
 } catch (Throwable $e) {
-    $res = ['status' => 409, 'body' => ['error' => $e->getMessage(), 'class' => $e::class]];
+    $res = ['status' => 500, 'body' => ['error' => $e->getMessage(), 'class' => $e::class]];
 }
 $out = $barrierDir.'/result_'.$worker.'.json';
 file_put_contents($out, json_encode($res, JSON_THROW_ON_ERROR));
