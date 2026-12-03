@@ -27,6 +27,21 @@ $carga->update([
     'es_canonica' => true,
 ]);
 
+// Incorporación M02 trae 2 cargas; la hermana suele tener ya 16.012.345-1 (destino E2E).
+App\Models\CargaFamiliar::query()
+    ->where('socio_id', $meta['socio_id'])
+    ->where('id', '!=', $carga->id)
+    ->each(function (App\Models\CargaFamiliar $hermana): void {
+        if (App\Support\RunChileno::normalizar($hermana->run) === '160123451') {
+            $hermana->update([
+                'run' => '17.234.567-8',
+                'run_normalizado' => '172345678',
+                'revision_identidad' => (int) $hermana->revision_identidad,
+                'es_canonica' => true,
+            ]);
+        }
+    });
+
 $out = array_merge($meta, [
     'run_antes' => '18.765.432-7',
     'run_despues' => '16.012.345-1',

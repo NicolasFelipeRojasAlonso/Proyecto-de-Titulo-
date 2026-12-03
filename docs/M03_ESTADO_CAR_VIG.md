@@ -40,7 +40,7 @@ Política vigencia directorio en piloto: `M03_PV01_VIGENCIA_SYNTH=1` (`bienestar
 | VIG-03 | Igual que VIG-02 (UI + API) | — |
 | VIG-04 | **`M03AltaCargaDirectorioTest`**; Ghostty: **`VERIFY_M03_ALTA_CONCURRENTE_DUAL_OK`** + **`overlap_demostrado`** + conflicto **200/409**; PHPUnit **387**/2840; build **`index-Dk9E68xN.js`** | — |
 | VIG-05 | **`M03AltaCargaDirectorioTest`** (revisión 202 / bloqueo 409 política validada) | Producción sin sintético (PV-M03-02) |
-| VIG-06 | **`M03RectificacionRunDirectorioTest`**; Playwright vía `e2e-playwright-evidencias.mjs` (`createRequire` evidencias-ea2) | Tras batería local: **`E2E_M03_RECTIFICACION_RUN_OK`**; producción PV-M03-06 municipal |
+| VIG-06 | **`M03RectificacionRunDirectorioTest`**; Ghostty/aislado: **`E2E_M03_RECTIFICACION_RUN_OK`** (Playwright, puertos libres, prepare desacopla RUN hermana M02) | Producción PV-M03-06 municipal |
 | VIG-07 | `M03VigenciaDirectorioTest::rechazo_cambio…` | UI rechazo (solo API hoy) |
 | VIG-08 | `M05BeneficioFallecimientoFlujoTest` (regresión BEN-06 conservada) | Fuentes no sintéticas (PV-M03-01) |
 | VIG-09 | `M03VigenciaDirectorioTest` ficha ajena; permisos M11 en UI consultor | Descarga documental carga ajena |
@@ -135,8 +135,8 @@ cd backend && composer test-direct
 | `npm run build` | **OK** | Vite ~722 ms (`BUILD_OK` en script) |
 | `verify_m03_alta_concurrente_dual.php` | **OK** | **`overlap_demostrado`** + conflicto 200/409 (Ghostty, barrera `at_recurso`) |
 | `BUILD_OK` | **OK** | `index-Dk9E68xN.js` (~532 ms) |
-| E2E rectificación RUN | **Pendiente** | Vite: `curl --noproxy '*'` (evita `http_proxy`); smoke `--smoke-e2e-stack` → **`VITE_READY`** + HTTP 200 |
-| E2E baja/reactivación | **Pendiente** | Tras batería completa: **`E2E_M03_VIGENCIA_OK`** |
+| E2E rectificación RUN | **OK** | **`E2E_M03_RECTIFICACION_RUN_OK`** socio=3 carga=1; `E2E_LOGIN_FICHA_OK`; POST 200 |
+| E2E baja/reactivación | **OK** | **`E2E_M03_VIGENCIA_OK`** socio=3 carga=1 |
 
 **Causa raíz EAGAIN (evidencia 2026-12-02):** cgroup **`app-cursor-7308.scope`** (shell del agente Cursor): **`pids.current` = `pids.max` = 14335**, `pids.events max 489`. **`ulimit -u` = 47786** (no limita). **MemAvailable ~3,2 GiB.** Fallan `fork` / `proc_open` / hilos Node. Diagnóstico archivado en `docs/m03_pids_diagnostico_2026-12-02.txt`.
 

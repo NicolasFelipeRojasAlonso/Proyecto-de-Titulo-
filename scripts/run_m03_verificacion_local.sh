@@ -268,6 +268,30 @@ if [[ "${1:-}" == "--smoke-e2e-stack" ]]; then
   exit 0
 fi
 
+if [[ "${1:-}" == "--e2e-rectificacion-only" ]]; then
+  require_port_free "$E2E_API_PORT" "API"
+  require_port_free "$E2E_WEB_PORT" "Vite"
+  ensure_playwright_chromium
+  echo "=== Prepare rectificación ==="
+  (cd "$BACKEND" && M03_PV01_VIGENCIA_SYNTH=1 M03_PV06_RECTIFICACION_RUN_SYNTH=1 php scripts/prepare_e2e_m03_rectificacion_run.php)
+  export M03_PV06_RECTIFICACION_RUN_SYNTH=1
+  run_e2e_browser_or_abort "e2e-m03-rectificacion-run-ui.mjs"
+  exit 0
+fi
+
+if [[ "${1:-}" == "--e2e-vigencia-only" ]]; then
+  require_port_free "$E2E_API_PORT" "API"
+  echo "=== Prepare vigencia ==="
+  (cd "$BACKEND" && M03_PV01_VIGENCIA_SYNTH=1 php scripts/prepare_e2e_m03_vigencia.php)
+  start_api
+  (
+    cd "$FRONTEND"
+    export M05_E2E_SKIP_PREPARE=1 E2E_API_BASE
+    node scripts/e2e-m03-vigencia-baja-reactivacion.mjs
+  )
+  exit 0
+fi
+
 echo "=== M03 verificación $(date -Iseconds) api_port=${E2E_API_PORT} web_port=${E2E_WEB_PORT} ==="
 echo "=== Puertos libres (pre-arranque E2E) ==="
 if port_listening "$E2E_API_PORT"; then
