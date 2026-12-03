@@ -1,4 +1,4 @@
-import { apiFetch, clearToken, setToken } from './client'
+import { apiFetch, asegurarCsrfSanctum, clearToken, sesionWebM01Habilitada, setToken } from './client'
 import type { Rol } from '../types'
 
 export interface CapacidadM11Sesion {
@@ -25,16 +25,30 @@ export interface UsuarioSesion {
 }
 
 interface LoginResponse {
-  token: string
+  token: string | null
+  sesion_web?: boolean
   user: UsuarioSesion
 }
 
 export async function loginApi(email: string, password: string): Promise<UsuarioSesion> {
+  const web = sesionWebM01Habilitada()
+  if (web) {
+    await asegurarCsrfSanctum()
+  }
   const data = await apiFetch<LoginResponse>('/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({
+      email,
+      password,
+      sesion_web: web,
+      emitir_bearer: web ? import.meta.env.VITE_M01_EMITIR_BEARER === 'true' : true,
+    }),
   })
-  setToken(data.token)
+  if (data.token) {
+    setToken(data.token)
+  } else if (web) {
+    clearToken()
+  }
   return data.user
 }
 
@@ -44,6 +58,9 @@ export async function meApi(): Promise<UsuarioSesion> {
 
 export async function logoutApi(): Promise<void> {
   try {
+    if (sesionWebM01Habilitada()) {
+      await asegurarCsrfSanctum()
+    }
     await apiFetch('/auth/logout', { method: 'POST' })
   } finally {
     clearToken()
