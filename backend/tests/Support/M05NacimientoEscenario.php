@@ -30,6 +30,7 @@ final class M05NacimientoEscenario
 
         Sanctum::actingAs($socioUser);
         $cargaId = (int) CargaFamiliar::query()->where('socio_id', $socio->id)->value('id');
+        self::sembrarVigenciaM03SiFalta($cargaId);
         $borrador = $t->postJson('/api/socio/beneficios/solicitudes', ['beneficio_codigo' => 'NACIMIENTO'])->json('data');
         $rev = $t->patchJson("/api/socio/beneficios/solicitudes/{$borrador['id']}", [
             'version_esperada' => 1,
@@ -52,6 +53,30 @@ final class M05NacimientoEscenario
             'revision_expediente' => (int) $enviado['revision_expediente'],
             'folio' => (string) $enviado['folio'],
         ];
+    }
+
+    public static function sembrarVigenciaM03SiFalta(int $cargaId, string $desde = '2020-01-01'): void
+    {
+        if (DB::table('carga_familiar_vigencias')->where('carga_id', $cargaId)->exists()) {
+            return;
+        }
+        DB::table('carga_familiar_vigencias')->insert([
+            'carga_id' => $cargaId,
+            'desde' => $desde,
+            'hasta_exclusivo' => null,
+            'fuente' => 'M03_SYNTH',
+            'identidad_version_id' => null,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    public static function publicarReglasNacimientoSoloSiFaltan(TestCase $t, User $admin): void
+    {
+        if (DB::table('reglas_configuracion')->where('codigo', 'NACIMIENTO')->exists()) {
+            return;
+        }
+        self::crearReglasNacimiento($t, $admin);
     }
 
     private static function crearReglasNacimiento(TestCase $t, User $admin): void

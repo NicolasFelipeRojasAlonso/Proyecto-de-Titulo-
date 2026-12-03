@@ -169,6 +169,19 @@ class M05BeneficioDirectorioFlujoTest extends TestCase
     }
 
     #[Test]
+    public function int_10_descarga_documento_de_otro_expediente_rechazada(): void
+    {
+        $ctx1 = M05NacimientoEscenario::publicarReglasYEnviarSolicitud($this, $this->admin, $this->socioUser, $this->socio, '2026-06-11');
+        $ctx2 = M05NacimientoEscenario::publicarReglasYEnviarSolicitud($this, $this->admin, $this->socioUser, $this->socio, '2026-06-12', false);
+        Sanctum::actingAs($this->admin);
+        $docAjeno = (int) DB::table('beneficios_solicitud_documentos')
+            ->where('solicitud_id', $ctx2['solicitud_id'])
+            ->value('id');
+        $this->getJson("/api/directorio/beneficios/solicitudes/{$ctx1['solicitud_id']}/documentos/{$docAjeno}/descarga")
+            ->assertStatus(404);
+    }
+
+    #[Test]
     public function rollback_si_falla_m12_en_aprobacion(): void
     {
         $ctx = M05NacimientoEscenario::publicarReglasYEnviarSolicitud($this, $this->admin, $this->socioUser, $this->socio);

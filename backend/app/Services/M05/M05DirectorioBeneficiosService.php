@@ -32,6 +32,7 @@ final class M05DirectorioBeneficiosService
         private readonly M15EventoConfirmacionService $m15Eventos,
         private readonly M05BeneficioVotacionService $votacion,
         private readonly M09PagoTerceroAutorizacionService $pagoTerceroM09,
+        private readonly M05ElegibilidadService $elegibilidad,
     ) {}
 
     /**
@@ -158,6 +159,22 @@ final class M05DirectorioBeneficiosService
             }
             if ($solicitud->importe_calculado_clp === null || $solicitud->importe_calculado_clp <= 0) {
                 throw new HttpException(422, 'Importe congelado inválido.');
+            }
+            if ($solicitud->beneficio_codigo === 'NACIMIENTO') {
+                $solicitud->loadMissing(['socio', 'documentos']);
+                $tieneCert = $solicitud->documentos->contains(fn ($d) => $d->proposito === 'certificado_nacimiento');
+                if ($tieneCert) {
+                    $eval = $this->elegibilidad->evaluarNacimiento(
+                        $solicitud->socio,
+                        (string) $solicitud->fecha_evento,
+                        $solicitud->carga_id,
+                        true,
+                        true,
+                    );
+                    if (($eval['hechos']['vinculo_m03_indeterminado'] ?? false) === true) {
+                        throw new HttpException(422, 'BLOQUEO_APROBACION: vínculo M03 no acreditado; requiere revisión autorizada M03.');
+                    }
+                }
             }
             $solicitud->loadMissing('votos');
             $this->votacion->asegurarQuorumAprobacion($solicitud, (int) $evidenciaId);

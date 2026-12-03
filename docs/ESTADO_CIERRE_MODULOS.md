@@ -1,7 +1,7 @@
 # Estado de cierre por módulo (M01–M15)
 
-**Corte de auditoría:** **`d98750e`** → commits locales M15-CP18 E2E + M01-CP12 barrera (`feature/roles-permisos`, 2026-12-03).  
-**Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **`466` OK** / `3410` assertions).
+**Corte de auditoría:** **`b7d8a0e`** → M05 matriz PDF BEN/INT + M15 completo demo (`feature/roles-permisos`, 2026-12-03).  
+**Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **`471` OK** / `3481` assertions).
 
 **Ámbito demo:** `local` / `testing`, datos sintéticos y flags `*_SYNTH` documentados en `config/bienestar.php`. **Productivo** ≠ bloqueo del piloto demo salvo casos sin evidencia aplicable al alcance demo.
 
@@ -97,14 +97,34 @@
 
 ## M05 · Beneficios sociales
 
-| Casos demo | Evidencia | Commit ref. | Resultado |
-|------------|-----------|-------------|-----------|
-| BEN nacimiento, directorio | `M05BeneficioNacimientoFlujoTest`, `M05BeneficioDirectorioFlujoTest` | `2a152cf`, `6d122cf` | OK |
-| BEN-04…11 flujos | Tests `M05Beneficio*FlujoTest`, votación, subsanación, E2E escolaridad/fallecimiento/BEN-07…11 | `37ea319`, `50cd2db` | OK (sintético) |
-| Vacaciones LOT | `M05M06VacacionesOtorgamientoTest`, `E2E_M05_M06_VACACIONES_OK` | `8469e11` | OK |
+| Caso PDF | Evidencia | Resultado |
+|----------|-----------|-----------|
+| **BEN-01** catálogo cerrado vs vigente | `M05MatrizCasosDemoPdfTest::ben_01_*`, `M05CatalogoBeneficiosService`, UI `BeneficiosSocioView` | OK — `estado_efectivo` + `puede_postular`; VER-03 integración |
+| **BEN-02** carencia día N−1 / día habilitación | `M05MatrizCasosDemoPdfTest::ben_02_*` | OK |
+| **BEN-03** vacaciones 9 vs 10 días | `M05M06VacacionesOtorgamientoTest`, E2E vacaciones | OK |
+| **BEN-04** escolaridad | `M05BeneficioEscolaridadFlujoTest`, E2E | OK (sintético) |
+| **BEN-05** nacimiento + cert + M03 incompleto | `M05MatrizCasosDemoPdfTest::ben_05_*`, `M05ElegibilidadService` / bloqueo aprobación sin M09 | OK |
+| **BEN-06** fallecimiento familiar M03 histórico | `M05BeneficioFallecimientoFlujoTest`, E2E | OK |
+| **BEN-07** fallecimiento afiliado | `M05BeneficioFallecimientoAfiliadoFlujoTest`, E2E cierre | OK |
+| **BEN-08** enfermedad catastrófica | `M05BeneficioEnfermedadCatastroficaFlujoTest`, E2E | OK |
+| **BEN-09** catástrofe/siniestro | `M05BeneficioCatastrofeFlujoTest`, E2E | OK |
+| **BEN-10** subsanación PV-10 synth | `M05BeneficioSubsanacionFlujoTest`, E2E | OK |
+| **BEN-11** votación PV-03 synth | `M05BeneficioVotacionColegiadaTest`, E2E | OK |
+| **INT-01** cálculo 400k / 20 % | `M05BeneficioNacimientoFlujoTest::flujo_nacimiento_400k_*` | OK |
+| **INT-02** base sin cobertura | `M05BeneficioNacimientoFlujoTest::base_no_vigente_*` (postulación bloqueada si beneficio inactivo) | OK |
+| **INT-03** regla cambiada al enviar | `M05BeneficioNacimientoFlujoTest::regla_cambiada_*` | OK |
+| **INT-04** base tras confirmación | `M05BeneficioNacimientoFlujoTest::expediente_confirmado_*` | OK |
+| **INT-05** envío simultáneo misma unidad | `M05BeneficioNacimientoEnvioDualTest`, `m05_envio_worker.php` | OK (SQLite aislada) |
+| **INT-06** vacaciones M05/M06 duplicado | `M05M06VacacionesOtorgamientoTest` | OK |
+| **INT-07** rollback autorización/entrega | `M05BeneficioDirectorioFlujoTest::rollback_si_falla_m12_*` | OK |
+| **INT-08** reintento entrega M09 | `M09BeneficioFinanzasFlujoTest` | OK |
+| **INT-09** cartola + cupo salud | `M09BeneficioCartolaAcreditacionTest`, E2E M05→M09→M10 | OK |
+| **INT-10** descarga doc. otro expediente | `M05BeneficioDirectorioFlujoTest::int_10_*` | OK |
+| **INT-11** antigüedad + estado resolución | `M15AntiguedadBandejaTest::beneficios_en_revision_*` | OK |
+| Directorio / E2E piloto | `M05BeneficioDirectorioFlujoTest`, prepare + scripts E2E BEN-06…11 | OK |
 
-| Estado demo | **Parcial** — todos los flujos piloto del plan maestro con E2E; ventana/calendario BEN-04 y unidad de otorgamiento productiva no modelados como política municipal real. |
-| Pendiente **municipal** | BEN-04 ventana/edad/calendario; BEN-06…11 fuentes y PV-03/10 productivos ([`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md)). |
+| Estado demo | **Completo** — BEN-01…11 e INT-01…11 del PDF M05 acreditados en sintético (PHPUnit + E2E reutilizados). |
+| Pendiente **municipal** | BEN-04 ventana/edad/calendario productivos; BEN-06…11 fuentes y PV-03/10 reales ([`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md)). |
 | Pendiente **técnico** | Congelar reglas M14 productivas alineadas a acto municipal (post-aprobación). |
 | Siguiente acción | Cerrar acta M14 beneficios + habilitar `M05_PV10_SUBSANACION_SYNTH=0` en productivo cuando PV-10 apruebe. |
 
@@ -262,7 +282,7 @@
 | **CP17** export / recuperación M01 | `M15Cp09Cp17Cp18Test::cp17_*` | commit 2 | OK — enlace portal, sin adjunto ni token M01 en M15 |
 | **CP18** teclado y viewports | `M15Cp09Cp17Cp18Test` (API), `VERIFY_M15_ANTIGUEDAD_HTTP_OK`, `E2E_M15_CP18_OK viewports=360,768,1920` (`18190`/`5188`) | commit M15-CP18 | OK — Tab en filtros; contador en encabezado; nivel `SEGUIMIENTO` en `SAL-E2E-ANTIG` |
 
-| Estado demo | **Parcial** — flujos 1–2, CP09/17/18 y correo sim OK; scheduler/correo institucional no demo. |
+| Estado demo | **Completo** — flujos 1–2, CP09/17/18, correo sim y matriz demo CP local acreditados (CP18 era último hueco local). |
 | Pendiente **municipal** | Correo/scheduler productivo INT-12; escalaciones productivas. |
 | Pendiente **técnico** | Conectar transporte SMTP/API real y cron `m15:evaluar-escalaciones` en hosting. |
 | Siguiente acción | Configurar cola/cron en staging municipal con `M15_CORREO_SIM` deshabilitado. |
@@ -285,8 +305,8 @@ No se incluyen en el conteo **por módulo** (15).
 
 | Estado demo | Cantidad | Módulos |
 |-------------|----------|---------|
-| **Completo** | **12** | M01, M02, M03, M04, M07, M08, M09, M10, M11, M12, M13, **M14** |
-| **Parcial** | **3** | M05, M06, M15 |
+| **Completo** | **14** | M01, M02, M03, M04, **M05**, M07, M08, M09, M10, M11, M12, M13, M14, **M15** |
+| **Parcial** | **1** | M06 |
 | **Sin evidencia suficiente** | **0** | — |
 | **Total** | **15** | |
 

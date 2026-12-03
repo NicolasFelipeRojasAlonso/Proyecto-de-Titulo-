@@ -299,9 +299,7 @@ class M05BeneficioNacimientoFlujoTest extends TestCase
         ])->assertCreated();
 
         Sanctum::actingAs($this->socioUser);
-        $id = (int) $this->postJson('/api/socio/beneficios/solicitudes', ['beneficio_codigo' => 'NACIMIENTO'])->json('data.id');
-        $this->postJson("/api/socio/beneficios/solicitudes/{$id}/previsualizar")
-            ->assertStatus(409)
-            ->assertJsonPath('code', 'BASE_NO_VIGENTE');
+        $this->postJson('/api/socio/beneficios/solicitudes', ['beneficio_codigo' => 'NACIMIENTO'])
+            ->assertStatus(422);
     }
 }

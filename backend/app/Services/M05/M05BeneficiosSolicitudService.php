@@ -48,6 +48,10 @@ final class M05BeneficiosSolicitudService
         if (! $regla) {
             throw new HttpException(404);
         }
+        $agenda = $this->resolucion->resolverEstadoAgenda((int) $regla->id);
+        if ($agenda['estado_efectivo'] !== 'VIGENTE' || $agenda['version_id'] === null) {
+            throw new HttpException(422, 'El beneficio no está abierto a postulación en la fecha de referencia.');
+        }
         if ($beneficioCodigo === 'FALLECIMIENTO_AFILIADO') {
             throw new HttpException(422, 'El fallecimiento del afiliado se registra por vía administrativa del Comité.');
         }
@@ -481,7 +485,7 @@ final class M05BeneficiosSolicitudService
     ): ?array {
         return match ($solicitud->beneficio_codigo) {
             'NACIMIENTO' => $fechaEvento !== null
-                ? $this->elegibilidad->evaluarNacimiento($solicitud->socio, $fechaEvento, $cargaId)
+                ? $this->elegibilidad->evaluarNacimiento($solicitud->socio, $fechaEvento, $cargaId, false)
                 : null,
             'ESCOLARIDAD' => ($periodoEscolar !== null && $categoriaEstudio !== null)
                 ? $this->elegibilidad->evaluarEscolaridad(
@@ -526,6 +530,10 @@ final class M05BeneficiosSolicitudService
                 $solicitud->socio,
                 $solicitud->fecha_evento->toDateString(),
                 (int) $solicitud->carga_id,
+                true,
+                $solicitud->relationLoaded('documentos')
+                    ? $solicitud->documentos->contains(fn ($d) => $d->proposito === 'certificado_nacimiento')
+                    : $solicitud->documentos()->where('proposito', 'certificado_nacimiento')->exists(),
             ),
             'ESCOLARIDAD' => $this->elegibilidad->evaluarEscolaridad(
                 $solicitud->socio,

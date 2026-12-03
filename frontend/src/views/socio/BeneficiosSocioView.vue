@@ -173,6 +173,7 @@ onMounted(cargar)
       <thead>
         <tr>
           <th>Beneficio</th>
+          <th>Estado</th>
           <th>Tasa ref.</th>
           <th>Acción</th>
         </tr>
@@ -180,14 +181,23 @@ onMounted(cargar)
       <tbody>
         <tr v-for="item in catalogo" :key="item.codigo">
           <td>{{ item.etiqueta }}</td>
+          <td>{{ item.estado_efectivo ?? 'VIGENTE' }}</td>
           <td>{{ item.calculo_resumen?.tasa_pct ?? '—' }} %</td>
           <td>
-            <button class="btn btn-secondary btn-sm" type="button" @click="iniciar(item)">Solicitar</button>
+            <button
+              v-if="item.puede_postular !== false"
+              class="btn btn-secondary btn-sm"
+              type="button"
+              @click="iniciar(item)"
+            >
+              Solicitar
+            </button>
+            <span v-else class="muted">Postulación cerrada</span>
           </td>
         </tr>
       </tbody>
     </table>
-    <p v-if="catalogo.length === 0" class="muted">No hay beneficios vigentes.</p>
+    <p v-if="catalogo.length === 0" class="muted">No hay beneficios configurados para mostrar.</p>
   </div>
 
   <section v-else-if="solicitud && paso !== 'folio'" class="panel stack">

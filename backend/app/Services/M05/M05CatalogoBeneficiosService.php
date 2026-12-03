@@ -25,10 +25,19 @@ final class M05CatalogoBeneficiosService
         $data = [];
         foreach ($reglas as $regla) {
             $agenda = $this->resolucion->resolverEstadoAgenda((int) $regla->id, $fechaRef);
-            if ($agenda['estado_efectivo'] !== 'VIGENTE' || $agenda['version_id'] === null) {
+            $cerrado = ($agenda['tipo_ultimo_hito'] ?? null) === 'CERRAR';
+            $vigente = $agenda['estado_efectivo'] === 'VIGENTE' && $agenda['version_id'] !== null;
+            if (! $vigente && ! $cerrado) {
                 continue;
             }
-            $version = DB::table('configuracion_versiones')->where('id', $agenda['version_id'])->first();
+
+            $version = $vigente
+                ? DB::table('configuracion_versiones')->where('id', $agenda['version_id'])->first()
+                : DB::table('configuracion_versiones')
+                    ->where('regla_id', (int) $regla->id)
+                    ->where('estado', 'PUBLICADA')
+                    ->orderByDesc('numero')
+                    ->first();
             if (! $version) {
                 continue;
             }
@@ -38,6 +47,8 @@ final class M05CatalogoBeneficiosService
                 'regla_id' => (int) $regla->id,
                 'etiqueta' => $datos['etiqueta'] ?? $regla->codigo,
                 'modalidad' => $datos['modalidad'] ?? null,
+                'estado_efectivo' => $vigente ? 'VIGENTE' : 'CERRADO',
+                'puede_postular' => $vigente,
                 'regla_version_id' => (int) $version->id,
                 'regla_version_numero' => (int) $version->numero,
                 'fecha_referencia' => $fechaRef,

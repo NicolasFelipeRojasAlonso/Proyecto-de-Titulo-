@@ -17,7 +17,13 @@ final class M05ElegibilidadService
     /**
      * @return array{ok: bool, hechos: array<string, mixed>, errores: list<string>}
      */
-    public function evaluarNacimiento(Socio $socio, string $fechaEvento, ?int $cargaId): array
+    public function evaluarNacimiento(
+        Socio $socio,
+        string $fechaEvento,
+        ?int $cargaId,
+        bool $exigirCarencia = true,
+        bool $exigirAcreditacionM03 = false,
+    ): array
     {
         $fecha = Carbon::parse($fechaEvento)->startOfDay();
         $habilitacion = $socio->fecha_habilitacion_beneficios
@@ -31,7 +37,7 @@ final class M05ElegibilidadService
         ];
         $errores = [];
 
-        if (! $hechos['carencia_cumplida']) {
+        if ($exigirCarencia && ! $hechos['carencia_cumplida']) {
             $errores[] = 'Carencia de beneficios no cumplida a la fecha del evento.';
         }
 
@@ -47,6 +53,17 @@ final class M05ElegibilidadService
                 $hechos['carga_id'] = (int) $carga->id;
                 $hechos['carga_run'] = $carga->run;
                 $hechos['carga_estado'] = $carga->estado;
+
+                if ($exigirAcreditacionM03) {
+                    $m03 = $this->vigenciaCarga->vigenciaEnFecha($carga, $fecha->toDateString());
+                    $hechos['m03_vigencia'] = $m03;
+                    if (! $m03['acreditada'] && $m03['codigo'] === 'SIN_EVIDENCIA_HISTORICA') {
+                        $hechos['vinculo_m03_indeterminado'] = true;
+                        $hechos['incertidumbre_m03'] = $m03['mensaje'];
+                    } elseif (! $m03['acreditada']) {
+                        $errores[] = $m03['mensaje'];
+                    }
+                }
             }
         }
 

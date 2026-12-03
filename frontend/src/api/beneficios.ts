@@ -5,6 +5,8 @@ export interface BeneficioCatalogoItem {
   regla_id: number
   etiqueta: string
   modalidad: string | null
+  estado_efectivo?: 'VIGENTE' | 'CERRADO'
+  puede_postular?: boolean
   regla_version_id: number
   requisitos_documento: string[]
   requiere_carga: boolean

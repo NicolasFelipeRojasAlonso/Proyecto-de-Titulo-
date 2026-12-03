@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\Support\ComprobantePrivadoFactory;
+use Tests\Support\M05NacimientoEscenario;
 use Tests\Support\M06InviernoEscenario;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\M11EscenarioSynth;
@@ -128,19 +129,26 @@ class M14ConfiguracionVerIntegracionTest extends TestCase
 
         Sanctum::actingAs($this->socioUser);
         $cats = $this->getJson('/api/socio/beneficios/catalogo?fecha_referencia=2027-06-01')->json('data');
-        $this->assertEmpty(array_filter($cats, fn ($c) => $c['codigo'] === 'NAVIDAD'));
+        $nav = collect($cats)->firstWhere('codigo', 'NAVIDAD');
+        $this->assertNotNull($nav);
+        $this->assertSame('CERRADO', $nav['estado_efectivo']);
+        $this->assertFalse($nav['puede_postular']);
+        Carbon::setTestNow(Carbon::parse('2027-06-15', 'America/Santiago'));
+        $this->postJson('/api/socio/beneficios/solicitudes', ['beneficio_codigo' => 'NAVIDAD'])->assertStatus(422);
+        Carbon::setTestNow();
     }
 
     #[Test]
     public function ver_08_expediente_aprobado_congela_version_e_importe_tras_cambio_m14(): void
     {
         $this->publicarNacimiento20pct();
-        CargaFamiliar::query()->create([
+        $carga = CargaFamiliar::query()->create([
             'socio_id' => Socio::query()->where('user_id', $this->socioUser->id)->value('id'),
             'nombre' => 'Hijo VER-08',
             'run' => '21.111.111-1',
             'estado' => 'vigente',
         ]);
+        M05NacimientoEscenario::sembrarVigenciaM03SiFalta((int) $carga->id);
         Sanctum::actingAs($this->socioUser);
         $id = (int) $this->postJson('/api/socio/beneficios/solicitudes', ['beneficio_codigo' => 'NACIMIENTO'])->json('data.id');
         $cargaId = (int) CargaFamiliar::query()->where('socio_id', Socio::query()->where('user_id', $this->socioUser->id)->value('id'))->value('id');
