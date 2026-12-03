@@ -8,6 +8,8 @@ use App\Models\Socio;
 use App\Services\M13\GenerarXlsxCartolaSocioService;
 use App\Services\M13\M13ReporteAuditoriaRegistro;
 use App\Services\M13\ReporteCartolaSocioRevisionService;
+use App\Services\M15\M15CartolaReporteListoAvisoService;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Storage;
@@ -25,6 +27,7 @@ class GenerarReporteCartolaSocioJob implements ShouldQueue
         GenerarXlsxCartolaSocioService $xlsx,
         ReporteCartolaSocioRevisionService $revisiones,
         M13ReporteAuditoriaRegistro $auditoria,
+        M15CartolaReporteListoAvisoService $m15Aviso,
     ): void {
         $solicitud = ReporteSocioSolicitud::query()->find($this->solicitudId);
         if ($solicitud === null) {
@@ -62,12 +65,15 @@ class GenerarReporteCartolaSocioJob implements ShouldQueue
 
             $xlsx->generarYGuardar($solicitud, $socio, $absoluta);
 
-            $solicitud->update([
-                'estado' => EstadoReporteSocio::Listo,
-                'resultado_codigo' => null,
-                'archivo_ruta' => $relativa,
-            ]);
-            $auditoria->generacion($solicitud->fresh(), true, null);
+            DB::transaction(function () use ($solicitud, $relativa, $auditoria, $m15Aviso) {
+                $solicitud->update([
+                    'estado' => EstadoReporteSocio::Listo,
+                    'resultado_codigo' => null,
+                    'archivo_ruta' => $relativa,
+                ]);
+                $auditoria->generacion($solicitud->fresh(), true, null);
+                $m15Aviso->confirmarEnTransaccion($solicitud->fresh());
+            });
         } catch (Throwable) {
             $solicitud->update([
                 'estado' => EstadoReporteSocio::Error,

@@ -28,6 +28,7 @@ final class M15DestinoDirectorioResolver
             'directorio.reembolsos.detalle' => $this->salud($user, $destinoRef),
             'directorio.beneficios.detalle' => $this->beneficio($user, $destinoRef),
             'directorio.incorporaciones.detalle' => $this->incorporacion($user, $destinoRef),
+            'directorio.aportes.periodo' => $this->aportesPeriodo($user, $destinoRef),
             default => ['ruta' => $destinoRuta, 'ref' => $destinoRef, 'path' => null, 'disponible' => false],
         };
     }
@@ -89,6 +90,28 @@ final class M15DestinoDirectorioResolver
             'ref' => $ref,
             'path' => $ok ? '/directorio/incorporaciones/'.$ref : null,
             'disponible' => $ok,
+        ];
+    }
+
+    /**
+     * @return array{ruta: string, ref: string, path: string|null, disponible: bool}
+     */
+    private function aportesPeriodo(User $user, string $periodoYm): array
+    {
+        if ($periodoYm === '' || ! preg_match('/^\d{4}-\d{2}$/', $periodoYm)) {
+            return $this->noDisponible('directorio.aportes.periodo', $periodoYm);
+        }
+        $ok = $this->autorizacion->autorizar($user, 'aportes.conciliacion.confirmar', AlcanceM11::Comite)
+            || $this->autorizacion->autorizar($user, 'aportes.conciliacion.confirmar', AlcanceM11::Global);
+        if (! $ok) {
+            return $this->noDisponible('directorio.aportes.periodo', $periodoYm);
+        }
+
+        return [
+            'ruta' => 'directorio.aportes.periodo',
+            'ref' => $periodoYm,
+            'path' => '/directorio/aportes/periodos/'.$periodoYm,
+            'disponible' => true,
         ];
     }
 

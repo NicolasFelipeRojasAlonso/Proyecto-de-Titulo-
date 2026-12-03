@@ -111,6 +111,8 @@ final class M15ProyeccionNotificacionService
             'BENEFICIO_RESUELTO' => (string) ($payload['solicitud_id'] ?? $payload['entidad_ref'] ?? ''),
             'PAGO_ACREDITADO' => (string) ($payload['cartola_movimiento_id'] ?? ''),
             'INCORPORACION_RECHAZADA' => (string) ($payload['folio'] ?? $payload['entidad_ref'] ?? ''),
+            'CONCILIACION_DIFERENCIA_GLOBAL' => (string) ($payload['periodo'] ?? ''),
+            'REPORTE_CARTOLA_LISTO' => (string) ($payload['reporte_public_id'] ?? $payload['entidad_ref'] ?? ''),
             default => '',
         };
     }

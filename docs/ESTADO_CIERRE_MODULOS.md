@@ -1,7 +1,7 @@
 # Estado de cierre por módulo (M01–M15)
 
-**Corte de auditoría:** commit **`f20a74c`** (`feature/roles-permisos`, 2026-12-03).  
-**Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **`461` OK** (`3365` assertions).
+**Corte de auditoría:** commits locales **`cfg08-fix`** + **`m15-cp09-17-18`** (`feature/roles-permisos`, 2026-12-03; base `a05364e`).  
+**Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **`465` OK** / `3406` assertions) — **1 fallo intermitente** `M01CarreraSesionCpTest::cp12_*` (barrera dual SQLite, no regresión M14/M15).
 
 **Ámbito demo:** `local` / `testing`, datos sintéticos y flags `*_SYNTH` documentados en `config/bienestar.php`. **Productivo** ≠ bloqueo del piloto demo salvo casos sin evidencia aplicable al alcance demo.
 
@@ -231,7 +231,7 @@
 | Casos demo | Evidencia | Commit ref. | Resultado |
 |------------|-----------|-------------|-----------|
 | CFG-01…07 simulación, borrador, publicación, M12, cancelación | `M14ConfiguracionFlujoTest` | `ddcb517` | OK |
-| **CFG-08** un hito por código/día | `M14ConfiguracionPublicacionTest::cfg_08_*`, `M14ConfiguracionPublicacionDualTest` | `f20a74c` | OK |
+| **CFG-08** un hito por código/día | `M14ConfiguracionPublicacionTest::cfg_08_*`, `M14ConfiguracionPublicacionDualTest` (201+409 / idem 201+201) | commit 1 | OK |
 | **CFG-09** idempotencia reintento idéntico | `M14ConfiguracionPublicacionTest::cfg_09_*` | `f20a74c` | OK |
 | **CFG-11** conflicto clave / rollback M12 | `M14ConfiguracionPublicacionTest::cfg_11_*` | `f20a74c` | OK |
 | CFG-10 consumo M05/M06 | `M05BeneficioNacimientoFlujoTest`, `M06BonosInviernoFlujoTest::montos_historicos_*` | histórico | OK (reuso) |
@@ -243,7 +243,7 @@
 
 | Estado demo | **Completo** — CFG/VER demo del PDF acreditados en sintético (publicación, agenda, idempotencia, integración M05/M06). |
 | Pendiente **municipal / producción** | Bases, vigencias y alertas con acto municipal; valores productivos M04/M05 vía M14 ([`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md)). |
-| Pendiente **técnico** | Dual CFG-08 bajo carga SQLite (1×500 posible); homologar en motor institucional. |
+| Pendiente **técnico** | Homologar contención CFG-08 en motor institucional (PostgreSQL); piloto SQLite acotado a contención reproducida. |
 | Siguiente acción | Publicar parámetros municipales firmados y repetir smoke VER-03 en staging productivo. |
 
 ---
@@ -256,8 +256,11 @@
 | Bandeja antigüedad | `M15AntiguedadBandejaTest`, `E2E_M15_ANTIGUEDAD_OK` | `ed80b24` | OK |
 | Escalación | `M15EscalacionAntiguedadTest`, `E2E_M15_ESCALACION_OK` | `81cf1d3` | OK (INT-12) |
 | Correo simulado | `M15CorreoEntregaTest` | `f1a5064` | OK |
+| **CP09** diferencia global aportes | `M15Cp09Cp17Cp18Test::cp09_*` | commit 2 | OK — aviso **solo directorio**, sin inferir socios |
+| **CP17** export / recuperación M01 | `M15Cp09Cp17Cp18Test::cp17_*` | commit 2 | OK — enlace portal, sin adjunto ni token M01 en M15 |
+| **CP18** teclado y viewports | `e2e-m15-cp18-accesibilidad.mjs` (`E2E_M15_CP18_OK`) | commit 2 | OK (360/768/1920 px) |
 
-| Estado demo | **Parcial** — flujos 1–2 y correo sim OK; scheduler/correo institucional no demo. |
+| Estado demo | **Parcial** — flujos 1–2, CP09/17/18 y correo sim OK; scheduler/correo institucional no demo. |
 | Pendiente **municipal** | Correo/scheduler productivo INT-12; escalaciones productivas. |
 | Pendiente **técnico** | Conectar transporte SMTP/API real y cron `m15:evaluar-escalaciones` en hosting. |
 | Siguiente acción | Configurar cola/cron en staging municipal con `M15_CORREO_SIM` deshabilitado. |

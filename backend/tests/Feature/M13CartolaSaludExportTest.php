@@ -141,6 +141,7 @@ class M13CartolaSaludExportTest extends TestCase
             app(GenerarXlsxCartolaSocioService::class),
             app(ReporteCartolaSocioRevisionService::class),
             app(M13ReporteAuditoriaRegistro::class),
+            app(\App\Services\M15\M15CartolaReporteListoAvisoService::class),
         );
 
         $solicitud->refresh();

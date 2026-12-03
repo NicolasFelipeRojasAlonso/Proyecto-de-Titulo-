@@ -30,6 +30,16 @@ final class M15PlantillasCatalogo
                 'plantilla_version' => 1,
                 'destino_ruta' => 'socio.incorporacion.estado',
             ],
+            'CONCILIACION_DIFERENCIA_GLOBAL' => [
+                'titulo' => 'Conciliación de aportes con diferencia global',
+                'plantilla_version' => 1,
+                'destino_ruta' => 'directorio.aportes.periodo',
+            ],
+            'REPORTE_CARTOLA_LISTO' => [
+                'titulo' => 'Su exportación de cartola está lista',
+                'plantilla_version' => 1,
+                'destino_ruta' => 'socio.reportes.descarga',
+            ],
             default => throw new \InvalidArgumentException('Evento M15 no habilitado: '.$codigoEvento),
         };
     }

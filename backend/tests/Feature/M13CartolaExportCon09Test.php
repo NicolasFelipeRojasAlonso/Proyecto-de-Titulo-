@@ -77,6 +77,7 @@ class M13CartolaExportCon09Test extends TestCase
             app(\App\Services\M13\GenerarXlsxCartolaSocioService::class),
             app(\App\Services\M13\ReporteCartolaSocioRevisionService::class),
             app(\App\Services\M13\M13ReporteAuditoriaRegistro::class),
+            app(\App\Services\M15\M15CartolaReporteListoAvisoService::class),
         );
 
         $libro = IOFactory::load(Storage::disk('local')->path($solicitud->fresh()->archivo_ruta));

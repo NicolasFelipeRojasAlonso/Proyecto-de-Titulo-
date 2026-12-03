@@ -31,6 +31,7 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M14 configuración (flujo 1) | `ddcb517` | 233 passed | OK | `M14ConfiguracionFlujoTest` |
 | M14 agenda/cierres VER-01–03 | `b08c9bc` | 233 passed | OK | `M14ConfiguracionAgendaVerTest`, `POST .../cierres`, `E2E_M14_CONFIGURACION_OK` |
 | M14 CFG-08/09/11 + VER-01/03/08 | **`f20a74c`** | **461** passed | OK (`index-DO93poAg.js`) | `M14ConfiguracionPublicacionTest`, `M14ConfiguracionPublicacionDualTest`, `M14ConfiguracionVerIntegracionTest`; **`E2E_M14_CONFIGURACION_OK`** (corrida local) |
+| M14 **CFG-08** dual SQLite 409 contención | commit 1 local | **465**/466 PHPUnit | OK | `M14ConfiguracionPublicacionDualTest` 201+409 / idem 201+201; `M14ConfiguracionPublicacionTest::cfg_11_fallo_auditoria_*` rollback M12 |
 | M05 nacimiento (flujo 1) | `2a152cf` | 239 passed | OK | `M05BeneficioNacimientoFlujoTest`, `E2E_M05_BENEFICIOS_NACIMIENTO_OK` |
 | M05 directorio revisión (flujo 2) | `6d122cf` | 246 passed | OK | `M05BeneficioDirectorioFlujoTest`, `E2E_M05_DIRECTORIO_REVISION_OK` |
 | M05→M09 recibir y visar orden | `b3c57ef` | 250 passed | OK | `M09BeneficioFinanzasFlujoTest` |
@@ -47,6 +48,7 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M15 bandeja antigüedad A01 (M04/M05/M02) | `ed80b24` | 311 passed | OK | `M15AntiguedadBandejaTest` CP01–CP06; E2E `E2E_M15_ANTIGUEDAD_OK` |
 | M15 escalaciones persistentes + portal dir. | `81cf1d3` | 316 passed | OK | `M15EscalacionAntiguedadTest` CP02/CP16; `m15:evaluar-escalaciones-antiguedad`; E2E `E2E_M15_ESCALACION_OK` |
 | M15 correo de prueba (transporte simulado) | `f1a5064` | 320 passed | OK | `M15CorreoEntregaTest`; `m15:procesar-entregas-correo`; **productivo pendiente** |
+| M15 **CP09/17/18** matriz aportes + export + a11y | commit 2 local | **465**/466 | OK build `index-DO93poAg.js` | `M15Cp09Cp17Cp18Test`; `e2e-m15-cp18-accesibilidad.mjs` → **`E2E_M15_CP18_OK`**; correo/scheduler **pendiente** |
 | M04 reserva cupo salud + RN-07 | `fc02dd9` | 325 passed | OK (`index-CIh3YZzs.js`) | `M04SaludCupoReservaTest` CP RN-07; `VERIFY_M04_RESERVA_HTTP_OK` + `E2E_M04_RESERVA_CUPO_OK` (`prepare_e2e_m04_reserva_cupo.php`); **reenvío productivo PV-10 pendiente** |
 | M09 rectificación reembolso salud (M04 restitución + contramovimiento) | `2d628c0` | 331 passed | OK (`index-CIh3YZzs.js`) | API + `M09RectificacionReembolsoSaludTest`; E2E cartola `E2E_M09_RECTIFICACION_REEMBOLSO_OK`; **PV-10 sin cambios** |
 | M09 P06 Finanzas · rectificar desde UI | **`8454b6e`** | 333 passed | OK (`index-uTCHMCkL.js` · `10400f68a6f3763d0b6951c5e781d2bbc17835a1554be16b0b5157c6834afa6a`) | `GET .../finanzas/movimientos` + detalle; `M09FinanzasMovimientoP06Test`; **`E2E_M09_P06_RECTIFICACION_OK consumo=120000 disponible=30000 contramovimiento=2`**; **PV-10 sin cambios** |

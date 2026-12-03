@@ -6,6 +6,7 @@ use App\Enums\EstadoConciliacionAporte;
 use App\Exceptions\AporteConflictoException;
 use App\Services\M07\M07EventoAuditoriaRegistro;
 use App\Services\M07\M07OperacionBitacora;
+use App\Services\M15\M15ConciliacionDiferenciaAvisoService;
 use App\Models\AporteIdempotencia;
 use App\Models\ConciliacionAporte;
 use App\Models\ConciliacionDetalleSocio;
@@ -19,6 +20,7 @@ class ConfirmarConciliacionAporteService
 
     public function __construct(
         private readonly EvaluadorConciliacionAporteService $evaluador,
+        private readonly M15ConciliacionDiferenciaAvisoService $m15ConciliacionAviso,
     ) {
     }
 
@@ -211,6 +213,12 @@ class ConfirmarConciliacionAporteService
                 'http_status' => 201,
                 'resultado' => $payload,
             ]);
+
+            $this->m15ConciliacionAviso->confirmarSiCorresponde(
+                $periodo,
+                $nuevaVersion,
+                $evaluacion['diferencia_global_clp'],
+            );
 
             return [
                 'status' => 201,
