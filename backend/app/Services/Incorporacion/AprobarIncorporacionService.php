@@ -8,6 +8,7 @@ use App\Models\IncorporacionHistorial;
 use App\Models\Socio;
 use App\Models\SolicitudIncorporacion;
 use App\Models\User;
+use App\Services\M12\M12BitacoraEscritor;
 use App\Services\Reembolso\ReglasReembolso;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Config;
@@ -18,25 +19,33 @@ use Illuminate\Support\Facades\DB;
  */
 class AprobarIncorporacionService
 {
+    public function __construct(
+        private readonly M12BitacoraEscritor $bitacora,
+    ) {}
+
     public function ejecutar(
         SolicitudIncorporacion $solicitud,
         User $actor,
         ?string $observacion = null,
         ?string $fechaEfectiva = null,
     ): SolicitudIncorporacion {
-        if ($solicitud->estado === EstadoIncorporacion::Aprobada) {
-            return $solicitud->fresh(['cargas', 'historial', 'user.socio']);
-        }
-
-        if ($solicitud->estado !== EstadoIncorporacion::Pendiente) {
-            throw new \DomainException('Solo se pueden aprobar solicitudes pendientes.');
-        }
-
-        if ($solicitud->user->socio) {
-            throw new \DomainException('El postulante ya tiene un registro de socio.');
-        }
-
         return DB::transaction(function () use ($solicitud, $actor, $observacion, $fechaEfectiva) {
+            /** @var SolicitudIncorporacion $bloqueada */
+            $bloqueada = SolicitudIncorporacion::query()->whereKey($solicitud->id)->lockForUpdate()->firstOrFail();
+
+            if ($bloqueada->estado === EstadoIncorporacion::Aprobada) {
+                return $bloqueada->fresh(['cargas', 'historial', 'user.socio']);
+            }
+
+            if ($bloqueada->estado !== EstadoIncorporacion::Pendiente) {
+                throw new \DomainException('Solo se pueden aprobar solicitudes pendientes.');
+            }
+
+            $bloqueada->loadMissing('user', 'cargas');
+            if ($bloqueada->user->socio) {
+                throw new \DomainException('El postulante ya tiene un registro de socio.');
+            }
+
             $fechaIngreso = $fechaEfectiva !== null && $fechaEfectiva !== ''
                 ? Carbon::parse($fechaEfectiva)->startOfDay()
                 : now()->startOfDay();
@@ -44,19 +53,19 @@ class AprobarIncorporacionService
             $hoy = now()->startOfDay();
 
             Socio::query()->create([
-                'user_id' => $solicitud->user_id,
-                'run' => $solicitud->run,
-                'grado' => $solicitud->grado,
-                'calidad_contractual' => $solicitud->calidad_contractual,
+                'user_id' => $bloqueada->user_id,
+                'run' => $bloqueada->run,
+                'grado' => $bloqueada->grado,
+                'calidad_contractual' => $bloqueada->calidad_contractual,
                 'fecha_ingreso' => $fechaIngreso,
                 'fecha_habilitacion_beneficios' => $fechaHabilitacion,
                 'unidad' => 'Municipalidad de Peralillo',
                 'prevision' => 'fonasa',
             ]);
 
-            $socio = Socio::query()->where('user_id', $solicitud->user_id)->firstOrFail();
+            $socio = Socio::query()->where('user_id', $bloqueada->user_id)->firstOrFail();
 
-            foreach ($solicitud->cargas as $index => $carga) {
+            foreach ($bloqueada->cargas as $index => $carga) {
                 if (Config::get('bienestar.incorporacion.simular_fallo_materializacion_carga') && $index === 0) {
                     throw new \RuntimeException('M02_FALLO_MATERIALIZACION_CARGA_SIMULADO');
                 }
@@ -74,28 +83,42 @@ class AprobarIncorporacionService
                     'desde' => $fechaIngreso->toDateString(),
                     'hasta_exclusivo' => null,
                     'fuente' => 'M03_INCORPORACION',
-                    'resolucion_ref' => 'INC|'.$solicitud->folio,
+                    'resolucion_ref' => 'INC|'.$bloqueada->folio,
                     'identidad_version_id' => 1,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
             }
 
-            $solicitud->estado = EstadoIncorporacion::Aprobada;
-            $solicitud->observacion_resolucion = $observacion ? trim($observacion) : null;
-            $solicitud->resuelto_por = $actor->id;
-            $solicitud->resuelto_at = now();
-            $solicitud->save();
+            $bloqueada->estado = EstadoIncorporacion::Aprobada;
+            $bloqueada->observacion_resolucion = $observacion ? trim($observacion) : null;
+            $bloqueada->resuelto_por = $actor->id;
+            $bloqueada->resuelto_at = now();
+            $bloqueada->save();
 
             IncorporacionHistorial::query()->create([
-                'solicitud_incorporacion_id' => $solicitud->id,
+                'solicitud_incorporacion_id' => $bloqueada->id,
                 'user_id' => $actor->id,
                 'accion' => 'aprobada',
                 'detalle' => $observacion ? trim($observacion) : 'Incorporación aprobada',
                 'created_at' => now(),
             ]);
 
-            return $solicitud->fresh(['cargas', 'historial', 'user.socio']);
+            $operacionId = hash('sha256', 'M02|APROBAR|'.$bloqueada->id.'|'.$actor->id);
+            $this->bitacora->agregarDesdeM02(
+                'INCORPORACION_APROBADA',
+                $actor->id,
+                [
+                    'folio' => $bloqueada->folio,
+                    'socio_id' => $socio->id,
+                    'cargas' => $bloqueada->cargas->count(),
+                ],
+                'solicitud_incorporacion',
+                $bloqueada->folio,
+                $operacionId,
+            );
+
+            return $bloqueada->fresh(['cargas', 'historial', 'user.socio']);
         });
     }
 }

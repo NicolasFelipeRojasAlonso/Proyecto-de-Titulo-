@@ -22,7 +22,13 @@ Fuente: `modulos/M02_Incorporacion_y_Socios_Especificacion_Integral.pdf`. Polít
 
 | ID | Evidencia acreditada | Pendiente |
 |----|----------------------|-----------|
+| **INC-01…04** | `IncorporacionFlujoTest`, `SociosDirectorioTest`, `IncorporacionM03CargaTest` (auth, envío, directorio, cargas) | **PV-02** productivo |
+| **INC-05** | `M02IncorporacionInc0506Test::inc05_*` · medianoche `America/Santiago` 30/06 vs 01/07; aviso vs `periodo_incorporacion_bloqueante` | **PV-02** municipal |
+| **INC-06** | `M02IncorporacionInc0506Test::inc06_*` · `Idempotency-Key` mismo folio; 409 segunda clave con pendiente | — |
+| **INC-07…08** | `IncorporacionM03CargaTest` / `IncorporacionFlujoTest` (aprobación atómica; permisos directorio) | Evidencia/acta productiva |
 | **INC-09** | `M02Inc09RechazoAvisoTest::inc09_*` + `RechazarIncorporacionService` → M15 `INCORPORACION_RECHAZADA`; correo simulado `fallo_transitorio`→`REINTENTO`; `GET /api/socio/incorporacion` y `…/comprobantes/incorporacion/{folio}` rechazada | **FV-04** correo productivo |
+| **INC-10** | `M02IncorporacionInc1011Test::inc10_*` + `verify_m02_incorporacion_resolucion_concurrente.php` (`prepare_e2e_m02_incorporacion_concurrente.php`) | — |
+| **INC-11** | `M02IncorporacionInc1011Test::inc11_*` + `IncorporacionM03CargaTest::car10_*` (M12 forzado + materialización) | — |
 
 ## API / servicios
 
@@ -45,7 +51,7 @@ Fuente: `modulos/M02_Incorporacion_y_Socios_Especificacion_Integral.pdf`. Polít
 ## Reproducción
 
 ```bash
-cd backend && php vendor/bin/phpunit tests/Feature/M02SocVigenciaCarenciaTest.php tests/Feature/M02ReingresoRrhhTest.php tests/Feature/M02EntregaRrhhTest.php tests/Feature/M02SocPermisosConsultaTest.php tests/Feature/M02Soc09BackfillLegadoTest.php tests/Feature/M02Inc09RechazoAvisoTest.php
+cd backend && php vendor/bin/phpunit tests/Feature/M02IncorporacionInc0506Test.php tests/Feature/M02IncorporacionInc1011Test.php tests/Feature/M02Inc09RechazoAvisoTest.php tests/Feature/IncorporacionM03CargaTest.php
 ```
 
 E2E SOC-11 / INC-09 UI:
@@ -59,6 +65,14 @@ cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB
 
 ## PHPUnit (local · feature/roles-permisos)
 
+INC-10 concurrente (SQLite aislada):
+
+```bash
+cd backend && php scripts/prepare_e2e_m02_incorporacion_concurrente.php
+php scripts/serve_e2e_sqlite.php database/database.sqlite 8001
+php scripts/verify_m02_incorporacion_resolucion_concurrente.php http://127.0.0.1:8001
 ```
-Tests: 405 passed (2960 assertions)
+
+```
+Tests: 409 passed (2989 assertions)
 ```

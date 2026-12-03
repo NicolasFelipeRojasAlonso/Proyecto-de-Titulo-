@@ -75,12 +75,14 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M02 SOC-09 backfill socios legados · RNF-03 | **`3f963ce`** | **404** passed | — | `M02Soc09BackfillLegadoTest`; `m02:backfill-socios-legado`; motor municipal pendiente |
 | M02 INC-09 rechazo y aviso · FV-04 | **`8f428e1`** | **405** passed | OK (`index-sefTggdN.js`) | `M02Inc09RechazoAvisoTest`; M15 `INCORPORACION_RECHAZADA`; correo sim `fallo_transitorio`; **FV-04 productivo pendiente** |
 | M02 SOC-11 incorporación UI rechazo · móvil+escritorio | **`8d8c2c9`** | 405 passed | OK (`index-sefTggdN.js`) | `prepare_e2e_m02_soc11.php`; **`E2E_M02_SOC11_INCORPORACION_RECHAZO_OK`** |
+| M02 INC-05/06 ventana e idempotencia · RN-02/RNF-03 | *(pendiente commit)* | **409** passed | OK (`index-sefTggdN.js`) | `M02IncorporacionInc0506Test`; zona `America/Santiago`; **PV-02 productivo pendiente** |
+| M02 INC-10/11 concurrencia y rollback · RNF-03 | *(pendiente commit)* | 409 passed | OK | `M02IncorporacionInc1011Test`; **`VERIFY_M02_INC10_OK`**; M12 + CAR-10 |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    405 passed (2960 assertions)
-Duration: ~31s
+Tests:    409 passed (2989 assertions)
+Duration: ~28s
 ```
 
 ### Playwright (entregas 2026-12-02)
@@ -109,7 +111,8 @@ Duration: ~31s
 | P06 Finanzas rectificación UI (`prepare_e2e_m09_p06_rectificacion.php`, `e2e-m09-p06-rectificacion.mjs`) | `E2E_M09_P06_RECTIFICACION_OK consumo=120000 disponible=30000 contramovimiento=2` (formulario pantalla; 403 socio; cartola REVERTIDO) |
 | M02 incorporación UI (`prepare_e2e_m02_incorporacion.php`, `e2e-m02-incorporacion.mjs`) | `E2E_M02_INCORPORACION_OK` (aprobación única → socio + 2 cargas) |
 | M02→M03 incorporación socio UI (`prepare_e2e_m02_socio_incorporacion.php`, `e2e-m02-m03-incorporacion-ui.mjs`, `M03_PV01_VIGENCIA_SYNTH=1`) | **`E2E_M02_M03_INCORPORACION_UI_OK folio=000001 socio=3 CAR-03 VIG-01`** — carga incompleta por fila; `fecha_efectiva` 2027-03-01; PROGRAMADA/VIGENTE |
-| M02 SOC-11 rechazo incorporación (`prepare_e2e_m02_soc11.php`, `e2e-m02-soc11-incorporacion-rechazo.mjs`, SQLite `m02_soc11_e2e.sqlite`) | **`E2E_M02_SOC11_INCORPORACION_RECHAZO_OK folio_movil=000002 folio_escritorio=000003 INC-09 SOC-11`** — foco `inc-nombre`; validación por fila; rechazo directorio; causal y comprobante rechazada |
+| M02 SOC-11 rechazo incorporación (`prepare_e2e_m02_soc11.php`, `e2e-m02-soc11-incorporacion-rechazo.mjs`, SQLite `m02_soc11_e2e.sqlite`) | **`E2E_M02_SOC11_INCORPORACION_RECHAZO_OK folio_movil=000001 folio_escritorio=000002`** — regresión aprobación/rechazo (INC-09/SOC-11) |
+| M02 INC-10 resolución concurrente (`prepare_e2e_m02_incorporacion_concurrente.php`, `verify_m02_incorporacion_resolucion_concurrente.php`) | **`VERIFY_M02_INC10_OK folio=000001`** — dos revisores; un 200 y un 422 |
 | M05 escolaridad BEN-04 (`prepare_e2e_m05_beneficios.php`, `e2e-m05-escolaridad.mjs`, `M05_E2E_SKIP_PREPARE` opcional) | `E2E_M05_ESCOLARIDAD_OK folio=BEN-2026-001 importe=32000` |
 | M05 fallecimiento BEN-06 (mismo prepare + `e2e-m05-fallecimiento.mjs`) | `E2E_M05_FALLECIMIENTO_OK folio=BEN-2026-002 importe=100000` |
 | M05 nacimiento regresión (mismo prepare; carga `22.222.222-2` vigente) | `E2E_M05_BENEFICIOS_NACIMIENTO_OK folio=BEN-2026-001` |
@@ -231,6 +234,10 @@ M03_PV01_VIGENCIA_SYNTH=1 php scripts/serve_e2e_sqlite.php database/database.sql
 cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8001 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
 cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8001 E2E_WEB_BASE=http://127.0.0.1:5174 \
   NODE_PATH=../docs/evidencias-ea2/node_modules node scripts/e2e-m02-m03-incorporacion-ui.mjs
+# M02 INC-10 resolución concurrente
+cd backend && php scripts/prepare_e2e_m02_incorporacion_concurrente.php
+php scripts/serve_e2e_sqlite.php database/database.sqlite 8001
+php scripts/verify_m02_incorporacion_resolucion_concurrente.php http://127.0.0.1:8001
 # M02 SOC-11 / INC-09 UI (rechazo incorporación, SQLite aislada)
 cd backend && php scripts/prepare_e2e_m02_soc11.php
 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001
