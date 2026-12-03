@@ -39,6 +39,20 @@ if ($barrierDir !== false && $barrierDir !== '' && is_dir($barrierDir)) {
         usleep(200);
     }
     file_put_contents($barrierDir.'/traza_'.$worker.'_prehttp', (string) time(), LOCK_EX);
+    $deadlineLock = microtime(true) + (float) (getenv('M14_CFG08_BARRIER_SEG') ?: 45);
+    while (! is_file($barrierDir.'/traza_w1_prehttp') || ! is_file($barrierDir.'/traza_w2_prehttp')) {
+        if (microtime(true) > $deadlineLock) {
+            break;
+        }
+        usleep(200);
+    }
+    file_put_contents($barrierDir.'/traza_'.$worker.'_antes_lock', (string) microtime(true), LOCK_EX);
+    while (! is_file($barrierDir.'/traza_w1_antes_lock') || ! is_file($barrierDir.'/traza_w2_antes_lock')) {
+        if (microtime(true) > $deadlineLock) {
+            break;
+        }
+        usleep(200);
+    }
 }
 
 $agendaRev = (int) Illuminate\Support\Facades\DB::table('reglas_configuracion')->where('id', (int) $reglaId)->value('revision_agenda');
@@ -69,7 +83,7 @@ $body = json_encode([
     'revision_agenda_esperada' => $agendaRev,
     'fecha_desde' => $fechaDesde,
     'fuente_ref' => 'DEMO-CFG-12',
-    'motivo' => 'CFG-08 concurrente '.$worker,
+    'motivo' => getenv('M14_CFG08_MOTIVO') ?: ('CFG-08 concurrente '.$worker),
     'evidencia_id' => 100,
 ], JSON_THROW_ON_ERROR);
 $req = Illuminate\Http\Request::create($path, 'POST', [], [], [], [

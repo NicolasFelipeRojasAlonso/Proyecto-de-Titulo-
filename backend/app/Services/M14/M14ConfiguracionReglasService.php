@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\M11\AutorizacionCapacidadM11;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -331,88 +332,206 @@ final class M14ConfiguracionReglasService
             return ['status' => (int) $previo->http_status, 'body' => $body['respuesta'] ?? $body];
         }
 
-        return DB::transaction(function () use (
-            $actor, $reglaId, $versionId, $revisionEsperada, $revisionAgendaEsperada, $fechaDesde, $fuenteRef, $motivo, $evidenciaId, $clave, $huella, $ahoraUtc
-        ) {
-            $this->assertPermiso($actor, self::PERMISO_PUBLICAR, $ahoraUtc);
-            $regla = $this->obligarRegla($reglaId);
-            DB::table('reglas_configuracion')->where('id', $reglaId)->lockForUpdate()->first();
-            if ((int) $regla->revision_agenda !== $revisionAgendaEsperada) {
-                throw new M11ConflictoException('VERSION_OBSOLETA', 'La revisión de agenda no coincide.');
+        try {
+            return DB::transaction(function () use (
+                $actor, $reglaId, $versionId, $revisionEsperada, $revisionAgendaEsperada, $fechaDesde, $fuenteRef, $motivo, $evidenciaId, $clave, $huella, $ahoraUtc
+            ) {
+                return $this->transaccionPublicarVersion(
+                    $actor, $reglaId, $versionId, $revisionEsperada, $revisionAgendaEsperada, $fechaDesde, $fuenteRef, $motivo, $evidenciaId, $clave, $huella, $ahoraUtc
+                );
+            });
+        } catch (M11ConflictoException $e) {
+            if (in_array($e->codigo, ['VERSION_INMUTABLE', 'FECHA_OCUPADA', 'VERSION_OBSOLETA'], true)) {
+                $rejugada = $this->rejugarIdempotenciaPublicarSiExiste($actor, $versionId, $clave, $huella);
+                if ($rejugada !== null) {
+                    return $rejugada;
+                }
+                if ($e->codigo !== 'VERSION_OBSOLETA') {
+                    throw $e;
+                }
+
+                return $this->resolverConflictoPublicacionTrasContencion(
+                    $actor, $reglaId, $versionId, $fechaDesde, $clave, $huella
+                );
             }
 
-            $version = $this->obligarVersion($reglaId, $versionId);
-            if ($version->estado !== 'BORRADOR') {
-                throw new M11ConflictoException('VERSION_INMUTABLE', 'Solo se publican borradores.');
-            }
-            if ((int) $version->revision !== $revisionEsperada) {
-                throw new M11ConflictoException('VERSION_OBSOLETA', 'La revisión del borrador no coincide.');
+            throw $e;
+        } catch (QueryException $e) {
+            if (! $this->esSqliteBloqueo($e)) {
+                throw $e;
             }
 
-            $ocupada = DB::table('configuracion_programaciones')
-                ->where('regla_id', $reglaId)
-                ->where('tipo', 'ACTIVAR')
-                ->whereNull('cancelada_at')
-                ->where('fecha_desde', $fechaDesde)
-                ->exists();
-            if ($ocupada) {
-                throw new M11ConflictoException('FECHA_OCUPADA', 'Ya existe una programación en esa fecha.');
-            }
+            return $this->resolverConflictoPublicacionTrasContencion(
+                $actor, $reglaId, $versionId, $fechaDesde, $clave, $huella
+            );
+        }
+    }
 
-            $publicadoAt = ($ahoraUtc ?? now('UTC'))->copy()->timezone('UTC');
-            DB::table('configuracion_versiones')->where('id', $versionId)->update([
-                'estado' => 'PUBLICADA',
-                'fuente_ref' => $fuenteRef,
-                'motivo' => Str::limit($motivo, 500, ''),
-                'evidencia_id' => $evidenciaId,
-                'publicado_por' => $actor->id,
-                'publicado_at' => $publicadoAt,
-                'updated_at' => now(),
-            ]);
+    /**
+     * @return array{status: int, body: array<string, mixed>}
+     */
+    private function transaccionPublicarVersion(
+        User $actor,
+        int $reglaId,
+        int $versionId,
+        int $revisionEsperada,
+        int $revisionAgendaEsperada,
+        string $fechaDesde,
+        string $fuenteRef,
+        string $motivo,
+        ?int $evidenciaId,
+        string $clave,
+        string $huella,
+        ?CarbonInterface $ahoraUtc,
+    ): array {
+        $this->assertPermiso($actor, self::PERMISO_PUBLICAR, $ahoraUtc);
+        $regla = $this->obligarRegla($reglaId);
+        DB::table('reglas_configuracion')->where('id', $reglaId)->lockForUpdate()->first();
+        if ((int) $regla->revision_agenda !== $revisionAgendaEsperada) {
+            throw new M11ConflictoException('VERSION_OBSOLETA', 'La revisión de agenda no coincide.');
+        }
 
-            $programacionId = DB::table('configuracion_programaciones')->insertGetId([
+        $version = $this->obligarVersion($reglaId, $versionId);
+        if ($version->estado !== 'BORRADOR') {
+            throw new M11ConflictoException('VERSION_INMUTABLE', 'Solo se publican borradores.');
+        }
+        if ((int) $version->revision !== $revisionEsperada) {
+            throw new M11ConflictoException('VERSION_OBSOLETA', 'La revisión del borrador no coincide.');
+        }
+
+        $ocupada = DB::table('configuracion_programaciones')
+            ->where('regla_id', $reglaId)
+            ->where('tipo', 'ACTIVAR')
+            ->whereNull('cancelada_at')
+            ->where('fecha_desde', $fechaDesde)
+            ->exists();
+        if ($ocupada) {
+            throw new M11ConflictoException('FECHA_OCUPADA', 'Ya existe una programación en esa fecha.');
+        }
+
+        $publicadoAt = ($ahoraUtc ?? now('UTC'))->copy()->timezone('UTC');
+        DB::table('configuracion_versiones')->where('id', $versionId)->update([
+            'estado' => 'PUBLICADA',
+            'fuente_ref' => $fuenteRef,
+            'motivo' => Str::limit($motivo, 500, ''),
+            'evidencia_id' => $evidenciaId,
+            'publicado_por' => $actor->id,
+            'publicado_at' => $publicadoAt,
+            'updated_at' => now(),
+        ]);
+
+        $programacionId = DB::table('configuracion_programaciones')->insertGetId([
+            'regla_id' => $reglaId,
+            'version_id' => $versionId,
+            'fecha_desde' => $fechaDesde,
+            'tipo' => 'ACTIVAR',
+            'dia_habilitado' => $fechaDesde,
+            'creada_at' => $publicadoAt,
+            'actor_id' => $actor->id,
+            'evidencia_id' => $evidenciaId,
+        ]);
+
+        $nuevaAgenda = $revisionAgendaEsperada + 1;
+        DB::table('reglas_configuracion')->where('id', $reglaId)->update([
+            'revision_agenda' => $nuevaAgenda,
+        ]);
+
+        $hoy = $this->resolucion->fechaCivil($ahoraUtc);
+        $estadoEfectivo = $fechaDesde > $hoy ? 'PROGRAMADA' : 'VIGENTE';
+
+        $this->auditoria->registrar('REGLA_PUBLICADA', $actor->id, [
+            'regla_id' => $reglaId,
+            'version_id' => $versionId,
+            'programacion_id' => $programacionId,
+            'fecha_desde' => $fechaDesde,
+            'publicado_at' => $publicadoAt->toIso8601String(),
+        ], (string) Str::uuid());
+
+        $body = [
+            'data' => [
                 'regla_id' => $reglaId,
                 'version_id' => $versionId,
-                'fecha_desde' => $fechaDesde,
-                'tipo' => 'ACTIVAR',
-                'dia_habilitado' => $fechaDesde,
-                'creada_at' => $publicadoAt,
-                'actor_id' => $actor->id,
-                'evidencia_id' => $evidenciaId,
-            ]);
-
-            $nuevaAgenda = $revisionAgendaEsperada + 1;
-            DB::table('reglas_configuracion')->where('id', $reglaId)->update([
-                'revision_agenda' => $nuevaAgenda,
-            ]);
-
-            $hoy = $this->resolucion->fechaCivil($ahoraUtc);
-            $estadoEfectivo = $fechaDesde > $hoy ? 'PROGRAMADA' : 'VIGENTE';
-
-            $this->auditoria->registrar('REGLA_PUBLICADA', $actor->id, [
-                'regla_id' => $reglaId,
-                'version_id' => $versionId,
+                'numero' => (int) $version->numero,
                 'programacion_id' => $programacionId,
+                'estado_version' => 'PUBLICADA',
+                'estado_efectivo' => $estadoEfectivo,
                 'fecha_desde' => $fechaDesde,
-                'publicado_at' => $publicadoAt->toIso8601String(),
-            ], (string) Str::uuid());
+                'revision_agenda' => $nuevaAgenda,
+            ],
+        ];
+        $this->persistirIdempotencia($actor, $clave, 'CONFIG_PUBLICAR', $versionId, 201, $huella, $body);
 
-            $body = [
-                'data' => [
-                    'regla_id' => $reglaId,
-                    'version_id' => $versionId,
-                    'numero' => (int) $version->numero,
-                    'programacion_id' => $programacionId,
-                    'estado_version' => 'PUBLICADA',
-                    'estado_efectivo' => $estadoEfectivo,
-                    'fecha_desde' => $fechaDesde,
-                    'revision_agenda' => $nuevaAgenda,
-                ],
-            ];
-            $this->persistirIdempotencia($actor, $clave, 'CONFIG_PUBLICAR', $versionId, 201, $huella, $body);
+        return ['status' => 201, 'body' => $body];
+    }
 
-            return ['status' => 201, 'body' => $body];
-        });
+    /**
+     * @return array{status: int, body: array<string, mixed>}
+     */
+    /**
+     * @return array{status: int, body: array<string, mixed>}|null
+     */
+    private function rejugarIdempotenciaPublicarSiExiste(User $actor, int $versionId, string $clave, string $huella, int $reintentos = 50): ?array
+    {
+        $previo = null;
+        for ($intento = 0; $intento < $reintentos; $intento++) {
+            $previo = $this->buscarIdempotencia($actor, 'CONFIG_PUBLICAR', $versionId, $clave);
+            if ($previo !== null) {
+                break;
+            }
+            usleep(100_000);
+        }
+        if ($previo === null) {
+            return null;
+        }
+        $body = $previo->resultado;
+        if (($body['huella_esperada'] ?? '') !== $huella) {
+            throw new M11ConflictoException('IDEMPOTENCIA_CONFLICTO', 'La clave idempotente ya se usó con otro contenido.');
+        }
+
+        return ['status' => (int) $previo->http_status, 'body' => $body['respuesta'] ?? $body];
+    }
+
+    private function resolverConflictoPublicacionTrasContencion(
+        User $actor,
+        int $reglaId,
+        int $versionId,
+        string $fechaDesde,
+        string $clave,
+        string $huella,
+    ): array {
+        $rejugada = $this->rejugarIdempotenciaPublicarSiExiste($actor, $versionId, $clave, $huella);
+        if ($rejugada !== null) {
+            return $rejugada;
+        }
+
+        $version = DB::table('configuracion_versiones')->where('id', $versionId)->where('regla_id', $reglaId)->first();
+        if ($version !== null && (string) $version->estado !== 'BORRADOR') {
+            throw new M11ConflictoException('VERSION_INMUTABLE', 'Solo se publican borradores.');
+        }
+
+        $ocupada = DB::table('configuracion_programaciones')
+            ->where('regla_id', $reglaId)
+            ->where('tipo', 'ACTIVAR')
+            ->whereNull('cancelada_at')
+            ->where('fecha_desde', $fechaDesde)
+            ->exists();
+        if ($ocupada) {
+            throw new M11ConflictoException('FECHA_OCUPADA', 'Ya existe una programación en esa fecha.');
+        }
+
+        $rejugada = $this->rejugarIdempotenciaPublicarSiExiste($actor, $versionId, $clave, $huella, 40);
+        if ($rejugada !== null) {
+            return $rejugada;
+        }
+
+        throw new M11ConflictoException('VERSION_INMUTABLE', 'La publicación concurrente ya consumió el borrador.');
+    }
+
+    private function esSqliteBloqueo(QueryException $e): bool
+    {
+        $msg = $e->getMessage();
+
+        return str_contains($msg, 'database is locked') || str_contains($msg, 'SQLSTATE[HY000]: General error: 5');
     }
 
     /**
