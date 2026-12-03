@@ -85,13 +85,14 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | **M01 CP14 · carrera sesión y revocación** | **`99cc4c2`** | **432** passed | OK (`index-rovzjMJ-.js`) | `M01CarreraSesionCpTest` + SQLite archivo `m01_carrera_cp.sqlite`; barrera dual-proceso login↔confirm; revoca Bearer/`auth_version`; **CP12 barrera** en misma suite; pendiente solapamiento si traza &lt; 2 workers |
 | **M01 CP15 · correo simulado en cola** | **`df86665`** | 432 passed | OK | `M01CorreoEntregaCpTest`; `m01:procesar-correo-sim`; REINTENTO sin nuevo enlace; INCIERTA/dedup; vencimiento purga sello; **remitente/proveedor productivo pendiente** |
 | **M01 CP16 · recuperación asistida** | **`35f0bc3`** | **439** passed | OK (`index-rovzjMJ-.js`) | `M01RecuperacionAsistidaCpTest`; permiso `seguridad.cuenta.recuperacion_asistida` + evidencia M11 + idempotencia; enlace `REC_ASIST` al nuevo contacto; Presidencia vía M11; suspendida conserva bloqueo; **PV-08 productivo pendiente** |
-| **M01 CP17 · privacidad y navegador** | **`7fe465d`** | 439 passed | OK | `M01PrivacidadNavegadorCpTest`; `M01CabecerasPrivacidadAuth` (`Cache-Control: no-store`); **`E2E_M01_PRIVACIDAD_NAVEGADOR_OK`** 360/768/1920 px; HTTPS municipal pendiente |
+| **M01 CP17 · privacidad y navegador** | **`ce8712f`** | 447 passed | OK | `M01PrivacidadNavegadorCpTest`; `M01CabecerasPrivacidadAuth` (`Cache-Control: no-store`); **`E2E_M01_PRIVACIDAD_NAVEGADOR_OK`** 360/768/1920 px; HTTPS municipal pendiente |
+| **M01 CP18 · límites compartidos** | *(commit CP18)* | 447 passed | OK (`index-rovzjMJ-.js`) | `M01LimitesCompartidosCpTest` + worker `m01_limites_worker.php`; tabla `m01_limite_contadores`; 5/30 login·15m, 15/3 recuperación; 503 sin enlaces si limitador caído; **PV-13 almacén pendiente** |
 
 ### Última salida PHPUnit
 
 ```
-Tests:    439 passed (3194 assertions)
-Duration: ~40s
+Tests:    447 passed (3260 assertions)
+Duration: ~55s
 ```
 
 ### Playwright (entregas 2026-12-02)

@@ -12,6 +12,7 @@ No bloquean el piloto local con matriz sintética.
 | **M01 · recuperación productiva (canal PV-08)** | Pendiente | Piloto CP11–CP13 + correo simulado; activación de canal institucional (`recuperacion_productiva_pendiente`) |
 | **M01 · correo remitente/proveedor productivo (CP15)** | Pendiente | Cola `m01_correo_sim` + transporte simulado; `correo_remitente_productivo_pendiente` en config (`M01_CORREO_SIM_MODO` sintético) |
 | **M01 · CP17 HTTPS y cabeceras en hosting municipal** | Pendiente | Local: `artisan serve` sin TLS (`https_local=no_tls` en E2E CP17); terminación HTTPS, HSTS y política de caché en reverse proxy institucional pendiente de validación PV-08 |
+| **M01 · CP18 almacén compartido límites (PV-13)** | Pendiente | Piloto SQLite/archivo `m01_limite_contadores` + PHPUnit workers; validación Redis/almacén municipal compartido y calibración en red institucional pendiente |
 | Publicación matriz de acceso producción | Pendiente | Evidencia acto real fuera del ID sintético 91004 |
 | Delegaciones / cupos en PV | Pendiente | Respaldo documental municipal |
 | Piloto M07 en producción | Pendiente | `APORTES_PILOTO_PERMISOS_M11` solo local/testing hasta validación |

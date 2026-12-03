@@ -14,12 +14,32 @@ final class M01ActivacionCuentaService
     public function __construct(
         private readonly M01EnlaceAccesoService $enlaces,
         private readonly M01RevocacionCredencialService $revocacion,
+        private readonly M01LimitesAccesoService $limites,
         private readonly M12BitacoraEscritor $bitacora,
     ) {}
 
-    public function confirmar(string $token, string $password, string $passwordConfirmation, ?Carbon $reloj = null): void
-    {
+    public function confirmar(
+        string $token,
+        string $password,
+        string $passwordConfirmation,
+        ?Carbon $reloj = null,
+        ?string $ip = null,
+    ): void {
         $reloj ??= now('UTC');
+        $this->limites->exigirDisponible();
+        if ($ip !== null) {
+            $ventanaCorta = (int) config('bienestar.m01.ventana_limites_corta_seg', 900);
+            $conf = $this->limites->intentar(
+                M01LimitesAccesoService::OP_CONFIRMACION_IP,
+                $ip,
+                (int) config('bienestar.m01.confirmacion_limite_ip_15min', 10),
+                $ventanaCorta,
+                $reloj,
+            );
+            if (! $conf['permitido']) {
+                throw ValidationException::withMessages(['token' => ['Enlace inválido o vencido.']]);
+            }
+        }
 
         DB::transaction(function () use ($token, $password, $passwordConfirmation, $reloj) {
             $enlace = $this->enlaces->resolverParaConsumo(

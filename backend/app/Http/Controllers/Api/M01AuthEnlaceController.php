@@ -42,6 +42,8 @@ class M01AuthEnlaceController extends Controller
             $data['token'],
             $data['password'],
             $data['password_confirmation'],
+            null,
+            $request->ip() ?? '0.0.0.0',
         );
 
         return response()->noContent();

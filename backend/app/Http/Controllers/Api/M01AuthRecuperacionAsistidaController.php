@@ -41,6 +41,7 @@ class M01AuthRecuperacionAsistidaController extends Controller
             $data['password'],
             $data['password_confirmation'],
             $this->relojPrueba($request),
+            $request->ip() ?? '0.0.0.0',
         );
 
         return response()->noContent();

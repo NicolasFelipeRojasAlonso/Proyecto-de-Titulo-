@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Exceptions\M01LimitadorIndisponibleException;
 use App\Services\M01\M01CambioContrasenaService;
 use App\Services\M01\M01CredencialesService;
+use App\Services\M01\M01LimitesAccesoService;
 use App\Services\M01\M01SesionWebService;
+use Illuminate\Support\Carbon;
 use App\Services\M11\ResolverCapacidadesEfectivas;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -15,6 +18,7 @@ class AuthController extends Controller
     public function __construct(
         private readonly M01CredencialesService $credenciales,
         private readonly M01SesionWebService $sesionWeb,
+        private readonly M01LimitesAccesoService $limites,
     ) {}
 
     public function login(Request $request)
@@ -26,9 +30,21 @@ class AuthController extends Controller
             'emitir_bearer' => ['sometimes', 'boolean'],
         ]);
 
+        $reloj = $this->relojPrueba($request);
+        $ip = $request->ip() ?? '0.0.0.0';
+        $ventana = (int) config('bienestar.m01.ventana_limites_corta_seg', 900);
+
         try {
+            $this->limites->exigirDisponible();
+            $this->assertLoginNoBloqueado($data['email'], $ip, $reloj);
             $user = $this->credenciales->autenticar($data['email'], $data['password']);
         } catch (ValidationException $e) {
+            if ($this->esFalloCredencial($e)) {
+                $this->registrarLoginFallido($data['email'], $ip, $reloj);
+            }
+
+            throw $e;
+        } catch (M01LimitadorIndisponibleException $e) {
             throw $e;
         }
 
@@ -101,6 +117,8 @@ class AuthController extends Controller
 
     public function cambiarContrasena(Request $request, M01CambioContrasenaService $cambio)
     {
+        $this->limites->exigirDisponible();
+
         $data = $request->validate([
             'password_actual' => ['required', 'string'],
             'password_nueva' => ['required', 'string', 'min:8', 'confirmed'],
@@ -119,5 +137,69 @@ class AuthController extends Controller
         );
 
         return response()->noContent();
+    }
+
+    private function assertLoginNoBloqueado(string $email, string $ip, ?Carbon $reloj): void
+    {
+        $ventana = (int) config('bienestar.m01.ventana_limites_corta_seg', 900);
+        $par = $this->limites->estado(
+            M01LimitesAccesoService::OP_LOGIN_PAR,
+            mb_strtolower($email).'|'.$ip,
+            (int) config('bienestar.m01.login_limite_par_15min', 5),
+            $ventana,
+            $reloj,
+        );
+        $porIp = $this->limites->estado(
+            M01LimitesAccesoService::OP_LOGIN_IP,
+            $ip,
+            (int) config('bienestar.m01.login_limite_ip_15min', 30),
+            $ventana,
+            $reloj,
+        );
+        if ($par['bloqueado'] || $porIp['bloqueado']) {
+            throw ValidationException::withMessages([
+                'email' => ['Demasiados intentos. Intente nuevamente más tarde.'],
+            ]);
+        }
+    }
+
+    private function esFalloCredencial(ValidationException $e): bool
+    {
+        $mensajes = $e->errors()['email'] ?? [];
+
+        return ($mensajes[0] ?? '') === M01CredencialesService::MENSAJE_PUBLICO;
+    }
+
+    private function registrarLoginFallido(string $email, string $ip, ?Carbon $reloj): void
+    {
+        try {
+            $ventana = (int) config('bienestar.m01.ventana_limites_corta_seg', 900);
+            $this->limites->intentar(
+                M01LimitesAccesoService::OP_LOGIN_PAR,
+                mb_strtolower($email).'|'.$ip,
+                (int) config('bienestar.m01.login_limite_par_15min', 5),
+                $ventana,
+                $reloj,
+            );
+            $this->limites->intentar(
+                M01LimitesAccesoService::OP_LOGIN_IP,
+                $ip,
+                (int) config('bienestar.m01.login_limite_ip_15min', 30),
+                $ventana,
+                $reloj,
+            );
+        } catch (M01LimitadorIndisponibleException) {
+            // Sin registro si el almacén falló tras el intento de autenticación.
+        }
+    }
+
+    private function relojPrueba(Request $request): ?Carbon
+    {
+        $hdr = $request->header('X-M01-Reloj-Prueba');
+        if ($hdr === null || $hdr === '') {
+            return null;
+        }
+
+        return Carbon::parse($hdr, 'UTC');
     }
 }

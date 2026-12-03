@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Services\M12\M12BitacoraEscritor;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -19,18 +18,27 @@ final class M01RecuperacionCuentaService
         private readonly M01CorreoSimService $correo,
         private readonly M01RevocacionCredencialService $revocacion,
         private readonly M01InvalidarSesionesWebService $sesionesWeb,
+        private readonly M01LimitesAccesoService $limites,
         private readonly M12BitacoraEscritor $bitacora,
     ) {}
 
     /**
      * @return array{correlacion: string}
      */
-    public function solicitarPublica(string $email, string $ip): array
+    public function solicitarPublica(string $email, string $ip, ?Carbon $reloj = null): array
     {
         $correlacion = (string) Str::uuid();
-        $limiteIp = (int) config('bienestar.m01.recuperacion_limite_ip_hora', 30);
-        $claveIp = 'm01-rec-ip:'.sha1($ip);
-        if (! RateLimiter::attempt($claveIp, $limiteIp, fn () => true, 3600)) {
+        $reloj ??= Carbon::now('UTC');
+        $this->limites->exigirDisponible();
+        $ventanaCorta = (int) config('bienestar.m01.ventana_limites_corta_seg', 900);
+        $ipRes = $this->limites->intentar(
+            M01LimitesAccesoService::OP_RECUPERACION_IP,
+            $ip,
+            (int) config('bienestar.m01.recuperacion_limite_ip_15min', 15),
+            $ventanaCorta,
+            $reloj,
+        );
+        if (! $ipRes['permitido']) {
             return ['correlacion' => $correlacion];
         }
 
@@ -83,9 +91,13 @@ final class M01RecuperacionCuentaService
                 return true;
             }
 
-            $limiteCorreo = (int) config('bienestar.m01.recuperacion_limite_email_hora', 5);
-            $claveCorreo = 'm01-rec-mail:'.sha1($fila->email_normalizado);
-            if (! RateLimiter::attempt($claveCorreo, $limiteCorreo, fn () => true, 3600)) {
+            $mailRes = $this->limites->intentar(
+                M01LimitesAccesoService::OP_RECUPERACION_MAIL,
+                $fila->email_normalizado,
+                (int) config('bienestar.m01.recuperacion_limite_email_hora', 3),
+                3600,
+            );
+            if (! $mailRes['permitido']) {
                 $fila->forceFill(['estado' => 'PROCESADA'])->save();
 
                 return true;
@@ -117,9 +129,23 @@ final class M01RecuperacionCuentaService
         });
     }
 
-    public function confirmar(string $token, string $password, string $passwordConfirmation, ?Carbon $reloj = null): void
+    public function confirmar(string $token, string $password, string $passwordConfirmation, ?Carbon $reloj = null, ?string $ip = null): void
     {
         $reloj ??= now('UTC');
+        $this->limites->exigirDisponible();
+        if ($ip !== null) {
+            $ventanaCorta = (int) config('bienestar.m01.ventana_limites_corta_seg', 900);
+            $conf = $this->limites->intentar(
+                M01LimitesAccesoService::OP_CONFIRMACION_IP,
+                $ip,
+                (int) config('bienestar.m01.confirmacion_limite_ip_15min', 10),
+                $ventanaCorta,
+                $reloj,
+            );
+            if (! $conf['permitido']) {
+                throw ValidationException::withMessages(['token' => ['Enlace inválido o vencido.']]);
+            }
+        }
 
         DB::transaction(function () use ($token, $password, $passwordConfirmation, $reloj) {
             $enlace = $this->enlaces->resolverParaConsumo(
