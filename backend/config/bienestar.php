@@ -38,6 +38,8 @@ return [
         'mensaje_periodo_ordinario' => 'Según la regla documentada, el período ordinario de incorporación corresponde a enero–junio. Esta condición se encuentra pendiente de validación operativa.',
         /** Solo testing: fuerza excepción al materializar cargas para CAR-10 (rollback transaccional). */
         'simular_fallo_materializacion_carga' => env('M02_FALLO_MATERIALIZACION_CARGA', false),
+        /** FV-04: aviso por correo productivo institucional pendiente de habilitación municipal. */
+        'fv04_correo_productivo_pendiente' => true,
     ],
 
     /**

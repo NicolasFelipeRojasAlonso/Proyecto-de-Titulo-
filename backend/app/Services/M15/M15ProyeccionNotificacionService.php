@@ -110,6 +110,7 @@ final class M15ProyeccionNotificacionService
         return match ($tipo) {
             'BENEFICIO_RESUELTO' => (string) ($payload['solicitud_id'] ?? $payload['entidad_ref'] ?? ''),
             'PAGO_ACREDITADO' => (string) ($payload['cartola_movimiento_id'] ?? ''),
+            'INCORPORACION_RECHAZADA' => (string) ($payload['folio'] ?? $payload['entidad_ref'] ?? ''),
             default => '',
         };
     }

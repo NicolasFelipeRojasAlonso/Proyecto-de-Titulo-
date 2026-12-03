@@ -56,20 +56,32 @@ final class M02SocioPortalConsultaService
             throw new NotFoundHttpException;
         }
 
-        if ($solicitud->estado !== EstadoIncorporacion::Aprobada) {
-            throw new NotFoundHttpException;
+        if ($solicitud->estado === EstadoIncorporacion::Aprobada) {
+            return [
+                'folio' => $solicitud->folio,
+                'estado' => $solicitud->estado->value,
+                'fecha_resolucion' => $solicitud->resuelto_at?->toDateString(),
+                'run' => $solicitud->run,
+                'nombre' => $solicitud->nombre,
+                'grado' => $solicitud->grado,
+                'calidad_contractual' => $solicitud->calidad_contractual,
+                'cargas_declaradas' => $solicitud->cargas->count(),
+                'tipo' => 'M02_COMPROBANTE_INCORPORACION_SYNTH',
+            ];
         }
 
-        return [
-            'folio' => $solicitud->folio,
-            'estado' => $solicitud->estado->value,
-            'fecha_resolucion' => $solicitud->resuelto_at?->toDateString(),
-            'run' => $solicitud->run,
-            'nombre' => $solicitud->nombre,
-            'grado' => $solicitud->grado,
-            'calidad_contractual' => $solicitud->calidad_contractual,
-            'cargas_declaradas' => $solicitud->cargas->count(),
-            'tipo' => 'M02_COMPROBANTE_INCORPORACION_SYNTH',
-        ];
+        if ($solicitud->estado === EstadoIncorporacion::Rechazada) {
+            return [
+                'folio' => $solicitud->folio,
+                'estado' => $solicitud->estado->value,
+                'fecha_resolucion' => $solicitud->resuelto_at?->toDateString(),
+                'causal' => $solicitud->observacion_resolucion,
+                'run' => $solicitud->run,
+                'nombre' => $solicitud->nombre,
+                'tipo' => 'M02_RESOLUCION_INCORPORACION_RECHAZO_SYNTH',
+            ];
+        }
+
+        throw new NotFoundHttpException;
     }
 }

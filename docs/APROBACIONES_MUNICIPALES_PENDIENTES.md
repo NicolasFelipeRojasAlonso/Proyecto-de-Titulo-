@@ -29,3 +29,4 @@ No bloquean el piloto local con matriz sintética.
 | **M02 · PV-12 formato/responsable/período RR.HH.** | Pendiente | Acuse trazable local; homologación municipal de plantilla y calendario de envío |
 | M02 · backfill socios históricos SOC-09 | Pendiente | `m02:backfill-socios-legado` + staging sintético; homologación en motor institucional y fuentes municipales |
 | M02 · matriz consulta productiva SOC-08/10 | Pendiente | `M02_PV_CONSULTA_PERMISOS_SYNTH`; roles RR.HH./revisor fuera del piloto local |
+| **M02 · FV-04 aviso correo rechazo incorporación** | Pendiente | Piloto `M15_CORREO_PRUEBA` + `M02Inc09RechazoAvisoTest`; correo institucional productivo fuera del sintético |

@@ -25,6 +25,11 @@ final class M15PlantillasCatalogo
                 'plantilla_version' => 1,
                 'destino_ruta' => 'directorio.expediente.detalle',
             ],
+            'INCORPORACION_RECHAZADA' => [
+                'titulo' => 'Tu solicitud de incorporación fue rechazada',
+                'plantilla_version' => 1,
+                'destino_ruta' => 'socio.incorporacion.estado',
+            ],
             default => throw new \InvalidArgumentException('Evento M15 no habilitado: '.$codigoEvento),
         };
     }

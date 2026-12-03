@@ -6,6 +6,7 @@ use App\Models\BeneficioSolicitud;
 use App\Models\M09OrdenPago;
 use App\Models\MovimientoFinanciero;
 use App\Models\Socio;
+use App\Models\SolicitudIncorporacion;
 use App\Models\User;
 
 final class M15DestinoAutorizadoResolver
@@ -15,6 +16,10 @@ final class M15DestinoAutorizadoResolver
      */
     public function resolver(User $user, string $destinoRuta, string $destinoRef): array
     {
+        if ($destinoRuta === 'socio.incorporacion.estado') {
+            return $this->incorporacionEstado($user, $destinoRef);
+        }
+
         $socio = Socio::query()->where('user_id', $user->id)->first();
         if ($socio === null) {
             return ['ruta' => $destinoRuta, 'ref' => $destinoRef, 'path' => null, 'disponible' => false];
@@ -25,6 +30,42 @@ final class M15DestinoAutorizadoResolver
             'socio.cartola.movimiento' => $this->cartolaMovimiento($socio, $destinoRef),
             default => ['ruta' => $destinoRuta, 'ref' => $destinoRef, 'path' => null, 'disponible' => false],
         };
+    }
+
+    /**
+     * @return array{ruta: string, ref: string, path: string|null, disponible: bool}
+     */
+    private function incorporacionEstado(User $user, string $folio): array
+    {
+        if ($folio === '') {
+            return [
+                'ruta' => 'socio.incorporacion.estado',
+                'ref' => $folio,
+                'path' => null,
+                'disponible' => false,
+            ];
+        }
+
+        $solicitud = SolicitudIncorporacion::query()
+            ->where('folio', $folio)
+            ->where('user_id', $user->id)
+            ->first();
+
+        if ($solicitud === null) {
+            return [
+                'ruta' => 'socio.incorporacion.estado',
+                'ref' => $folio,
+                'path' => null,
+                'disponible' => false,
+            ];
+        }
+
+        return [
+            'ruta' => 'socio.incorporacion.estado',
+            'ref' => $folio,
+            'path' => '/socio/incorporacion',
+            'disponible' => true,
+        ];
     }
 
     /**

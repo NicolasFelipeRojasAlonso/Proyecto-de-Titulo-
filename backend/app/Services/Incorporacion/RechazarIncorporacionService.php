@@ -6,10 +6,15 @@ use App\Enums\EstadoIncorporacion;
 use App\Models\IncorporacionHistorial;
 use App\Models\SolicitudIncorporacion;
 use App\Models\User;
+use App\Services\M02\M02IncorporacionRechazoAvisoService;
 use Illuminate\Support\Facades\DB;
 
 class RechazarIncorporacionService
 {
+    public function __construct(
+        private readonly M02IncorporacionRechazoAvisoService $avisoRechazo,
+    ) {}
+
     public function ejecutar(SolicitudIncorporacion $solicitud, User $actor, string $causal): SolicitudIncorporacion
     {
         if ($solicitud->estado !== EstadoIncorporacion::Pendiente) {
@@ -33,6 +38,8 @@ class RechazarIncorporacionService
                 'detalle' => trim($causal),
                 'created_at' => now(),
             ]);
+
+            $this->avisoRechazo->confirmarEnTransaccion($solicitud, $causal);
 
             return $solicitud->fresh(['cargas', 'historial', 'user']);
         });
