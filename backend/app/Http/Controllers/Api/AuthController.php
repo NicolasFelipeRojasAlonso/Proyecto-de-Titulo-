@@ -3,31 +3,46 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\M01\M01CredencialesService;
+use App\Services\M01\M01SesionWebService;
 use App\Services\M11\ResolverCapacidadesEfectivas;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    public function __construct(
+        private readonly M01CredencialesService $credenciales,
+        private readonly M01SesionWebService $sesionWeb,
+    ) {}
+
     public function login(Request $request)
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
+            'sesion_web' => ['sometimes', 'boolean'],
+            'emitir_bearer' => ['sometimes', 'boolean'],
         ]);
 
-        $user = \App\Models\User::query()->where('email', $data['email'])->first();
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
-            throw ValidationException::withMessages([
-                'email' => ['Credenciales inválidas.'],
-            ]);
+        try {
+            $user = $this->credenciales->autenticar($data['email'], $data['password']);
+        } catch (ValidationException $e) {
+            throw $e;
         }
 
-        $token = $user->createToken('spa')->plainTextToken;
+        if ($this->sesionWeb->solicitaSesionWeb($request)) {
+            $this->sesionWeb->iniciar($user, $request);
+        }
+
+        $token = null;
+        if ($this->sesionWeb->emitirBearerPorDefecto($request)) {
+            $token = $user->createToken('spa')->plainTextToken;
+        }
 
         return response()->json([
             'token' => $token,
+            'sesion_web' => $this->sesionWeb->tieneMarcasSesionM01($request),
             'user' => [
                 'id' => $user->id,
                 'nombre' => $user->name,
@@ -40,13 +55,33 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()?->delete();
+        $user = $request->user();
+        if ($user !== null) {
+            $user->tokens()->delete();
+        }
+        if ($this->sesionWeb->tieneMarcasSesionM01($request) || $request->hasSession()) {
+            $this->sesionWeb->cerrar($request);
+        } elseif ($request->user()?->currentAccessToken() !== null) {
+            $request->user()->currentAccessToken()->delete();
+        }
 
-        return response()->json(['message' => 'Sesión cerrada.']);
+        return response()->noContent();
     }
 
     public function me(Request $request, ResolverCapacidadesEfectivas $capacidades)
     {
+        $vigencia = $this->sesionWeb->evaluarVigencia($request);
+        if ($vigencia['expirada']) {
+            $this->sesionWeb->cerrar($request);
+            $request->user()?->tokens()->delete();
+
+            return response()->json([
+                'message' => 'Sesión expirada.',
+                'code' => 'M01_SESION_EXPIRADA',
+                'motivo' => $vigencia['motivo'],
+            ], 401);
+        }
+
         $user = $request->user()->loadMissing('socio');
         $socio = $user->socio;
 

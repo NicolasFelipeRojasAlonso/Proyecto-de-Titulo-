@@ -218,6 +218,21 @@ return [
     ],
 
     /** M03 baja/reactivación Directorio · PV-M03-01 sintético (productivo pendiente municipal). */
+    /** M01 sesión web piloto (CP01–CP07); activación/recuperación productiva pendientes. */
+    'm01' => [
+        'sesion_web_habilitada' => env('M01_SESION_WEB', true),
+        'emitir_bearer_en_transicion' => env('M01_EMITIR_BEARER', true),
+        'inactividad_minutos' => (int) env('M01_INACTIVIDAD_MIN', 30),
+        'vida_absoluta_horas' => (int) env('M01_VIDA_ABSOLUTA_H', 8),
+        'rutas_sin_tocar_inactividad' => [
+            'api/auth/me',
+        ],
+        'validar_csrf_en_testing' => env('M01_VALIDAR_CSRF_TESTS', false),
+        'activacion_productiva_pendiente' => true,
+        'recuperacion_productiva_pendiente' => true,
+        'corte_productivo_pendiente' => true,
+    ],
+
     'm03' => [
         'pv01_vigencia_sintetica' => env('M03_PV01_VIGENCIA_SYNTH', false),
         'pv01_productivo_pendiente' => true,
