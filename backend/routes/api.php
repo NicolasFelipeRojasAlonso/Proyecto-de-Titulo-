@@ -192,6 +192,11 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/liquidaciones/{id}/confirmar', [DirectorioBonosMasivosController::class, 'confirmar'])->whereNumber('id');
             Route::get('/liquidaciones/{id}/avance', [DirectorioBonosMasivosController::class, 'avance'])->whereNumber('id');
             Route::post('/liquidaciones/{id}/procesar', [DirectorioBonosMasivosController::class, 'procesar'])->whereNumber('id');
+            Route::post('/liquidaciones/{id}/partidas/{partidaId}/cerrar-sin-pago', [DirectorioBonosMasivosController::class, 'cerrarPartidaSinPago'])
+                ->whereNumber(['id', 'partidaId']);
+            Route::get('/liquidaciones/{id}/exportacion-nomina', [DirectorioBonosMasivosController::class, 'exportarNomina'])->whereNumber('id');
+            Route::get('/decretos-vacaciones/{documentoId}/metadatos', [DirectorioBonosMasivosController::class, 'metadatosDecretoVacaciones'])
+                ->whereNumber('documentoId');
         });
 
         Route::prefix('finanzas')->group(function () {
@@ -202,6 +207,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/ordenes/{ordenId}/pago-tercero-sintetico', [DirectorioFinanzasController::class, 'pagoTerceroSintetico'])->whereNumber('ordenId');
             Route::post('/ordenes/{ordenId}/visar', [DirectorioFinanzasController::class, 'visarOrden'])->whereNumber('ordenId');
             Route::post('/ordenes/{ordenId}/registrar', [DirectorioFinanzasController::class, 'registrarOrden'])->whereNumber('ordenId');
+            Route::post('/ordenes/{ordenId}/invalidar-m06', [DirectorioFinanzasController::class, 'invalidarOrdenM06'])->whereNumber('ordenId');
             Route::get('/movimientos', [DirectorioFinanzasController::class, 'indexMovimientos']);
             Route::get('/movimientos/{id}', [DirectorioFinanzasController::class, 'showMovimiento'])->whereNumber('id');
             Route::post('/movimientos/{id}/rectificaciones', [DirectorioFinanzasRectificacionController::class, 'rectificarReembolsoSalud'])

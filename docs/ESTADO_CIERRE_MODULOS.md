@@ -1,7 +1,7 @@
 # Estado de cierre por módulo (M01–M15)
 
-**Corte de auditoría:** **`b7d8a0e`** → M05 matriz PDF BEN/INT + M15 completo demo (`feature/roles-permisos`, 2026-12-03).  
-**Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **`471` OK** / `3481` assertions).
+**Corte de auditoría:** **`a5a7afd`** → M06 matriz LOT/LIQ demo + M05 BEN/INT + M15 completo (`feature/roles-permisos`, 2026-12-03).  
+**Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **`478` OK** / `3590` assertions).
 
 **Ámbito demo:** `local` / `testing`, datos sintéticos y flags `*_SYNTH` documentados en `config/bienestar.php`. **Productivo** ≠ bloqueo del piloto demo salvo casos sin evidencia aplicable al alcance demo.
 
@@ -132,16 +132,35 @@
 
 ## M06 · Bonos masivos
 
-| Casos demo | Evidencia | Commit ref. | Resultado |
-|------------|-----------|-------------|-----------|
-| Invierno flujo 1 | `M06BonosInviernoFlujoTest`, `E2E_M06_BONOS_INVIERNO_OK` | `dd13991` | OK |
-| Despacho → M09 | `M06BonosDespachoAcreditacionTest`, `E2E_M06_FINANZAS_CARTOLA_OK` | `d0b9db3` | OK |
-| Navidad importación | `M06BonosNavidadImportacionTest`, `E2E_M06_NAVIDAD_IMPORTACION_OK` | `d929487` | OK (sintético) |
+| Caso PDF | Evidencia | Resultado |
+|----------|-----------|-----------|
+| **LOT-01** padrón Invierno a corte | `M06MatrizCasosDemoPdfTest::lot_01_*`, `M06BonosInviernoFlujoTest`, `E2E_M06_BONOS_INVIERNO_OK` | OK (padrón sintético) |
+| **LOT-02** carencia N−1 | `M06MatrizCasosDemoPdfTest::lot_02_*`, `M06BonosInviernoFlujoTest` | OK |
+| **LOT-03** importación XLSX válida | `M06BonosNavidadImportacionTest::lot_03_*` | OK (Excel synth) |
+| **LOT-04** incidencias por fila | `M06BonosNavidadImportacionTest::lot_04_*` | OK |
+| **LOT-05** encabezado / fórmula inválida | `M06BonosNavidadImportacionTest` (hash repetido + errores) | OK |
+| **LOT-06** decreto ajeno | `M05M06VacacionesOtorgamientoTest::lot_06_*` | OK |
+| **LOT-07** 9 vs 10 días hábiles | `M05M06VacacionesOtorgamientoTest::lot_07_*` | OK |
+| **LOT-08** tasa Navidad vigente | `M06BonosNavidadImportacionTest::lot_05_*` (401.004 × 12,5 %) | OK |
+| **LOT-09** base no vigente | `M06BonosInviernoFlujoTest` + cálculo `BASE_NO_VIGENTE` en servicio | OK (borrador) |
+| **LOT-10** duplicado M05/M06 | `M05M06VacacionesOtorgamientoTest::lot_10_*` | OK |
+| **LOT-11** decreto fuera de alcance | `M06MatrizCasosDemoPdfTest::lot_11_*` | OK |
+| **LIQ-01** total 100.252 Navidad | `M06BonosNavidadImportacionTest::lot_05_*` | OK |
+| **LIQ-02** regla cambiada pre-confirmar | `M06BonosInviernoFlujoTest::configuracion_cambiada_*` | OK |
+| **LIQ-03** histórico congelado | `M06BonosInviernoFlujoTest::montos_historicos_*` | OK |
+| **LIQ-04** clave otorgamiento única | `M06BonosInviernoFlujoTest::otorgamiento_duplicado_*`, `lot_10_*` | OK |
+| **LIQ-05** rollback M12 confirmar | `M06BonosInviernoFlujoTest::fallo_m12_*` | OK |
+| **LIQ-06** reintento despacho | `M06BonosDespachoAcreditacionTest::liq_06_*` | OK |
+| **LIQ-07** avance parcial 2 partidas | `M06BonosDespachoAcreditacionTest::liq_07_*` | OK |
+| **LIQ-08** cierre sin pago vs orden M09 | `M06MatrizCasosDemoPdfTest::liq_08_*` + `invalidar-m06` | OK |
+| **LIQ-09** cartola M10 | `M06BonosDespachoAcreditacionTest::liq_09_*`, `E2E_M06_FINANZAS_CARTOLA_OK` | OK |
+| **LIQ-10** dedupe acreditación + rectificación | `M06MatrizCasosDemoPdfTest::liq_10_*`, contrato M09 rectificación beneficio | OK |
+| **LIQ-11** export PRELIMINAR/DEFINITIVA sin caja | `M06MatrizCasosDemoPdfTest::liq_11_*` | OK |
 
-| Estado demo | **Parcial** — flujos 1–2 demo verificados; homologación plantilla Excel productiva (LOT municipal) sin E2E contra archivos reales. |
-| Pendiente **municipal** | Homologación Excel municipal / LOT productivo. |
-| Pendiente **técnico** | Batería fixtures productivos firmados + hash en CI institucional. |
-| Siguiente acción | Recibir plantilla oficial Navidad/Vacaciones y agregar fixture firmado + verify hash en repo. |
+| Estado demo | **Completo** — LOT-01…11 y LIQ-01…11 acreditados en sintético (Invierno padrón, Navidad/Vacaciones Excel synth, M09/M10/M13 reutilizados). |
+| Pendiente **municipal** | Homologación planillas y decretos oficiales; decisiones municipales ([`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md)). |
+| Pendiente **técnico** | Fixtures Excel productivos firmados + verify hash en CI institucional (no bloquea demo). |
+| Siguiente acción | Recibir plantilla municipal y registrar hash oficial en verify (sin mezclar con fixtures dev del working tree). |
 
 ---
 
@@ -305,8 +324,8 @@ No se incluyen en el conteo **por módulo** (15).
 
 | Estado demo | Cantidad | Módulos |
 |-------------|----------|---------|
-| **Completo** | **14** | M01, M02, M03, M04, **M05**, M07, M08, M09, M10, M11, M12, M13, M14, **M15** |
-| **Parcial** | **1** | M06 |
+| **Completo** | **15** | M01, M02, M03, M04, M05, **M06**, M07, M08, M09, M10, M11, M12, M13, M14, M15 |
+| **Parcial** | **0** | — |
 | **Sin evidencia suficiente** | **0** | — |
 | **Total** | **15** | |
 
@@ -315,7 +334,7 @@ No se incluyen en el conteo **por módulo** (15).
 ## Tres pendientes técnicos prioritarios (orden)
 
 1. **M01 CP18 / PV-13** — Validar `m01_limite_contadores` en almacén compartido real (Redis u otro) con dos instancias HTTP, no solo SQLite + worker PHPUnit.
-2. **M06 LOT Excel** — Homologación técnica de plantillas Navidad/Vacaciones productivas (fixtures oficiales + hashes en verify) antes del corte municipal de importación.
+2. **M06 LOT Excel productivo** — Homologación de plantillas Navidad/Vacaciones municipales (fixtures oficiales + hashes en verify); demo synth ya cerrado.
 3. **M15 productivo** — Cola/cron `m15:evaluar-escalaciones` + correo institucional (sin bloquear demo CP09/17/18).
 
 ---

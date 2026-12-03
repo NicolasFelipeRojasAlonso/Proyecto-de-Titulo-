@@ -7,7 +7,10 @@ use App\Http\Controllers\Controller;
 use App\Services\M06\M06ImportacionBonosService;
 use App\Services\M06\M06LiquidacionAvanceService;
 use App\Services\M06\M06LiquidacionBonosService;
+use App\Services\M06\M06ExportacionNominaService;
 use App\Services\M06\M06LiquidacionDespachoService;
+use App\Services\M06\M06LiquidacionPartidaCierreSinPagoService;
+use App\Services\M05\M06VacacionesDecretoConsultaService;
 use Illuminate\Http\Request;
 
 class DirectorioBonosMasivosController extends Controller
@@ -168,5 +171,55 @@ class DirectorioBonosMasivosController extends Controller
         }
 
         return response()->json($res['body'], $res['status']);
+    }
+
+    public function cerrarPartidaSinPago(
+        Request $request,
+        int $id,
+        int $partidaId,
+        M06LiquidacionPartidaCierreSinPagoService $cierre,
+    ) {
+        $data = $request->validate([
+            'version_liquidacion_esperada' => ['required', 'integer', 'min:1'],
+            'motivo' => ['required', 'string', 'max:500'],
+        ]);
+        $clave = $request->header('Idempotency-Key');
+        if (! is_string($clave) || trim($clave) === '') {
+            return response()->json(['message' => 'Idempotency-Key es obligatoria.'], 422);
+        }
+        try {
+            $res = $cierre->cerrar(
+                $request->user(),
+                $id,
+                $partidaId,
+                (int) $data['version_liquidacion_esperada'],
+                $data['motivo'],
+                trim($clave),
+            );
+        } catch (M11ConflictoException $e) {
+            return response()->json(['message' => $e->getMessage(), 'code' => $e->codigo], 409);
+        }
+
+        return response()->json($res['body'], $res['status']);
+    }
+
+    public function exportarNomina(Request $request, int $id, M06ExportacionNominaService $exportacion)
+    {
+        $revisionId = (int) $request->query('revision_id', 0);
+        if ($revisionId < 1) {
+            return response()->json(['message' => 'revision_id es obligatorio.'], 422);
+        }
+        $res = $exportacion->exportar($request->user(), $id, $revisionId);
+
+        return response($res['binario'], 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="'.$res['nombre_archivo'].'"',
+            'X-M06-Nomina-Rotulo' => $res['rotulo'],
+        ]);
+    }
+
+    public function metadatosDecretoVacaciones(Request $request, int $documentoId, M06VacacionesDecretoConsultaService $consulta)
+    {
+        return response()->json($consulta->metadatos($request->user(), $documentoId));
     }
 }

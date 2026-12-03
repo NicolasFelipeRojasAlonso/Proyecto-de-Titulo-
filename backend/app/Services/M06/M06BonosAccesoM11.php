@@ -89,6 +89,15 @@ final class M06BonosAccesoM11
         $this->puedeConsultar($user);
     }
 
+    public function puedeExportar(User $user): void
+    {
+        $this->operativo();
+        if ($this->autorizar($user, 'bonos.liquidacion.exportar')) {
+            return;
+        }
+        throw new HttpException(403);
+    }
+
     private function autorizar(User $user, string $codigo): bool
     {
         return $this->autorizacion->autorizar($user, $codigo, AlcanceM11::Comite)

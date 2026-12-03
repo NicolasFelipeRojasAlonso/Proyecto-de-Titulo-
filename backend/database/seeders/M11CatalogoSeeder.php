@@ -165,6 +165,7 @@ class M11CatalogoSeeder extends Seeder
             'bonos.liquidacion.validar' => 'Validar nómina de bonos',
             'bonos.liquidacion.confirmar' => 'Confirmar liquidación de bonos',
             'bonos.liquidacion.despachar' => 'Despachar liquidación a Finanzas',
+            'bonos.liquidacion.exportar' => 'Exportar nómina de bonos',
             'finanzas.movimiento.registrar' => 'Registrar movimiento financiero',
             'finanzas.movimiento.revertir' => 'Revertir movimiento financiero',
         ] as $codigo => $nombre) {

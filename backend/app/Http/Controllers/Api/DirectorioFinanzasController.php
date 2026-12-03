@@ -6,6 +6,7 @@ use App\Exceptions\M11ConflictoException;
 use App\Http\Controllers\Controller;
 use App\Services\Finanzas\FinanzasMovimientoSaludConsultaService;
 use App\Services\M09\M09OrdenPagoBeneficioService;
+use App\Services\M09\M09OrdenPagoInvalidacionM06Service;
 use Illuminate\Http\Request;
 
 class DirectorioFinanzasController extends Controller
@@ -97,6 +98,25 @@ class DirectorioFinanzasController extends Controller
         }
         try {
             $res = $service->registrarTransferencia($request->user(), $ordenId, $data, trim($clave));
+        } catch (M11ConflictoException $e) {
+            return response()->json(['message' => $e->getMessage(), 'code' => $e->codigo], 409);
+        }
+
+        return response()->json($res['body'], $res['status']);
+    }
+
+    public function invalidarOrdenM06(Request $request, int $ordenId, M09OrdenPagoInvalidacionM06Service $service)
+    {
+        $data = $request->validate([
+            'revision_esperada' => ['required', 'integer', 'min:1'],
+            'motivo' => ['required', 'string', 'max:500'],
+        ]);
+        $clave = $request->header('Idempotency-Key');
+        if (! is_string($clave) || trim($clave) === '') {
+            return response()->json(['message' => 'Idempotency-Key es obligatoria.'], 422);
+        }
+        try {
+            $res = $service->invalidar($request->user(), $ordenId, (int) $data['revision_esperada'], $data['motivo'], trim($clave));
         } catch (M11ConflictoException $e) {
             return response()->json(['message' => $e->getMessage(), 'code' => $e->codigo], 409);
         }

@@ -214,6 +214,7 @@ final class M11EscenarioSynth
             'bonos.liquidacion.validar',
             'bonos.liquidacion.confirmar',
             'bonos.liquidacion.despachar',
+            'bonos.liquidacion.exportar',
             'notificaciones.alerta.consultar',
             'notificaciones.aviso.consultar',
             'socios.ficha.consultar',

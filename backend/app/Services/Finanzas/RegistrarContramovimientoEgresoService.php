@@ -10,6 +10,16 @@ use App\Support\ReferenciaBancariaNormalizador;
 
 final class RegistrarContramovimientoEgresoService
 {
+    public function revertirEgresoBeneficioSocio(
+        User $actor,
+        MovimientoFinanciero $egresoOriginal,
+        int $documentoId,
+        string $fechaEfectiva,
+        string $sufijoReferencia,
+    ): MovimientoFinanciero {
+        return $this->crearContramovimientoIngreso($actor, $egresoOriginal, $documentoId, $fechaEfectiva, 'BEN', $sufijoReferencia);
+    }
+
     public function revertirEgresoReembolsoSalud(
         User $actor,
         MovimientoFinanciero $egresoOriginal,
@@ -17,7 +27,18 @@ final class RegistrarContramovimientoEgresoService
         string $fechaEfectiva,
         string $sufijoReferencia,
     ): MovimientoFinanciero {
-        $referencia = 'RECT-'.$sufijoReferencia.'-'.$egresoOriginal->id;
+        return $this->crearContramovimientoIngreso($actor, $egresoOriginal, $documentoId, $fechaEfectiva, 'SAL', $sufijoReferencia);
+    }
+
+    private function crearContramovimientoIngreso(
+        User $actor,
+        MovimientoFinanciero $egresoOriginal,
+        int $documentoId,
+        string $fechaEfectiva,
+        string $prefijo,
+        string $sufijoReferencia,
+    ): MovimientoFinanciero {
+        $referencia = 'RECT-'.$prefijo.'-'.$sufijoReferencia.'-'.$egresoOriginal->id;
         $refNorm = ReferenciaBancariaNormalizador::normalizar(
             $referencia,
             (int) $egresoOriginal->cuenta_id,

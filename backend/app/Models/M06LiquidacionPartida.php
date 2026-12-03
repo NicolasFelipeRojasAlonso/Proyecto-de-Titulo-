@@ -25,6 +25,8 @@ class M06LiquidacionPartida extends Model
         'm09_entrega_id',
         'm09_orden_id',
         'acreditado_at',
+        'cerrada_sin_pago_at',
+        'cerrada_sin_pago_motivo',
     ];
 
     protected function casts(): array
@@ -34,6 +36,7 @@ class M06LiquidacionPartida extends Model
             'incidencia_bloqueante' => 'boolean',
             'congelada' => 'boolean',
             'acreditado_at' => 'datetime',
+            'cerrada_sin_pago_at' => 'datetime',
         ];
     }
 

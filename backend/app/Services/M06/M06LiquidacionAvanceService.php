@@ -95,6 +95,34 @@ final class M06LiquidacionAvanceService
         });
     }
 
+    public function revertirAcreditacionPartida(M06LiquidacionPartida $partida, M09OrdenPago $orden): void
+    {
+        DB::transaction(function () use ($partida, $orden) {
+            $partida = M06LiquidacionPartida::query()->lockForUpdate()->findOrFail($partida->id);
+            if ($partida->acreditado_at === null) {
+                return;
+            }
+            if ((int) $partida->m09_orden_id !== (int) $orden->id) {
+                return;
+            }
+
+            $liquidacionId = (int) DB::table('m06_liquidacion_revisiones')
+                ->where('id', $partida->revision_id)
+                ->value('liquidacion_id');
+            $liquidacion = M06Liquidacion::query()->lockForUpdate()->findOrFail($liquidacionId);
+
+            $liquidacion->importe_acreditado_clp = max(0, (int) $liquidacion->importe_acreditado_clp - (int) $orden->importe_clp);
+            if ($liquidacion->estado === 'PROCESADA') {
+                $liquidacion->estado = 'CONFIRMADA';
+            }
+
+            $partida->acreditado_at = null;
+            $partida->m09_orden_id = null;
+            $partida->save();
+            $liquidacion->save();
+        });
+    }
+
     /**
      * @return array<string, mixed>
      */

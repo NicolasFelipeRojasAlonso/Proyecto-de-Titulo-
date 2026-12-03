@@ -21,6 +21,21 @@ final class VacacionesDecretoEvidenciaService
      *   dias_habiles_continuos: int
      * }
      */
+    public function socioIdRespaldo(int $respaldoDocumentoId): int
+    {
+        $this->comprobantes->validarPresente($respaldoDocumentoId);
+        $ruta = Storage::disk('local')->path('private/finanzas/comprobantes/'.$respaldoDocumentoId.'.json');
+        if (! is_readable($ruta)) {
+            throw new \DomainException('No fue posible leer la evidencia del decreto.');
+        }
+        $datos = json_decode((string) file_get_contents($ruta), true, 512, JSON_THROW_ON_ERROR);
+        if (($datos['tipo'] ?? '') !== 'DECRETO_VACACIONES_SYNTH') {
+            throw new \DomainException('La evidencia no corresponde a un decreto de vacaciones autorizado.');
+        }
+
+        return (int) $datos['socio_id'];
+    }
+
     public function leer(int $respaldoDocumentoId): array
     {
         $this->comprobantes->validarPresente($respaldoDocumentoId);
