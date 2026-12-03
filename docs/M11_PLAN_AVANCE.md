@@ -75,8 +75,8 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M02 SOC-09 backfill socios legados · RNF-03 | **`3f963ce`** | **404** passed | — | `M02Soc09BackfillLegadoTest`; `m02:backfill-socios-legado`; motor municipal pendiente |
 | M02 INC-09 rechazo y aviso · FV-04 | **`8f428e1`** | **405** passed | OK (`index-sefTggdN.js`) | `M02Inc09RechazoAvisoTest`; M15 `INCORPORACION_RECHAZADA`; correo sim `fallo_transitorio`; **FV-04 productivo pendiente** |
 | M02 SOC-11 incorporación UI rechazo · móvil+escritorio | **`8d8c2c9`** | 405 passed | OK (`index-sefTggdN.js`) | `prepare_e2e_m02_soc11.php`; **`E2E_M02_SOC11_INCORPORACION_RECHAZO_OK`** |
-| M02 INC-05/06 ventana e idempotencia · RN-02/RNF-03 | *(pendiente commit)* | **409** passed | OK (`index-sefTggdN.js`) | `M02IncorporacionInc0506Test`; zona `America/Santiago`; **PV-02 productivo pendiente** |
-| M02 INC-10/11 concurrencia y rollback · RNF-03 | *(pendiente commit)* | 409 passed | OK | `M02IncorporacionInc1011Test`; **`VERIFY_M02_INC10_OK`**; M12 + CAR-10 |
+| M02 INC-05/06 ventana e idempotencia · RN-02/RNF-03 | **`cb42fd4`** | **409** passed | OK (`index-sefTggdN.js`) | `M02IncorporacionInc0506Test`; zona `America/Santiago`; **PV-02 productivo pendiente** |
+| M02 INC-10/11 concurrencia y rollback · RNF-03 | **`95e45b9`** | 409 passed | OK | `M02IncorporacionInc1011Test`; **`VERIFY_M02_INC10_OK`**; M12 + CAR-10 |
 
 ### Última salida PHPUnit
 
