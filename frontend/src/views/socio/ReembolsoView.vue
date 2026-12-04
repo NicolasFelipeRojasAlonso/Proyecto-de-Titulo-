@@ -197,14 +197,14 @@ function otra() {
 
   <form v-else class="panel" @submit.prevent="enviar">
     <div class="panel__body stack">
-      <p v-if="cargandoCupo" class="note muted">Cargando cupo y antigüedad…</p>
+      <p v-if="cargandoCupo" class="loading-state note muted" role="status">Cargando cupo y antigüedad…</p>
       <p v-else-if="cupo" class="note">
         Saldo disponible: <strong>{{ clp(cupo.disponible) }}</strong> de
         {{ clp(cupo.anual) }} anuales
         <template v-if="cupo.reservado"> (reservado {{ clp(cupo.reservado) }})</template>
         · Ingreso: {{ cupo.fecha_ingreso }}.
       </p>
-      <p v-else class="form-error">No fue posible cargar el cupo. Verifique su conexión con el sistema.</p>
+      <p v-else class="form-error" role="alert">No fue posible cargar el cupo. Verifique su conexión con el sistema.</p>
 
       <div class="form-section">
         <p class="form-section__title">Información de la prestación</p>
@@ -325,7 +325,7 @@ function otra() {
           {{ enviando ? 'Enviando…' : 'Enviar solicitud' }}
         </button>
       </div>
-      <p v-if="errorEnvio" class="form-error">{{ errorEnvio }}</p>
+      <p v-if="errorEnvio" class="form-error" role="alert">{{ errorEnvio }}</p>
       <p v-else-if="!puedeEnviar && !enviando" class="hint">
         Complete la declaración y deje las validaciones en verde para enviar la solicitud.
       </p>

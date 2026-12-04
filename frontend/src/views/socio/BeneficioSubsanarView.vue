@@ -88,7 +88,7 @@ async function enviar() {
     Importe congelado: {{ clp(solicitud.importe_calculado_clp) }}
   </p>
 
-  <p v-if="errorEnvio" class="error">{{ errorEnvio }}</p>
+  <p v-if="errorEnvio" class="error" role="alert">{{ errorEnvio }}</p>
 
   <div v-if="solicitud" class="stack">
     <label class="field">

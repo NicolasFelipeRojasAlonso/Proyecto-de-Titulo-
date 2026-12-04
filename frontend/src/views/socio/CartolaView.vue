@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from '../../components/TableScroll.vue'
 import { onMounted, ref } from 'vue'
 import PageHeader from '../../components/PageHeader.vue'
 import StatStrip from '../../components/StatStrip.vue'
@@ -198,8 +199,8 @@ function etiquetaMedio(medio: string, referencia?: string) {
 <template>
   <PageHeader descripcion="Cupo anual de salud y beneficios sociales del socio." />
 
-  <p v-if="cargando" class="muted">Cargando cartola…</p>
-  <p v-else-if="error" class="form-error">{{ error }}</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando cartola…</p>
+  <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
 
   <template v-else>
     <StatStrip
@@ -228,7 +229,7 @@ function etiquetaMedio(medio: string, referencia?: string) {
     <p v-if="movimientos.length === 0" class="muted">Aún no hay movimientos registrados en el año en curso.</p>
 
     <template v-else>
-      <div class="table-wrap table-wrap--hero solo-tabla">
+      <TableScroll class="table-wrap table-wrap--hero solo-tabla">
         <table class="data">
           <thead>
             <tr>
@@ -256,7 +257,7 @@ function etiquetaMedio(medio: string, referencia?: string) {
             </tr>
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       <div class="solo-tarjetas">
         <article v-for="(movimiento, idx) in movimientos" :key="`card-${idx}`" class="record">
@@ -293,8 +294,8 @@ function etiquetaMedio(medio: string, referencia?: string) {
 
     <section class="cartola-aportes" data-testid="cartola-aportes-section">
       <div class="section-head"><h2>Aportes</h2></div>
-      <p v-if="aportesCargando" class="muted">Cargando aportes…</p>
-      <p v-else-if="aportesError" class="form-error">{{ aportesError }}</p>
+      <p v-if="aportesCargando" class="loading-state muted" role="status">Cargando aportes…</p>
+      <p v-else-if="aportesError" class="form-error" role="alert">{{ aportesError }}</p>
       <p
         v-else-if="aportesIntegracion === 'INTEGRACION_DESHABILITADA'"
         class="muted"
@@ -306,7 +307,7 @@ function etiquetaMedio(medio: string, referencia?: string) {
         No hay períodos de aportes para el año consultado.
       </p>
       <template v-else>
-        <div class="table-wrap solo-tabla">
+        <TableScroll class="table-wrap">
           <table class="data" data-testid="cartola-aportes-tabla">
             <thead>
               <tr>
@@ -339,14 +340,14 @@ function etiquetaMedio(medio: string, referencia?: string) {
               </tr>
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </template>
     </section>
 
     <div class="section-head"><h2>Ayudas (beneficios acreditados)</h2></div>
-    <p v-if="ayudasCargando" class="muted">Cargando ayudas…</p>
-    <p v-else-if="ayudasError" class="form-error">{{ ayudasError }}</p>
-    <div v-else class="table-wrap">
+    <p v-if="ayudasCargando" class="loading-state muted" role="status">Cargando ayudas…</p>
+    <p v-else-if="ayudasError" class="form-error" role="alert">{{ ayudasError }}</p>
+    <TableScroll v-else class="table-wrap">
       <table class="data" data-testid="cartola-ayudas">
         <thead>
           <tr>
@@ -370,19 +371,20 @@ function etiquetaMedio(medio: string, referencia?: string) {
           </tr>
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   </template>
 </template>
 
 <style scoped>
 .note-proto {
-  font-size: 12px;
+  font-size: 0.875rem;
   margin-bottom: 0.75rem;
 }
 .cartola-aportes {
   margin-top: 1.25rem;
 }
 .cartola-export {
+  padding: var(--space-4);
   margin: 0.75rem 0 1rem;
   display: flex;
   flex-wrap: wrap;

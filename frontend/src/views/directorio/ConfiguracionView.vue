@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from '../../components/TableScroll.vue'
 import { computed, onMounted, ref } from 'vue'
 import PageHeader from '../../components/PageHeader.vue'
 import {
@@ -146,7 +147,7 @@ onMounted(async () => {
   <PageHeader descripcion="Catálogo, borrador, simulación y publicación (M14 · demo sintética Grado 15)." />
 
   <p v-if="!puedeConsultar" class="muted">Sin permiso configuracion.regla.consultar.</p>
-  <p v-if="error" class="form-error">{{ error }}</p>
+  <p v-if="error" class="form-error" role="alert">{{ error }}</p>
   <p v-if="mensaje" class="muted">{{ mensaje }}</p>
 
   <section v-if="puedeConsultar" class="card stack" data-testid="configuracion-catalogo">
@@ -199,7 +200,8 @@ onMounted(async () => {
       </button>
     </div>
 
-    <table class="table-compact">
+    <TableScroll>
+      <table class="table-compact">
       <thead>
         <tr>
           <th>Código</th>
@@ -217,6 +219,7 @@ onMounted(async () => {
         </tr>
       </tbody>
     </table>
+    </TableScroll>
 
     <p class="muted">Grado 15 y tasas son valores sintéticos; PV-04/PV-05 pendientes en producción.</p>
   </section>
@@ -224,7 +227,8 @@ onMounted(async () => {
   <section v-if="simulacion" class="card stack" data-testid="config-simulacion-resultado">
     <h3 class="h3">Simulación ({{ simulacion.modo }})</h3>
     <p v-if="simulacion.motivos.length">Motivos: {{ simulacion.motivos.join(', ') }}</p>
-    <table v-if="simulacion.calculo" class="table-compact">
+    <TableScroll v-if="simulacion.calculo">
+      <table class="table-compact">
       <tbody>
         <tr>
           <td>Base CLP</td>
@@ -244,5 +248,6 @@ onMounted(async () => {
         </tr>
       </tbody>
     </table>
+    </TableScroll>
   </section>
 </template>

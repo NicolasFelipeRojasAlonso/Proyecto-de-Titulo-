@@ -63,7 +63,7 @@ async function enviar() {
         <span>Confirmar</span>
         <input v-model="confirm" type="password" data-testid="m01-rec-pass2" required minlength="8" />
       </label>
-      <p v-if="error" class="form-error">{{ error }}</p>
+      <p v-if="error" class="form-error" role="alert">{{ error }}</p>
       <button class="btn btn-primary" type="submit" data-testid="m01-rec-submit">Guardar</button>
     </form>
   </div>

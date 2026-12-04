@@ -108,8 +108,8 @@ async function enviar() {
 <template>
   <PageHeader descripcion="Solicitud digital de incorporación al Comité de Bienestar y seguimiento." />
 
-  <p v-if="cargando" class="muted">Cargando…</p>
-  <p v-else-if="error" class="form-error">{{ error }}</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando…</p>
+  <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
 
   <template v-else>
     <p v-if="advertenciaPeriodo" class="callout callout--info">{{ advertenciaPeriodo }}</p>

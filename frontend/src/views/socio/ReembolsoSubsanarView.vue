@@ -123,7 +123,7 @@ async function enviar() {
       Declaro que la información y documentos subsanados son fiel reflejo de la prestación (PV-10 sintético).
     </label>
 
-    <p v-if="errorEnvio" class="form-error">{{ errorEnvio }}</p>
+    <p v-if="errorEnvio" class="form-error" role="alert">{{ errorEnvio }}</p>
 
     <div class="form-actions">
       <button type="button" class="btn btn-ghost" @click="router.back()">Cancelar</button>

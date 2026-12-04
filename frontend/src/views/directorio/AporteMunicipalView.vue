@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from '../../components/TableScroll.vue'
 import { computed, onMounted, ref } from 'vue'
 import { ApiError } from '../../api/client'
 import {
@@ -266,7 +267,7 @@ onMounted(() => {
   <template v-if="padron">
     <StatStrip :items="statsPadron" />
     <p class="muted" data-testid="m08-formula">{{ padron.formula_referencia }}</p>
-    <div v-if="padron.miembros?.length" class="table-wrap table-wrap--hero" data-testid="m08-miembros">
+    <TableScroll v-if="padron.miembros?.length" class="table-wrap table-wrap--hero" data-testid="m08-miembros">
       <table class="data">
         <thead>
           <tr>
@@ -288,7 +289,7 @@ onMounted(() => {
       <p v-if="(padron.miembros?.length ?? 0) > 8" class="muted">
         … y {{ padron.miembros!.length - 8 }} socios más.
       </p>
-    </div>
+    </TableScroll>
   </template>
 
   <section class="panel" style="margin-top: 0.75rem" data-testid="m08-simular-panel">

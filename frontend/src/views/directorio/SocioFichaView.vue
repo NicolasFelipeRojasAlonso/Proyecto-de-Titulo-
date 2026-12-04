@@ -42,7 +42,7 @@ function etiquetaCalidad(valor?: string | null) {
     <RouterLink to="/directorio/socios">← Volver a socios</RouterLink>
   </p>
 
-  <p v-if="cargando" class="muted">Cargando ficha…</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando ficha…</p>
   <EmptyState v-else-if="!socio" titulo="Socio no encontrado" descripcion="Verifique el identificador en la nómina." />
 
   <template v-else>

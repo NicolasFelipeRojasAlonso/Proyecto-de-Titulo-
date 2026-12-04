@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import AppHeader from '../components/AppHeader.vue'
 import AppSidebar from '../components/AppSidebar.vue'
@@ -34,30 +34,44 @@ function cerrarMenu() {
 
 watch(
   () => route.fullPath,
-  () => {
+  async () => {
+    const estabaAbierto = drawer.value
     drawer.value = false
+    if (estabaAbierto) {
+      await nextTick()
+      document.getElementById('contenido')?.focus()
+    }
   },
 )
 </script>
 
 <template>
-  <div class="shell" :class="{ 'shell--compacto': compacto, 'shell--drawer': movil && drawer }">
+  <div class="shell" :class="{ 'shell--compacto': compacto, 'shell--drawer': movil && drawer }" @keydown.esc="cerrarMenu">
     <a class="skip" href="#contenido">Saltar al contenido</a>
     <button
       v-if="movil && drawer"
       class="backdrop"
       type="button"
       aria-label="Cerrar menú"
+      tabindex="-1"
       @click="cerrarMenu"
     />
-    <AppSidebar :compacto="compacto && !movil" @navegar="cerrarMenu" />
-    <div class="shell__body">
+    <AppSidebar
+      v-focus-dialog="movil && drawer"
+      :compacto="compacto && !movil"
+      :movil="movil"
+      :abierto="drawer"
+      :inert="movil && !drawer"
+      @cerrar="cerrarMenu"
+      @navegar="cerrarMenu"
+    />
+    <div class="shell__body" :inert="movil && drawer">
       <AppHeader
         :menu-abierto="menuAbierto"
         :mostrar-menu="movil || tablet"
         @toggle-menu="toggleMenu"
       />
-      <main id="contenido" class="shell__content">
+      <main id="contenido" tabindex="-1" class="shell__content">
         <div class="content-zone">
           <RouterView />
         </div>
@@ -68,29 +82,31 @@ watch(
 
 <style scoped>
 .shell {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
 }
 
 .shell--compacto {
-  grid-template-columns: 56px minmax(0, 1fr);
+  grid-template-columns: 64px minmax(0, 1fr);
 }
 
 .shell__body {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .shell__content {
   width: 100%;
-  padding: 1.5rem 2rem 2rem;
+  min-width: 0;
+  padding: 2rem clamp(1rem, 2.2vw, 2rem) 3rem;
 }
 
 .content-zone {
-  max-width: 1280px;
+  max-width: var(--content-width);
+  margin-inline: auto;
   width: 100%;
 }
 

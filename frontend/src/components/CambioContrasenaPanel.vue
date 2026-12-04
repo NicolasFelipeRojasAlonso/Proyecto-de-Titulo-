@@ -55,7 +55,7 @@ async function enviar() {
           <span>Confirmar nueva</span>
           <input v-model="confirmacion" type="password" autocomplete="new-password" data-testid="m01-pass-confirm" required minlength="8" />
         </label>
-        <p v-if="error" class="form-error">{{ error }}</p>
+        <p v-if="error" class="form-error" role="alert">{{ error }}</p>
         <p v-if="ok" class="callout callout--ok">{{ ok }}</p>
         <button class="btn btn-primary" type="submit" :disabled="cargando" data-testid="m01-pass-submit">
           {{ cargando ? 'Guardando…' : 'Cambiar contraseña' }}
@@ -74,7 +74,7 @@ async function enviar() {
 }
 
 .hint {
-  font-size: 13px;
+  font-size: 0.875rem;
   color: var(--muted);
 }
 </style>

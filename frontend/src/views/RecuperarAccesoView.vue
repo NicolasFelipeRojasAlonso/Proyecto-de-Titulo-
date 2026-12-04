@@ -29,7 +29,7 @@ async function enviar() {
         <span>Correo</span>
         <input v-model="email" type="email" data-testid="m01-rec-email" required />
       </label>
-      <p v-if="error" class="form-error">{{ error }}</p>
+      <p v-if="error" class="form-error" role="alert">{{ error }}</p>
       <p v-if="enviado" class="callout callout--ok">Solicitud recibida.</p>
       <button class="btn btn-primary" type="submit">Enviar</button>
       <router-link class="btn btn-secondary" :to="{ name: 'login' }">Volver</router-link>

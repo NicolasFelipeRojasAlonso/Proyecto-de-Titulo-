@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from '../../components/TableScroll.vue'
 import { computed, ref } from 'vue'
 import PageHeader from '../../components/PageHeader.vue'
 import {
@@ -263,9 +264,10 @@ async function refrescarAvance() {
       <button type="button" class="btn btn-secondary" data-testid="m06-avance" :disabled="!liquidacion" @click="refrescarAvance">Ver avance</button>
     </div>
     <p v-if="mensaje" class="muted">{{ mensaje }}</p>
-    <p v-if="error" class="form-error">{{ error }}</p>
-    <p v-if="conflictoDuplicado" class="form-error" data-testid="m06-conflicto-duplicado">{{ conflictoDuplicado }}</p>
-    <table v-if="importacion?.incidencias?.length" class="data" data-testid="m06-import-incidencias">
+    <p v-if="error" class="form-error" role="alert">{{ error }}</p>
+    <p v-if="conflictoDuplicado" class="form-error" data-testid="m06-conflicto-duplicado" role="alert">{{ conflictoDuplicado }}</p>
+    <TableScroll v-if="importacion?.incidencias?.length">
+      <table class="data" data-testid="m06-import-incidencias">
       <thead>
         <tr>
           <th>Fila</th>
@@ -283,13 +285,15 @@ async function refrescarAvance() {
         </tr>
       </tbody>
     </table>
+    </TableScroll>
     <p v-if="revision" :data-testid="liquidacion?.beneficio_codigo === 'VACACIONES' ? 'm06-vacaciones-total' : 'm06-total'">
       Total nómina: {{ clp(revision.total_clp) }}
     </p>
     <p v-if="avance" data-testid="m06-avance-resumen">
       Avance: {{ clp(avance.importe_acreditado_clp) }} acreditados / {{ clp(avance.importe_pendiente_clp) }} pendientes ({{ avance.estado }})
     </p>
-    <table v-if="partidas.length" class="data" data-testid="m06-partidas">
+    <TableScroll v-if="partidas.length">
+      <table class="data" data-testid="m06-partidas">
       <thead>
         <tr>
           <th>Socio</th>
@@ -307,6 +311,7 @@ async function refrescarAvance() {
         </tr>
       </tbody>
     </table>
+    </TableScroll>
   </section>
 </template>
 

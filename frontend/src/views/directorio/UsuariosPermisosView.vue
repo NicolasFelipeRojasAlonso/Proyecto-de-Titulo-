@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from '../../components/TableScroll.vue'
 import { computed, onMounted, ref } from 'vue'
 import PageHeader from '../../components/PageHeader.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
@@ -278,8 +279,8 @@ const resumenContadores = computed(() => {
   <PageHeader descripcion="Cupos directivos del Comité (M11). El cupo 1 es consulta de administración; las acciones de ciclo aplican a los cupos 2–7." />
 
   <p v-if="avisoConflicto" class="form-error" role="alert" data-testid="aviso-conflicto">{{ avisoConflicto }}</p>
-  <p v-if="error" class="form-error">{{ error }}</p>
-  <p v-if="cargando" class="muted">Cargando cupos…</p>
+  <p v-if="error" class="form-error" role="alert">{{ error }}</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando cupos…</p>
 
   <template v-else>
     <p class="muted" data-testid="contadores-cupos">{{ resumenContadores }} · control v{{ versionControl }}</p>
@@ -307,7 +308,7 @@ const resumenContadores = computed(() => {
 
     <EmptyState v-if="visibles.length === 0" titulo="Sin coincidencias" descripcion="Ajuste los filtros de cupo o estado." />
 
-    <div v-else class="table-wrap solo-tabla">
+    <TableScroll acciones-fijas v-else class="table-wrap">
       <table class="data" data-testid="tabla-cupos">
         <thead>
           <tr>
@@ -359,7 +360,7 @@ const resumenContadores = computed(() => {
           </tr>
         </tbody>
       </table>
-    </div>
+    </TableScroll>
 
     <div class="card stack" data-testid="panel-busqueda-ficha">
       <h2 class="h-section">Consultar ficha</h2>
@@ -393,9 +394,9 @@ const resumenContadores = computed(() => {
     />
   </template>
 
-  <dialog v-if="modal" open class="modal-cupo" :data-testid="`modal-${modal}`">
+  <dialog v-if="modal" v-focus-dialog open aria-modal="true" aria-labelledby="titulo-accion-cupo" @keydown.esc="modal = null" class="modal-cupo" :data-testid="`modal-${modal}`">
     <form class="card stack" @submit.prevent="confirmarAccion">
-      <h2 style="margin: 0; font-size: 1.1rem">
+      <h2 id="titulo-accion-cupo" style="margin: 0; font-size: 1.1rem">
         {{
           modal === 'asignar'
             ? 'Reservar cupo'
@@ -418,7 +419,7 @@ const resumenContadores = computed(() => {
         <button type="button" class="btn-secondary" :disabled="!tienePermiso(PERMISOS.buscarUsuario)" @click="buscarUsuarios">
           Buscar
         </button>
-        <select v-model="usuarioSeleccionado" required>
+        <select v-model="usuarioSeleccionado" aria-label="Usuario seleccionado" required>
           <option :value="null">Seleccione usuario</option>
           <option v-for="u in usuariosBusqueda" :key="u.id" :value="u.id">{{ u.nombre }} ({{ u.email }})</option>
         </select>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from './TableScroll.vue'
 import { onMounted, ref, watch } from 'vue'
 import {
   fetchCartolaDirectorioMovimientos,
@@ -98,8 +99,8 @@ onMounted(cargar)
     </header>
     <p v-if="exportMensaje" class="muted">{{ exportMensaje }}</p>
     <div class="panel__body stack">
-      <p v-if="cargando" class="muted">Cargando cartola…</p>
-      <p v-else-if="error" class="form-error">{{ error }}</p>
+      <p v-if="cargando" class="loading-state muted" role="status">Cargando cartola…</p>
+      <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
       <template v-else-if="salud">
         <dl class="ficha">
           <div>
@@ -125,7 +126,7 @@ onMounted(cargar)
             Ayudas
           </button>
         </div>
-        <div v-if="movimientos.length" class="table-wrap">
+        <TableScroll v-if="movimientos.length" class="table-wrap">
           <table class="data">
             <thead>
               <tr>
@@ -142,7 +143,7 @@ onMounted(cargar)
               </tr>
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p v-else class="muted">Sin movimientos en esta sección.</p>
       </template>
     </div>

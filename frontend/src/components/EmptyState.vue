@@ -6,7 +6,7 @@ defineProps<{
 </script>
 
 <template>
-  <div class="empty">
+  <div class="empty" role="status">
     <h2>{{ titulo }}</h2>
     <p v-if="descripcion" class="muted">{{ descripcion }}</p>
   </div>

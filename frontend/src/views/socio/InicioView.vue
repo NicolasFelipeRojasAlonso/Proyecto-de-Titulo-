@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from '../../components/TableScroll.vue'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import PageHeader from '../../components/PageHeader.vue'
@@ -34,7 +35,7 @@ onMounted(async () => {
 <template>
   <PageHeader descripcion="Resumen de su participación en el Comité de Bienestar." />
 
-  <p v-if="cargando" class="muted">Cargando resumen…</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando resumen…</p>
 
   <template v-else>
     <div class="meta-row" aria-label="Antigüedad">
@@ -77,7 +78,7 @@ onMounted(async () => {
 
     <p v-if="ultimas.length === 0" class="muted">Aún no registra solicitudes de reembolso.</p>
 
-    <div v-else class="table-wrap solo-tabla">
+    <TableScroll v-else class="table-wrap solo-tabla">
       <table class="data">
         <thead>
           <tr>
@@ -98,7 +99,7 @@ onMounted(async () => {
           </tr>
         </tbody>
       </table>
-    </div>
+    </TableScroll>
 
     <div v-if="ultimas.length" class="solo-tarjetas">
       <article v-for="item in ultimas" :key="item.id" class="record">

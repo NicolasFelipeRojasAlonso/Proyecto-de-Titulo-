@@ -9,8 +9,8 @@ import { useSession } from '../composables/useSession'
 import { useCapacidadesM11 } from '../composables/useCapacidadesM11'
 import type { NavGroup, NavItem } from '../types'
 
-defineProps<{ compacto: boolean }>()
-const emit = defineEmits<{ navegar: [] }>()
+defineProps<{ compacto: boolean; movil?: boolean; abierto?: boolean }>()
+const emit = defineEmits<{ navegar: []; cerrar: [] }>()
 
 const route = useRoute()
 const { rol } = useSession()
@@ -38,8 +38,9 @@ function activo(item: NavItem) {
 </script>
 
 <template>
-  <aside class="sidebar" :class="{ 'sidebar--compacto': compacto }">
+  <aside class="sidebar" :class="{ 'sidebar--compacto': compacto, 'sidebar--abierto': abierto }">
     <div class="sidebar__head">
+      <button v-if="movil" type="button" class="sidebar__close" aria-label="Cerrar menú" @click="emit('cerrar')">×</button>
       <div class="brand">
         <AppLogo variante="escudo" :tamano="compacto ? 'sm' : 'md'" escudo="completo" />
         <div v-if="!compacto" class="brand__text">
@@ -86,21 +87,22 @@ function activo(item: NavItem) {
 .sidebar {
   background: var(--surface);
   border-right: 1px solid var(--line-soft);
-  width: 248px;
-  min-height: 100vh;
+  width: var(--sidebar-width);
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   padding: 0;
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100dvh;
   overflow: auto;
   box-sizing: border-box;
 }
 
 .sidebar__head {
-  background: var(--brand-primary);
-  color: #fff;
+  background: var(--surface);
+  color: var(--text);
+  position: relative;
   padding: 1rem 16px 0.95rem;
   flex-shrink: 0;
 }
@@ -117,21 +119,21 @@ function activo(item: NavItem) {
 }
 
 .brand__text strong {
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.25;
-  color: #fff;
+  color: var(--brand-primary-heading);
 }
 
 .brand__text span {
-  color: rgba(255, 255, 255, 0.82);
-  font-size: 11px;
+  color: var(--muted);
+  font-size: 0.75rem;
   line-height: 1.3;
 }
 
 .sidebar__body {
   flex: 1;
-  background: #fafbfc;
+  background: var(--surface);
   padding: 0 16px 1.25rem;
   display: flex;
   flex-direction: column;
@@ -145,7 +147,7 @@ function activo(item: NavItem) {
 }
 
 .sidebar--compacto {
-  width: 56px;
+  width: 64px;
 }
 
 .sidebar--compacto .sidebar__head {
@@ -170,12 +172,12 @@ function activo(item: NavItem) {
 }
 
 .nav-group__title {
-  margin: 0.35rem 0 0.25rem;
-  font-size: 10px;
+  margin: 1.25rem 0.5rem 0.5rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #8a9199;
+  color: var(--muted);
 }
 
 nav {
@@ -186,20 +188,21 @@ nav {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 36px;
+  min-height: 42px;
   padding: 0.35rem 0.55rem;
-  border-radius: 0;
+  border-radius: var(--radius-sm);
   color: var(--text);
   text-decoration: none;
   border-left: 3px solid transparent;
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 500;
   margin-left: -3px;
+  margin-bottom: 0.25rem;
 }
 
 .nav-link :deep(svg) {
-  width: 1rem;
-  height: 1rem;
+  width: 1.125rem;
+  height: 1.125rem;
   opacity: 0.72;
 }
 
@@ -230,7 +233,7 @@ nav {
   border-radius: var(--radius-sm);
   background: var(--brand-primary);
   color: #fff;
-  font-size: 10px;
+  font-size: 0.75rem;
   font-weight: 700;
   display: grid;
   place-items: center;
@@ -251,15 +254,19 @@ nav {
 @media (max-width: 767px) {
   .sidebar {
     position: fixed;
+    visibility: hidden;
     z-index: 40;
-    width: min(248px, 88vw);
+    width: min(280px, 88vw);
     transform: translateX(-105%);
     transition: transform 0.15s ease;
     box-shadow: var(--shadow-modal);
   }
 
-  :global(.shell--drawer) .sidebar {
+  .sidebar--abierto {
     transform: none;
+    visibility: visible;
   }
 }
+.sidebar__close { position: absolute; top: 0.25rem; right: 0.25rem; width: 32px; height: 32px; border: 0; border-radius: var(--radius-sm); background: var(--bg); font-size: 1.5rem; cursor: pointer; }
+@media (max-width: 767px) { .sidebar__head { padding-right: 2rem; } .nav-link { min-height: 44px; } }
 </style>

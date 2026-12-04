@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from './TableScroll.vue'
 import { computed, ref, watch, type Ref } from 'vue'
 import { ApiError } from '../api/client'
 import {
@@ -454,7 +455,7 @@ async function ejecutarReverso() {
             @change="adjuntarAbonoDesdeInput"
           />
         </label>
-        <p v-if="abonoCargandoComprobante" class="muted">Cargando comprobante…</p>
+        <p v-if="abonoCargandoComprobante" class="loading-state muted" role="status">Cargando comprobante…</p>
         <p v-else-if="abonoArchivoNombre" class="note" role="status">
           Comprobante: {{ abonoArchivoNombre }} (ref. #{{ abonoDocumentoId }})
         </p>
@@ -510,7 +511,7 @@ async function ejecutarReverso() {
       <p v-if="filasEvaluacionTabla.length" class="sr-only" data-testid="aportes-eval-count">
         {{ filasEvaluacionTabla.length }}
       </p>
-      <div
+      <TableScroll acciones-fijas
         v-if="filasEvaluacionTabla.length"
         class="table-wrap table-wrap--hero"
         data-testid="aportes-socios-evaluacion"
@@ -543,7 +544,7 @@ async function ejecutarReverso() {
             </tr>
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p v-else class="note">Sin brechas en la evaluación actual. Previsualice la conciliación para actualizar.</p>
       <div v-if="regSocio" class="panel" style="margin-top: 0.5rem" data-testid="aportes-regularizacion-formulario">
         <div class="panel__body stack">
@@ -570,7 +571,7 @@ async function ejecutarReverso() {
                 @change="adjuntarRegDesdeInput"
               />
             </label>
-            <p v-if="regCargandoComprobante" class="muted">Cargando comprobante…</p>
+            <p v-if="regCargandoComprobante" class="loading-state muted" role="status">Cargando comprobante…</p>
             <p v-else-if="regArchivoNombre" class="note" role="status">
               Comprobante: {{ regArchivoNombre }} (ref. #{{ regDocumentoId }})
             </p>
@@ -680,7 +681,7 @@ async function ejecutarReverso() {
                 @change="adjuntarReversoDesdeInput"
               />
             </label>
-            <p v-if="reversoCargandoComprobante" class="muted">Cargando comprobante…</p>
+            <p v-if="reversoCargandoComprobante" class="loading-state muted" role="status">Cargando comprobante…</p>
             <p v-else-if="reversoArchivoNombre" class="note" role="status">
               Comprobante: {{ reversoArchivoNombre }} (ref. #{{ reversoDocumentoId }})
             </p>
@@ -741,7 +742,7 @@ async function ejecutarReverso() {
           {{ confirmando ? 'Confirmando…' : 'Confirmar conciliación' }}
         </button>
       </div>
-      <div v-if="vistaConciliacion" class="table-wrap table-wrap--hero">
+      <TableScroll v-if="vistaConciliacion" class="table-wrap table-wrap--hero">
         <table class="data" data-testid="aportes-periodo-preview-socios">
           <thead>
             <tr>
@@ -776,7 +777,7 @@ async function ejecutarReverso() {
             </tr>
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </div>
   </section>
 </template>

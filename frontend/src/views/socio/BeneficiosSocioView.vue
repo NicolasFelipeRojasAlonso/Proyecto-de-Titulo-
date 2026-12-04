@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from '../../components/TableScroll.vue'
 import { computed, onMounted, ref } from 'vue'
 import PageHeader from '../../components/PageHeader.vue'
 import {
@@ -163,12 +164,12 @@ onMounted(cargar)
 </script>
 
 <template>
-  <PageHeader descripcion="Beneficios vigentes según configuración M14. Ejemplo nacimiento 20 % sobre base publicada." />
+  <PageHeader descripcion="Consulte los beneficios disponibles y presente una solicitud." />
 
   <p v-if="error" class="error" role="alert">{{ error }}</p>
-  <p v-if="cargando" class="muted">Cargando catálogo…</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando catálogo…</p>
 
-  <div v-if="paso === 'catalogo' && !cargando" class="table-wrap">
+  <TableScroll acciones-fijas v-if="paso === 'catalogo' && !cargando" class="table-wrap">
     <table class="data">
       <thead>
         <tr>
@@ -198,7 +199,7 @@ onMounted(cargar)
       </tbody>
     </table>
     <p v-if="catalogo.length === 0" class="muted">No hay beneficios configurados para mostrar.</p>
-  </div>
+  </TableScroll>
 
   <section v-else-if="solicitud && paso !== 'folio'" class="panel stack">
     <h2 class="panel__title">{{ beneficioSel?.etiqueta ?? solicitud.beneficio_codigo }}</h2>

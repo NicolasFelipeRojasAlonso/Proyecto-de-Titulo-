@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from '../../components/TableScroll.vue'
 import { onMounted, ref } from 'vue'
 import PageHeader from '../../components/PageHeader.vue'
 import { fetchEventoAuditoria, fetchEventosAuditoria, type EventoAuditoriaResumen } from '../../api/auditoria'
@@ -55,7 +56,7 @@ onMounted(() => {
   <PageHeader descripcion="Consulta de eventos M12 (solo lectura). Fechas civiles America/Santiago." />
 
   <p v-if="!puedeConsultar()" class="muted">Sin permiso auditoria.evento.consultar.</p>
-  <p v-if="error" class="form-error">{{ error }}</p>
+  <p v-if="error" class="form-error" role="alert">{{ error }}</p>
 
   <section v-if="puedeConsultar()" class="card stack" data-testid="seccion-auditoria">
     <div class="filters filters--wrap">
@@ -80,7 +81,8 @@ onMounted(() => {
       </button>
     </div>
 
-    <table class="table-compact">
+    <TableScroll acciones-fijas>
+      <table class="table-compact">
       <thead>
         <tr>
           <th>Registrado</th>
@@ -102,6 +104,7 @@ onMounted(() => {
         </tr>
       </tbody>
     </table>
+    </TableScroll>
     <button
       v-if="nextCursor"
       type="button"

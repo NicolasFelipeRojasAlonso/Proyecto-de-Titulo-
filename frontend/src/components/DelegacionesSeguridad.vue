@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from './TableScroll.vue'
 import { computed, onMounted, ref } from 'vue'
 import {
   EVIDENCIA_DELEGACION_ID,
@@ -161,8 +162,9 @@ async function confirmar() {
       </button>
     </div>
 
-    <p v-if="cargando" class="muted">Cargando delegaciones…</p>
-    <table v-else class="data" data-testid="tabla-delegaciones">
+    <p v-if="cargando" class="loading-state muted" role="status">Cargando delegaciones…</p>
+    <TableScroll v-else>
+      <table class="data" data-testid="tabla-delegaciones">
       <thead>
         <tr>
           <th>Destinatario</th>
@@ -193,11 +195,12 @@ async function confirmar() {
         </tr>
       </tbody>
     </table>
+    </TableScroll>
   </section>
 
-  <dialog v-if="modal" open class="modal-cupo" :data-testid="`modal-delegacion-${modal}`">
+  <dialog v-if="modal" v-focus-dialog open aria-modal="true" aria-labelledby="titulo-accion-delegacion" @keydown.esc="modal = null" class="modal-cupo" :data-testid="`modal-delegacion-${modal}`">
     <form class="card stack" @submit.prevent="confirmar">
-      <h2 style="margin: 0; font-size: 1.1rem">{{ modal === 'otorgar' ? 'Otorgar delegación' : 'Revocar delegación' }}</h2>
+      <h2 id="titulo-accion-delegacion" style="margin: 0; font-size: 1.1rem">{{ modal === 'otorgar' ? 'Otorgar delegación' : 'Revocar delegación' }}</h2>
       <template v-if="modal === 'otorgar'">
         <label class="field">
           <span>Ocupación destino</span>

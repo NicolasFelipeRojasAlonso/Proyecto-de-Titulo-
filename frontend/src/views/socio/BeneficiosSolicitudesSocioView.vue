@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from '../../components/TableScroll.vue'
 import { onMounted, ref } from 'vue'
 import PageHeader from '../../components/PageHeader.vue'
 import { fetchBeneficiosSolicitudes, type BeneficioSolicitud } from '../../api/beneficios'
@@ -22,10 +23,11 @@ onMounted(async () => {
 <template>
   <PageHeader descripcion="Mis solicitudes de beneficios y subsanaciones en curso." />
 
-  <p v-if="error" class="error">{{ error }}</p>
+  <p v-if="error" class="error" role="alert">{{ error }}</p>
   <p v-else-if="cargando">Cargando…</p>
 
-  <table v-else class="tabla-simple">
+  <TableScroll acciones-fijas v-else>
+    <table class="tabla-simple">
     <thead>
       <tr>
         <th>Folio</th>
@@ -53,4 +55,5 @@ onMounted(async () => {
       </tr>
     </tbody>
   </table>
+  </TableScroll>
 </template>

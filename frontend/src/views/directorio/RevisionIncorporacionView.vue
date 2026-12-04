@@ -91,7 +91,7 @@ async function rechazar() {
     <RouterLink to="/directorio/incorporaciones">← Volver a incorporaciones</RouterLink>
   </p>
 
-  <p v-if="cargando" class="muted">Cargando solicitud…</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando solicitud…</p>
   <EmptyState v-else-if="!item" titulo="Solicitud no encontrada" descripcion="Verifique el folio en la bandeja." />
 
   <template v-else>
@@ -104,7 +104,7 @@ async function rechazar() {
     </header>
 
     <p v-if="mensaje" class="callout callout--ok">{{ mensaje }}</p>
-    <p v-if="error" class="form-error">{{ error }}</p>
+    <p v-if="error" class="form-error" role="alert">{{ error }}</p>
 
     <section class="panel">
       <div class="panel__body stack">

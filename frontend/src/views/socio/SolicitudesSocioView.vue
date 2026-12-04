@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from '../../components/TableScroll.vue'
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import EmptyState from '../../components/EmptyState.vue'
@@ -26,8 +27,8 @@ onMounted(async () => {
 <template>
   <PageHeader descripcion="Historial de solicitudes presentadas por el socio." />
 
-  <p v-if="cargando" class="muted">Cargando solicitudes…</p>
-  <p v-else-if="error" class="form-error">{{ error }}</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando solicitudes…</p>
+  <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
 
   <EmptyState
     v-else-if="solicitudes.length === 0"
@@ -36,7 +37,7 @@ onMounted(async () => {
   />
 
   <template v-else>
-    <div class="table-wrap table-wrap--hero solo-tabla">
+    <TableScroll acciones-fijas class="table-wrap table-wrap--hero solo-tabla">
       <table class="data">
         <thead>
           <tr>
@@ -69,7 +70,7 @@ onMounted(async () => {
           </tr>
         </tbody>
       </table>
-    </div>
+    </TableScroll>
 
     <div class="solo-tarjetas">
       <article v-for="item in solicitudes" :key="item.id" class="record">

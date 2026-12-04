@@ -36,7 +36,7 @@ watch(
 <template>
   <section v-if="usuarioId" data-testid="seccion-ficha-usuario" class="mt-4 rounded border border-slate-200 bg-white p-3 text-sm">
     <h3 class="mb-2 font-semibold">Ficha de acceso</h3>
-    <p v-if="cargando" class="text-slate-500">Cargando…</p>
+    <p v-if="cargando" class="loading-state text-slate-500" role="status">Cargando…</p>
     <template v-else-if="ficha">
       <p>{{ ficha.data.usuario.nombre }} · {{ ficha.data.usuario.email }}</p>
       <p v-if="ficha.data.ocupacion" class="text-slate-600">

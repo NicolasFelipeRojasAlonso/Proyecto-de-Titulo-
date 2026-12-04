@@ -121,13 +121,13 @@ async function confirmarRectificacion() {
 <template>
   <RouterLink class="btn btn-ghost btn-sm" to="/directorio/finanzas">← Volver a Finanzas</RouterLink>
 
-  <p v-if="cargando" class="muted">Cargando movimiento…</p>
-  <p v-else-if="error && !detalle" class="form-error">{{ error }}</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando movimiento…</p>
+  <p v-else-if="error && !detalle" class="form-error" role="alert">{{ error }}</p>
 
   <template v-else-if="detalle">
     <h1 data-testid="finanzas-movimiento-detalle">Movimiento #{{ detalle.movimiento.movimiento_id }}</h1>
     <p v-if="mensaje" class="success" role="status">{{ mensaje }}</p>
-    <p v-if="error" class="form-error">{{ error }}</p>
+    <p v-if="error" class="form-error" role="alert">{{ error }}</p>
     <p v-if="aviso409" class="note note--warn" role="status">{{ aviso409 }}</p>
 
     <section class="panel panel__body" style="margin-top: 0.75rem">

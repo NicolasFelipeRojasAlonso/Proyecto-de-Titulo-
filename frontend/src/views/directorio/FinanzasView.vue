@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from '../../components/TableScroll.vue'
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import PageHeader from '../../components/PageHeader.vue'
@@ -72,17 +73,18 @@ onMounted(() => void cargar())
 </script>
 
 <template>
-  <PageHeader descripcion="Órdenes de pago y movimientos de reembolso salud (M09 · P06)." />
+  <PageHeader descripcion="Órdenes de pago y movimientos de reembolsos de salud." />
 
-  <p v-if="cargando" class="muted">Cargando…</p>
-  <p v-else-if="error" class="form-error">{{ error }}</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando…</p>
+  <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
   <p v-if="mensaje" class="muted">{{ mensaje }}</p>
 
   <template v-if="!cargando">
     <div class="section-head"><h2>Reembolsos salud (egresos)</h2></div>
     <section class="panel panel__body">
       <p v-if="movimientosSalud.length === 0" class="muted">Sin egresos de salud registrados.</p>
-      <table v-else class="data" data-testid="finanzas-movimientos-salud">
+      <TableScroll acciones-fijas v-else>
+        <table class="data" data-testid="finanzas-movimientos-salud">
         <thead>
           <tr>
             <th>Folio</th>
@@ -112,12 +114,14 @@ onMounted(() => void cargar())
           </tr>
         </tbody>
       </table>
+      </TableScroll>
     </section>
 
     <div class="section-head"><h2>Entregas pendientes (M05)</h2></div>
     <section class="panel panel__body">
       <p v-if="entregas.length === 0" class="muted">Sin entregas pendientes de recepción.</p>
-      <table v-else class="data" data-testid="finanzas-entregas">
+      <TableScroll acciones-fijas v-else>
+        <table class="data" data-testid="finanzas-entregas">
         <thead>
           <tr>
             <th>Folio</th>
@@ -139,11 +143,13 @@ onMounted(() => void cargar())
           </tr>
         </tbody>
       </table>
+      </TableScroll>
     </section>
 
     <div class="section-head"><h2>Órdenes de pago</h2></div>
     <section class="panel panel__body">
-      <table class="data" data-testid="finanzas-ordenes">
+      <TableScroll acciones-fijas>
+        <table class="data" data-testid="finanzas-ordenes">
         <thead>
           <tr>
             <th>Folio</th>
@@ -177,6 +183,7 @@ onMounted(() => void cargar())
           </tr>
         </tbody>
       </table>
+      </TableScroll>
     </section>
   </template>
 </template>

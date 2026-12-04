@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from '../../components/TableScroll.vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import EmptyState from '../../components/EmptyState.vue'
@@ -150,7 +151,7 @@ async function rechazar() {
 </script>
 
 <template>
-  <p v-if="cargando" class="muted">Cargando solicitud…</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando solicitud…</p>
 
   <EmptyState
     v-else-if="!solicitud"
@@ -197,7 +198,7 @@ async function rechazar() {
         <section class="panel">
           <div class="panel__body">
             <h2 class="panel__title">Documentos</h2>
-            <div class="table-wrap">
+            <TableScroll class="table-wrap">
               <table class="data">
                 <thead>
                   <tr>
@@ -212,7 +213,7 @@ async function rechazar() {
                   </tr>
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </div>
         </section>
 
@@ -277,12 +278,12 @@ async function rechazar() {
                 <span>Monto</span>
                 <input v-model.number="pago.monto" type="number" min="1" />
               </label>
-              <p v-if="error" class="form-error">{{ error }}</p>
+              <p v-if="error" class="form-error" role="alert">{{ error }}</p>
               <button class="btn btn-primary" type="submit" :disabled="procesando">
                 {{ procesando ? 'Guardando…' : 'Registrar pago' }}
               </button>
             </form>
-            <p v-else-if="error" class="form-error">{{ error }}</p>
+            <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
           </div>
         </section>
       </aside>
@@ -290,6 +291,7 @@ async function rechazar() {
 
     <div v-if="panel === 'observacion' || panel === 'rechazo'" class="modal-root" @keydown.esc="panel = 'ninguno'">
       <div
+        v-focus-dialog
         class="modal"
         role="dialog"
         aria-modal="true"
@@ -306,7 +308,7 @@ async function rechazar() {
           <span>Motivo</span>
           <textarea v-model="motivo" placeholder="Motivo de la decisión" />
         </label>
-        <p v-if="error" class="form-error">{{ error }}</p>
+        <p v-if="error" class="form-error" role="alert">{{ error }}</p>
         <div class="actions">
           <button
             v-if="panel === 'observacion'"

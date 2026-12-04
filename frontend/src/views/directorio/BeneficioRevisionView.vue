@@ -144,7 +144,7 @@ async function aprobar() {
   <PageHeader descripcion="Revisión de beneficio · importe congelado del envío." />
   <p v-if="error" class="error" role="alert">{{ error }}</p>
   <p v-if="mensaje" class="success" role="status">{{ mensaje }}</p>
-  <p v-if="cargando" class="muted">Cargando…</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando…</p>
 
   <section v-if="expediente" class="panel stack">
     <header class="panel__head">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from '../../components/TableScroll.vue'
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import PageHeader from '../../components/PageHeader.vue'
@@ -111,14 +112,14 @@ async function confirmarVacaciones() {
       <button type="button" class="btn" data-testid="m05-vacaciones-confirmar" @click="confirmarVacaciones">Confirmar acto</button>
     </div>
     <p v-if="vacacionesMensaje" class="muted">{{ vacacionesMensaje }}</p>
-    <p v-if="vacacionesError" class="form-error">{{ vacacionesError }}</p>
-    <p v-if="vacacionesDuplicado" class="form-error" data-testid="m05-vacaciones-duplicado">{{ vacacionesDuplicado }}</p>
+    <p v-if="vacacionesError" class="form-error" role="alert">{{ vacacionesError }}</p>
+    <p v-if="vacacionesDuplicado" class="form-error" data-testid="m05-vacaciones-duplicado" role="alert">{{ vacacionesDuplicado }}</p>
   </section>
 
   <p v-if="error" class="error" role="alert">{{ error }}</p>
-  <p v-if="cargando" class="muted">Cargando bandeja…</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando bandeja…</p>
 
-  <div v-else class="table-wrap">
+  <TableScroll acciones-fijas v-else class="table-wrap">
     <table class="data" data-testid="bandeja-beneficios">
       <thead>
         <tr>
@@ -146,7 +147,7 @@ async function confirmarVacaciones() {
       </tbody>
     </table>
     <p v-if="items.length === 0" class="muted">No hay solicitudes en bandeja.</p>
-  </div>
+  </TableScroll>
 </template>
 
 <style scoped>

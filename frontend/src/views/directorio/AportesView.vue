@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from '../../components/TableScroll.vue'
 import { computed, onMounted, ref } from 'vue'
 import { ApiError } from '../../api/client'
 import AportesBasePeriodo from '../../components/AportesBasePeriodo.vue'
@@ -679,7 +680,7 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
         </button>
       </p>
       <template v-if="listadoPeriodos.length">
-        <div class="table-wrap table-wrap--hero">
+        <TableScroll acciones-fijas class="table-wrap table-wrap--hero">
           <table class="data">
             <thead>
               <tr>
@@ -719,8 +720,8 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
               </tr>
             </tbody>
           </table>
-        </div>
-        <div v-if="listadoMeta && listadoMeta.last_page > 1" class="actions">
+        </TableScroll>
+        <div v-if="listadoMeta && listadoMeta.last_page > 1" class="pagination" role="group" aria-label="Páginas de períodos">
           <button
             type="button"
             class="btn btn-secondary btn-sm"
@@ -750,7 +751,7 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
   >
     <div class="panel__body stack">
       <h3 class="panel__title">Período consultado: {{ mesConsulta }}</h3>
-      <p v-if="consultaCargando" class="muted">Cargando resumen del período…</p>
+      <p v-if="consultaCargando" class="loading-state muted" role="status">Cargando resumen del período…</p>
       <template v-else-if="estadoPeriodoConsulta">
         <p class="muted">
           Versión vigente v{{ estadoPeriodoConsulta.periodo_version_vigente }}
@@ -815,7 +816,7 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
         No hay versiones registradas para este período.
       </p>
       <template v-if="historialFilas.length">
-        <div class="table-wrap table-wrap--hero">
+        <TableScroll acciones-fijas class="table-wrap table-wrap--hero">
           <table class="data">
             <thead>
               <tr>
@@ -852,8 +853,8 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
               </tr>
             </tbody>
           </table>
-        </div>
-        <div v-if="historialMeta && historialMeta.last_page > 1" class="actions">
+        </TableScroll>
+        <div v-if="historialMeta && historialMeta.last_page > 1" class="pagination" role="group" aria-label="Páginas del historial">
           <button
             type="button"
             class="btn btn-secondary btn-sm"
@@ -921,7 +922,7 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
             Evaluación individual pendiente en esta versión (sin recálculo en consulta).
           </p>
           <template v-else-if="historialDetalle.socios.length">
-            <div class="table-wrap table-wrap--hero">
+            <TableScroll class="table-wrap table-wrap--hero">
               <table class="data">
                 <thead>
                   <tr>
@@ -944,7 +945,7 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
                   </tr>
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </template>
           <template v-if="historialDetalle.abonos.length">
             <h4 class="panel__title">Abonos en el snapshot</h4>
@@ -1122,7 +1123,7 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
             Resultado propuesto: <strong>{{ totalesConciliacion.resultado }}</strong> ·
             Diferencia global: {{ totalesConciliacion.diferencia }}
           </p>
-          <div class="table-wrap table-wrap--hero">
+          <TableScroll class="table-wrap table-wrap--hero">
             <table class="data">
               <thead>
                 <tr>
@@ -1143,7 +1144,7 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
                 </tr>
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </template>
       </div>
     </section>
@@ -1178,7 +1179,7 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
     <div v-if="metaPagina" class="muted" style="margin-bottom: 0.5rem">
       Página {{ metaPagina.current_page }} de {{ metaPagina.last_page }} ({{ metaPagina.total }} filas)
     </div>
-    <div class="table-wrap table-wrap--hero">
+    <TableScroll class="table-wrap table-wrap--hero">
       <table class="data">
         <thead>
           <tr>
@@ -1201,7 +1202,7 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
           </tr>
         </tbody>
       </table>
-    </div>
+    </TableScroll>
     <div v-if="metaPagina && metaPagina.last_page > 1" class="actions" style="margin-top: 0.5rem">
       <button
         type="button"
@@ -1225,7 +1226,7 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
       <div class="section-head">
         <h2>Incidencias</h2>
       </div>
-      <div class="table-wrap table-wrap--hero">
+      <TableScroll class="table-wrap table-wrap--hero">
         <table class="data">
           <thead>
             <tr>
@@ -1248,7 +1249,7 @@ function rotuloCambio(fila: ConciliacionHistorialFila): string {
             </tr>
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </template>
   </template>
 </template>
