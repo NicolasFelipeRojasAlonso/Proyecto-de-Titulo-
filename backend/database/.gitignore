@@ -1,1 +1,2 @@
 *.sqlite*
+.e2e_*_meta.json

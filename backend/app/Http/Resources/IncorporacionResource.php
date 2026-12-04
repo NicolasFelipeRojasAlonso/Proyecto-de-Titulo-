@@ -24,6 +24,8 @@ class IncorporacionResource extends JsonResource
             'acepta_descuento_4' => $this->acepta_descuento_4,
             'estado' => $this->estado->value,
             'fecha' => $this->created_at?->format('Y-m-d'),
+            'fecha_solicitud' => $this->created_at?->format('Y-m-d'),
+            'fecha_resolucion_sesion' => $this->resuelto_at?->format('Y-m-d'),
             'observacion_resolucion' => $this->observacion_resolucion,
             'cargas' => $this->cargas->map(fn ($c) => [
                 'nombre' => $c->nombre,

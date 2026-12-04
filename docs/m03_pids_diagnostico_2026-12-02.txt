@@ -1,0 +1,39 @@
+M03 / EAGAIN diagnóstico — 2026-12-02 (agente Cursor)
+========================================================
+
+Entorno: shell del agente Cursor; cgroup efectivo (desde /proc/self/cgroup):
+  0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-cursor-7308.scope
+
+Límite RLIMIT ( /proc/self/limits ):
+  Max processes (ulimit -u soft/hard): 47786 / 47786  → NO es el cuello de botella.
+
+Controlador pids cgroup v2 (app-cursor-7308.scope):
+  pids.max     = 14335
+  pids.current = 14335   (saturado: current == max)
+  pids.peak    = 14335
+  pids.events  = max 489 (rechazos acumulados por límite)
+
+Aproximación de carga en el scope:
+  cgroup.procs líneas ~852 procesos
+  cgroup.threads líneas ~14335 hilos (presión de threads/procesos en el scope del IDE)
+
+Memoria (/proc/meminfo):
+  MemTotal ~14.9 GiB, MemAvailable ~3.2 GiB (suficiente para las pruebas).
+
+Causa del EAGAIN:
+  fork / posix_spawn / proc_open / uv_thread_create fallan con errno 11 porque el
+  cgroup del scope Cursor alcanzó pids.max (14335), no por falta de RAM ni ulimit bajo.
+
+Verificación parcial posible en el agente (tras espera):
+  php vendor/bin/phpunit → 387 tests, 2834 assertions; 385 OK;
+  2 ERRORS M11CupoConcurrenciaAccTest (proc_open en acc_02/acc_03).
+
+Solución aplicada en repo:
+  scripts/run_m03_verificacion_local.sh — secuencia completa M03 (PHPUnit, build, dual, E2E)
+  Ejecutar fuera del scope Cursor: terminal Ubuntu del sistema (no integrada) o tras reiniciar Cursor.
+
+Comando recomendado (desde raíz del proyecto Gestor Documental):
+  bash scripts/run_m03_verificacion_local.sh
+
+Evidencia post-ejecución local esperada en:
+  backend/storage/logs/m03_verificacion_evidencia.txt

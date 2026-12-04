@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import PageHeader from '../../components/PageHeader.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
+import CambioContrasenaPanel from '../../components/CambioContrasenaPanel.vue'
 import { socioSesion } from '../../mocks/socios'
 import { etiquetaAporte, etiquetaSocio, fechaCorta, tonoAporte, tonoSocio } from '../../utils/formato'
 </script>
@@ -36,6 +37,8 @@ import { etiquetaAporte, etiquetaSocio, fechaCorta, tonoAporte, tonoSocio } from
       </dl>
     </div>
   </section>
+
+  <CambioContrasenaPanel />
 </template>
 
 <style scoped>

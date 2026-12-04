@@ -14,6 +14,7 @@ class Socio extends Model
         'grado',
         'calidad_contractual',
         'fecha_ingreso',
+        'fecha_cese',
         'fecha_habilitacion_beneficios',
         'unidad',
         'prevision',
@@ -23,6 +24,7 @@ class Socio extends Model
     {
         return [
             'fecha_ingreso' => 'date',
+            'fecha_cese' => 'date',
             'fecha_habilitacion_beneficios' => 'date',
         ];
     }

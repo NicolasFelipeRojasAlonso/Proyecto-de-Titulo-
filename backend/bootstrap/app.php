@@ -13,7 +13,13 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
+        $middleware->appendToGroup('api', [
+            \App\Http\Middleware\EnsureM01SesionVigente::class,
+            \App\Http\Middleware\M01CabecerasPrivacidadAuth::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->render(function (\App\Exceptions\M01LimitadorIndisponibleException $e) {
+            return response()->json(['message' => $e->getMessage(), 'code' => 'M01_LIMITADOR_INDISPONIBLE'], 503);
+        });
     })->create();

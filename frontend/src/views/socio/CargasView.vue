@@ -23,8 +23,8 @@ onMounted(async () => {
 <template>
   <PageHeader descripcion="Cargas familiares registradas y vigentes asociadas al socio." />
 
-  <p v-if="cargando" class="muted">Cargando…</p>
-  <p v-else-if="error" class="form-error">{{ error }}</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando…</p>
+  <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
   <EmptyState
     v-else-if="cargas.length === 0"
     titulo="Sin cargas registradas"

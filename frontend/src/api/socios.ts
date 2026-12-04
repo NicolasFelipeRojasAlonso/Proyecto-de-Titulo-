@@ -16,7 +16,7 @@ export interface SocioDirectorio {
   carencia_estado: 'vigente' | 'cumplida'
   carencia_cumplida: boolean
   incorporacion_folio?: string | null
-  cargas?: { nombre: string; run: string; estado: string }[]
+  cargas?: { id?: number; nombre: string; run: string; estado: string; revision_identidad?: number }[]
 }
 
 interface ResourceCollection<T> {

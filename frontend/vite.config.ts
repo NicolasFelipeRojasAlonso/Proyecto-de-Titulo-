@@ -18,6 +18,10 @@ export default defineConfig(({ mode }) => {
           target: apiTarget,
           changeOrigin: true,
         },
+        '/sanctum': {
+          target: apiTarget,
+          changeOrigin: true,
+        },
       },
     },
     preview: {

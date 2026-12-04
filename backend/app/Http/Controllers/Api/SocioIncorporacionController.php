@@ -40,12 +40,12 @@ class SocioIncorporacionController extends Controller
             'calidad_contractual' => ['required', 'string', 'in:planta,contrata'],
             'acepta_descuento_4' => ['required', 'boolean'],
             'cargas' => ['present', 'array'],
-            'cargas.*.nombre' => ['required_with:cargas.*.run', 'string', 'max:120'],
-            'cargas.*.run' => ['required_with:cargas.*.nombre', 'string', 'max:20'],
+            'cargas.*.nombre' => ['required', 'string', 'min:3', 'max:120'],
+            'cargas.*.run' => ['required', 'string', 'max:20'],
         ]);
 
         try {
-            $solicitud = $service->ejecutar(
+            $resultado = $service->ejecutar(
                 $request->user(),
                 $data['nombre'],
                 $data['run'],
@@ -53,11 +53,19 @@ class SocioIncorporacionController extends Controller
                 $data['calidad_contractual'],
                 (bool) $data['acepta_descuento_4'],
                 $data['cargas'] ?? [],
+                $request->header('Idempotency-Key'),
             );
         } catch (\DomainException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            return response()->json(['message' => $e->getMessage()], $e->getStatusCode());
         }
 
-        return (new IncorporacionResource($solicitud))->response()->setStatusCode(201);
+        $status = $resultado['idempotente'] ? 200 : 201;
+
+        return (new IncorporacionResource($resultado['solicitud']))
+            ->additional(['meta' => ['idempotente' => $resultado['idempotente']]])
+            ->response()
+            ->setStatusCode($status);
     }
 }

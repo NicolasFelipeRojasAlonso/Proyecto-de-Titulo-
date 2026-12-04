@@ -9,11 +9,11 @@ class IncorporacionPolicy
 {
     public function view(User $user, SolicitudIncorporacion $solicitud): bool
     {
-        if ($user->esDirectorio()) {
+        if ((int) $user->id === (int) $solicitud->user_id) {
             return true;
         }
 
-        return $user->id === $solicitud->user_id;
+        return app(\App\Services\M02\M02AccesoM11::class)->puedeRevisarExpediente($user);
     }
 
     public function resolver(User $user, SolicitudIncorporacion $solicitud): bool

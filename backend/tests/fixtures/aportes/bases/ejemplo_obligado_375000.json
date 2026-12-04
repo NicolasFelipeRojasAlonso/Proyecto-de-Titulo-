@@ -1,0 +1,15 @@
+{
+  "criterio_corte": "2025-11-30",
+  "regla_version": "PV-M07-01-SYNTH-1",
+  "certificado_por_ref": "DEMO-RRHH",
+  "certificado_at": "2025-11-28T12:00:00+00:00",
+  "registros": [
+    {
+      "run": "12.345.678-5",
+      "condicion": "OBLIGADO",
+      "sueldo_base_clp": 375000,
+      "vigencia_ref": "VIG-DEMO",
+      "autorizacion_ref": "AUT-47"
+    }
+  ]
+}

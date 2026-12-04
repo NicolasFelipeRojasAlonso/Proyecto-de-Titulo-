@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from '../../components/TableScroll.vue'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import EmptyState from '../../components/EmptyState.vue'
@@ -55,8 +56,8 @@ const visibles = computed(() =>
 <template>
   <PageHeader descripcion="Bandeja de revisión y seguimiento de solicitudes." />
 
-  <p v-if="cargando" class="muted">Cargando bandeja…</p>
-  <p v-else-if="error" class="form-error">{{ error }}</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando bandeja…</p>
+  <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
 
   <template v-else>
     <div class="stack" style="margin-bottom: 0.9rem">
@@ -84,7 +85,7 @@ const visibles = computed(() =>
     />
 
     <template v-else>
-      <div class="table-wrap table-wrap--hero solo-tabla">
+      <TableScroll acciones-fijas class="table-wrap table-wrap--hero solo-tabla">
         <table class="data">
           <thead>
             <tr>
@@ -122,7 +123,7 @@ const visibles = computed(() =>
             </tr>
           </tbody>
         </table>
-      </div>
+      </TableScroll>
 
       <div class="solo-tarjetas">
         <article v-for="item in visibles" :key="item.id" class="record">

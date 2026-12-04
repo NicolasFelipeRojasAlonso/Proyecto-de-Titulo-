@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import escudo from '../assets/brand/escudo-peralillo.png'
+import escudoImagen from '../assets/brand/escudo-peralillo.png'
 import logoHorizontal from '../assets/brand/logo-municipalidad-peralillo.png'
 import certificacion from '../assets/brand/certificacion-ambiental.png'
 
@@ -23,7 +23,7 @@ const alt = computed(() => {
 const src = computed(() => {
   if (props.variante === 'horizontal') return logoHorizontal
   if (props.variante === 'certificacion') return certificacion
-  return escudo
+  return escudoImagen
 })
 </script>
 

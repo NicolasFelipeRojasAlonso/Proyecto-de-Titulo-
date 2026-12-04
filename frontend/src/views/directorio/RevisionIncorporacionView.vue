@@ -17,6 +17,7 @@ const item = ref<Incorporacion | null>(null)
 const cargando = ref(false)
 const panel = ref<'ninguno' | 'rechazo'>('ninguno')
 const observacion = ref('')
+const fechaEfectivaAfiliacion = ref('')
 const causal = ref('')
 const mensaje = ref('')
 const error = ref('')
@@ -27,6 +28,7 @@ async function cargar(folio: string) {
   item.value = null
   panel.value = 'ninguno'
   observacion.value = ''
+  fechaEfectivaAfiliacion.value = ''
   causal.value = ''
   mensaje.value = ''
   error.value = ''
@@ -52,7 +54,10 @@ async function aprobar() {
   procesando.value = true
   error.value = ''
   try {
-    item.value = await aprobarIncorporacion(item.value.id, observacion.value.trim() || undefined)
+    item.value = await aprobarIncorporacion(item.value.id, {
+      observacion: observacion.value.trim() || undefined,
+      fecha_efectiva: fechaEfectivaAfiliacion.value || undefined,
+    })
     mensaje.value = 'Incorporación aprobada. El socio queda activo con periodo de carencia.'
   } catch (e) {
     error.value = e instanceof ApiError ? e.message : 'No fue posible aprobar.'
@@ -86,7 +91,7 @@ async function rechazar() {
     <RouterLink to="/directorio/incorporaciones">← Volver a incorporaciones</RouterLink>
   </p>
 
-  <p v-if="cargando" class="muted">Cargando solicitud…</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando solicitud…</p>
   <EmptyState v-else-if="!item" titulo="Solicitud no encontrada" descripcion="Verifique el folio en la bandeja." />
 
   <template v-else>
@@ -99,7 +104,7 @@ async function rechazar() {
     </header>
 
     <p v-if="mensaje" class="callout callout--ok">{{ mensaje }}</p>
-    <p v-if="error" class="form-error">{{ error }}</p>
+    <p v-if="error" class="form-error" role="alert">{{ error }}</p>
 
     <section class="panel">
       <div class="panel__body stack">
@@ -111,7 +116,9 @@ async function rechazar() {
           <dt>Aceptación 4%</dt>
           <dd>{{ item.acepta_descuento_4 ? 'Sí' : 'No' }}</dd>
           <dt>Fecha solicitud</dt>
-          <dd>{{ fechaCorta(item.fecha) }}</dd>
+          <dd>{{ fechaCorta(item.fecha_solicitud ?? item.fecha) }}</dd>
+          <dt v-if="item.fecha_resolucion_sesion">Fecha sesión / resolución</dt>
+          <dd v-if="item.fecha_resolucion_sesion">{{ fechaCorta(item.fecha_resolucion_sesion) }}</dd>
         </dl>
 
         <div v-if="item.cargas.length">
@@ -141,21 +148,28 @@ async function rechazar() {
 
     <div v-if="puedeResolver" class="stack" style="margin-top: 1rem">
       <label class="field">
+        <span>Fecha efectiva de afiliación</span>
+        <input v-model="fechaEfectivaAfiliacion" type="date" data-testid="inc-fecha-efectiva-afiliacion" />
+        <span class="muted">Primer día de vigencia del socio y cargas (distinto de la fecha de sesión al aprobar).</span>
+      </label>
+      <label class="field">
         <span>Observación (opcional, al aprobar)</span>
         <textarea v-model="observacion" rows="2" />
       </label>
       <div class="actions">
-        <button type="button" class="btn btn-primary" :disabled="procesando" @click="aprobar">Aprobar</button>
-        <button type="button" class="btn btn-secondary" @click="panel = panel === 'rechazo' ? 'ninguno' : 'rechazo'">
+        <button type="button" class="btn btn-primary" data-testid="incorporacion-aprobar" :disabled="procesando" @click="aprobar">
+          Aprobar
+        </button>
+        <button type="button" class="btn btn-secondary" data-testid="incorporacion-rechazar" @click="panel = panel === 'rechazo' ? 'ninguno' : 'rechazo'">
           Rechazar
         </button>
       </div>
       <form v-if="panel === 'rechazo'" class="stack" @submit.prevent="rechazar">
         <label class="field">
           <span>Causal de rechazo</span>
-          <textarea v-model="causal" required minlength="8" rows="3" />
+          <textarea v-model="causal" data-testid="incorporacion-causal" required minlength="8" rows="3" />
         </label>
-        <button type="submit" class="btn btn-secondary" :disabled="procesando">Confirmar rechazo</button>
+        <button type="submit" class="btn btn-secondary" data-testid="incorporacion-confirmar-rechazo" :disabled="procesando">Confirmar rechazo</button>
       </form>
     </div>
   </template>

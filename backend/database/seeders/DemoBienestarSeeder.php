@@ -39,7 +39,7 @@ class DemoBienestarSeeder extends Seeder
         Socio::query()->updateOrCreate(
             ['user_id' => $socioOk->id],
             [
-                'run' => '14.XXX.XXX-2',
+                'run' => '12.345.678-5',
                 'fecha_ingreso' => now()->subMonths(8)->toDateString(),
                 'unidad' => 'Administración Municipal',
                 'prevision' => 'fonasa',

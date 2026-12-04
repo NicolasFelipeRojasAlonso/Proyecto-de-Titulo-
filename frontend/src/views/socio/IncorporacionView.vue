@@ -16,6 +16,7 @@ const puedeSolicitar = ref(false)
 const solicitud = ref<Incorporacion | null>(null)
 const advertenciaPeriodo = ref<string | null>(null)
 const error = ref('')
+const erroresCarga = ref<Record<number, string>>({})
 const enviando = ref(false)
 const folioNuevo = ref('')
 
@@ -48,17 +49,23 @@ onMounted(async () => {
 
 function agregarCarga() {
   error.value = ''
-  if (cargaNueva.nombre.trim().length < 3 || !cargaNueva.run.trim()) {
-    error.value = 'Indique nombre completo y RUN de la carga familiar.'
-    return
-  }
-  if (cargas.value.some((c) => c.run.replace(/\W/g, '') === cargaNueva.run.replace(/\W/g, ''))) {
+  const runNuevo = cargaNueva.run.trim()
+  if (runNuevo && cargas.value.some((c) => c.run.replace(/\W/g, '') === runNuevo.replace(/\W/g, ''))) {
     error.value = 'Ese RUN ya está en el listado de cargas.'
     return
   }
-  cargas.value.push({ nombre: cargaNueva.nombre.trim(), run: cargaNueva.run.trim() })
+  cargas.value.push({ nombre: cargaNueva.nombre.trim(), run: runNuevo })
   cargaNueva.nombre = ''
   cargaNueva.run = ''
+}
+
+function mapearErroresCarga(errores?: Record<string, string[]>) {
+  erroresCarga.value = {}
+  if (!errores) return
+  for (const [campo, mensajes] of Object.entries(errores)) {
+    const m = /^cargas\.(\d+)\./.exec(campo)
+    if (m && mensajes[0]) erroresCarga.value[Number(m[1])] = mensajes[0]
+  }
 }
 
 function quitarCarga(indice: number) {
@@ -67,6 +74,7 @@ function quitarCarga(indice: number) {
 
 async function enviar() {
   error.value = ''
+  erroresCarga.value = {}
   if (!form.acepta_descuento_4) {
     error.value = 'Debe aceptar el descuento del 4% por planilla.'
     return
@@ -85,7 +93,12 @@ async function enviar() {
     folioNuevo.value = creada.id
     puedeSolicitar.value = false
   } catch (e) {
-    error.value = e instanceof ApiError ? e.message : 'No fue posible enviar la solicitud.'
+    if (e instanceof ApiError) {
+      mapearErroresCarga(e.errors)
+      error.value = Object.keys(erroresCarga.value).length > 0 ? '' : e.message
+    } else {
+      error.value = 'No fue posible enviar la solicitud.'
+    }
   } finally {
     enviando.value = false
   }
@@ -95,8 +108,8 @@ async function enviar() {
 <template>
   <PageHeader descripcion="Solicitud digital de incorporación al Comité de Bienestar y seguimiento." />
 
-  <p v-if="cargando" class="muted">Cargando…</p>
-  <p v-else-if="error" class="form-error">{{ error }}</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando…</p>
+  <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
 
   <template v-else>
     <p v-if="advertenciaPeriodo" class="callout callout--info">{{ advertenciaPeriodo }}</p>
@@ -114,7 +127,9 @@ async function enviar() {
         <p><strong>Folio:</strong> #{{ solicitud.id }}</p>
         <p><strong>Fecha:</strong> {{ fechaCorta(solicitud.fecha) }}</p>
         <p><strong>Calidad contractual:</strong> {{ solicitud.calidad_contractual }}</p>
-        <p v-if="solicitud.observacion_resolucion"><strong>Resolución:</strong> {{ solicitud.observacion_resolucion }}</p>
+        <p v-if="solicitud.observacion_resolucion" data-testid="inc-resolucion-causal">
+          <strong>Resolución:</strong> {{ solicitud.observacion_resolucion }}
+        </p>
         <div v-if="solicitud.cargas.length" class="stack">
           <h3 class="h3">Cargas familiares declaradas</h3>
           <ul class="list-plain">
@@ -141,19 +156,19 @@ async function enviar() {
       <h2 class="card__title">Nueva solicitud</h2>
       <label class="field">
         <span>Nombre completo</span>
-        <input v-model="form.nombre" required minlength="3" autocomplete="name" />
+        <input v-model="form.nombre" data-testid="inc-nombre" required minlength="3" autocomplete="name" />
       </label>
       <label class="field">
         <span>RUN</span>
-        <input v-model="form.run" required placeholder="12.345.678-5" />
+        <input v-model="form.run" data-testid="inc-run" required placeholder="12.345.678-5" />
       </label>
       <label class="field">
         <span>Grado</span>
-        <input v-model="form.grado" required minlength="2" />
+        <input v-model="form.grado" data-testid="inc-grado" required minlength="2" />
       </label>
       <label class="field">
         <span>Calidad contractual</span>
-        <select v-model="form.calidad_contractual" required>
+        <select v-model="form.calidad_contractual" data-testid="inc-calidad" required>
           <option value="planta">Planta</option>
           <option value="contrata">Contrata</option>
         </select>
@@ -176,15 +191,19 @@ async function enviar() {
           </label>
           <button type="button" class="btn btn-secondary" @click="agregarCarga">Agregar carga</button>
         </div>
-        <ul v-if="cargas.length" class="list-plain">
-          <li v-for="(carga, i) in cargas" :key="i" class="list-row">
-            {{ carga.nombre }} · {{ carga.run }}
+        <ul v-if="cargas.length" class="list-plain" data-testid="inc-cargas-lista">
+          <li v-for="(carga, i) in cargas" :key="i" class="list-row stack" :data-testid="`carga-row-${i}`">
+            <span>{{ carga.nombre || '—' }} · {{ carga.run || '—' }}</span>
+            <p v-if="erroresCarga[i]" class="form-error" role="alert" :data-testid="`carga-error-${i}`">{{ erroresCarga[i] }}</p>
             <button type="button" class="btn btn-link" @click="quitarCarga(i)">Quitar</button>
           </li>
         </ul>
       </div>
 
-      <button type="submit" class="btn btn-primary" :disabled="enviando">
+      <p v-if="Object.keys(erroresCarga).length" class="form-error" role="alert">
+        Revise las cargas marcadas; el resto del formulario se mantiene.
+      </p>
+      <button type="submit" class="btn btn-primary" data-testid="inc-enviar" :disabled="enviando">
         {{ enviando ? 'Enviando…' : 'Enviar solicitud' }}
       </button>
     </form>

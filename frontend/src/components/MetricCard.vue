@@ -22,9 +22,8 @@ withDefaults(
 .metric {
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 0.95rem 1rem 1rem;
-  box-shadow: var(--shadow);
+  border-radius: var(--radius-md);
+  padding: var(--space-6);
   display: grid;
   gap: 0.2rem;
   border-top: 3px solid var(--brand-primary);
@@ -49,10 +48,10 @@ withDefaults(
 }
 
 .metric--ok {
-  border-top-color: #6d8a45;
+  border-top-color: var(--brand-agro);
 }
 
 .metric--alerta {
-  border-top-color: #d7a100;
+  border-top-color: var(--brand-accent);
 }
 </style>

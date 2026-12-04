@@ -31,12 +31,25 @@ export const menuDirectorioGrupos: NavGroup[] = [
   {
     titulo: 'Gestión',
     items: [
+      {
+        label: 'Antigüedad',
+        to: '/directorio/alertas-antiguedad',
+        icon: 'notificaciones',
+        permisosM11: ['notificaciones.alerta.consultar'],
+      },
+      {
+        label: 'Avisos portal',
+        to: '/directorio/notificaciones',
+        icon: 'notificaciones',
+        permisosM11: ['notificaciones.aviso.consultar'],
+      },
       { label: 'Solicitudes', to: '/directorio/solicitudes', icon: 'solicitudes' },
       { label: 'Socios', to: '/directorio/socios', icon: 'socios' },
       { label: 'Incorporaciones', to: '/directorio/incorporaciones', icon: 'incorporaciones' },
       { label: 'Beneficios', to: '/directorio/beneficios', icon: 'beneficios' },
       { label: 'Bonos masivos', to: '/directorio/bonos', icon: 'bonos' },
       { label: 'Aportes', to: '/directorio/aportes', icon: 'aportes' },
+      { label: 'Aporte municipal', to: '/directorio/aporte-municipal', icon: 'aportes' },
       { label: 'Finanzas', to: '/directorio/finanzas', icon: 'finanzas' },
     ],
   },
@@ -44,8 +57,18 @@ export const menuDirectorioGrupos: NavGroup[] = [
     titulo: 'Administración',
     items: [
       { label: 'Reportes', to: '/directorio/reportes', icon: 'reportes' },
-      { label: 'Usuarios', to: '/directorio/usuarios', icon: 'usuarios' },
-      { label: 'Auditoría', to: '/directorio/auditoria', icon: 'auditoria' },
+      {
+        label: 'Usuarios',
+        to: '/directorio/usuarios',
+        icon: 'usuarios',
+        permisosM11: ['seguridad.cupo.consultar', 'seguridad.politica.consultar', 'seguridad.delegacion.consultar'],
+      },
+      {
+        label: 'Auditoría',
+        to: '/directorio/auditoria',
+        icon: 'auditoria',
+        permisosM11: ['auditoria.evento.consultar'],
+      },
       { label: 'Configuración', to: '/directorio/configuracion', icon: 'configuracion' },
     ],
   },

@@ -14,7 +14,20 @@ class CargaFamiliar extends Model
         'nombre',
         'run',
         'estado',
+        'revision_identidad',
+        'fecha_nacimiento',
+        'run_normalizado',
+        'cobertura_historica',
+        'es_canonica',
+        'carga_canonica_id',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'fecha_nacimiento' => 'date',
+        ];
+    }
 
     public function socio(): BelongsTo
     {

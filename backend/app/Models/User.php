@@ -26,6 +26,8 @@ class User extends Authenticatable
         'email',
         'password',
         'rol',
+        'm01_estado_cuenta',
+        'm01_auth_version',
     ];
 
     /**

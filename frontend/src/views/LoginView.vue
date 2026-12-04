@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import logoMunicipal from '../assets/brand/logo-municipalidad-peralillo.png'
+import AppLogo from '../components/AppLogo.vue'
 import certificacion from '../assets/brand/certificacion-ambiental.png'
 import { ingresar } from '../composables/useSession'
 import { ApiError } from '../api/client'
@@ -45,19 +45,13 @@ async function entrar() {
       <div class="login__inst-inner">
         <header class="login__inst-top">
           <div class="login__logo-box">
-            <img
-              class="login__logo"
-              :src="logoMunicipal"
-              alt="Ilustre Municipalidad de Peralillo"
-              width="1448"
-              height="441"
-            />
+            <AppLogo variante="horizontal" />
           </div>
         </header>
 
         <div class="login__inst-mid">
           <h1 class="login__heading">Comité de Bienestar</h1>
-          <p class="login__subtitle">Sistema de Gestión Integral</p>
+          <p class="login__subtitle">Gestor Documental para Socios</p>
           <p class="login__tagline">
             Plataforma para la gestión de socios, beneficios, reembolsos y aportes del Comité de
             Bienestar.
@@ -82,18 +76,22 @@ async function entrar() {
     </section>
 
     <section class="login__access" aria-label="Acceso al sistema">
-      <form class="login__form" @submit.prevent="entrar">
-        <h2>Acceso al sistema</h2>
+      <form class="login__form" :aria-busy="cargando" @submit.prevent="entrar">
+        <div class="login__form-heading">
+          <span class="login__eyebrow">Comité de Bienestar</span>
+          <h2>Acceso al sistema</h2>
+          <p class="login__instructions">Ingrese con su correo y contraseña.</p>
+        </div>
         <p v-if="perfilHint" class="hint">{{ perfilHint }}</p>
         <label class="field">
           <span>Correo</span>
-          <input v-model="email" type="email" name="email" autocomplete="username" required />
+          <input v-model="email" type="email" name="email" autocomplete="username" :aria-describedby="error ? 'login-error' : undefined" required />
         </label>
         <label class="field">
           <span>Contraseña</span>
-          <input v-model="password" type="password" name="clave" autocomplete="current-password" required />
+          <input v-model="password" type="password" name="clave" autocomplete="current-password" :aria-describedby="error ? 'login-error' : undefined" required />
         </label>
-        <p v-if="error" class="form-error">{{ error }}</p>
+        <p v-if="error" id="login-error" class="form-error" role="alert">{{ error }}</p>
         <button class="btn btn-primary" type="submit" :disabled="cargando">
           {{ cargando ? 'Ingresando…' : 'Ingresar' }}
         </button>
@@ -104,206 +102,41 @@ async function entrar() {
 
 <style scoped>
 .login {
-  min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   grid-template-columns: 42% minmax(0, 58%);
-  background: var(--bg);
-}
-
-.login__inst {
-  background: var(--brand-primary);
-  color: #fff;
-  border-right: 1px solid var(--brand-primary-strong);
-  box-sizing: border-box;
-  min-height: 100vh;
-  padding: 48px;
-}
-
-.login__inst-inner {
-  min-height: calc(100vh - 96px);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 2rem;
-  max-width: 100%;
-}
-
-.login__inst-top {
-  flex: 0 0 auto;
-}
-
-.login__logo-box {
-  display: block;
-  width: 100%;
-  max-width: 360px;
-  background: #fff;
-  padding: 14px 16px;
-  border-radius: 4px;
-  box-sizing: border-box;
-}
-
-.login__logo {
-  display: block;
-  width: 100%;
-  max-width: 100%;
-  height: auto;
-  object-fit: contain;
-}
-
-.login__inst-mid {
-  flex: 0 1 auto;
-  max-width: 36rem;
-}
-
-.login__heading {
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #fff;
-  line-height: 1.3;
-}
-
-.login__subtitle {
-  margin-top: 0.5rem;
-  font-size: 16px;
-  color: #fff;
-  font-weight: 500;
-  line-height: 1.35;
-}
-
-.login__tagline {
-  margin-top: 0.85rem;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.85);
-  line-height: 1.5;
-  max-width: 42ch;
-}
-
-.login__muni-block {
-  margin-top: 1.25rem;
-}
-
-.login__accent {
-  border: 0;
-  height: 2px;
-  width: 48px;
-  margin: 0 0 0.55rem;
-  background: var(--brand-accent);
-}
-
-.login__muni {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 500;
-  color: rgba(255, 255, 255, 0.9);
-  letter-spacing: 0.02em;
-}
-
-.login__seal {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.78);
-  max-width: 360px;
-}
-
-.login__seal-img {
-  width: 40px;
-  height: 40px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-
-.login__access {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
-  min-height: 100vh;
-  background: var(--bg);
-  box-sizing: border-box;
-}
-
-.login__form {
-  width: min(420px, 100%);
   background: var(--surface);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-md);
-  padding: 1.35rem 1.25rem;
-  display: grid;
-  gap: 1rem;
 }
-
-.login__form h2 {
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 0.15rem;
-}
-
-.hint {
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.4;
-}
-
-@media (max-width: 1100px) {
-  .login__inst {
-    padding: 40px 36px;
-  }
-
-  .login__inst-inner {
-    min-height: calc(100vh - 80px);
-  }
-}
-
-@media (max-width: 860px) {
-  .login {
-    grid-template-columns: 1fr;
-  }
-
-  .login__inst {
-    min-height: auto;
-    padding: 1.25rem 1.25rem 1rem;
-  }
-
-  .login__inst-inner {
-    min-height: 0;
-    gap: 1rem;
-    justify-content: flex-start;
-  }
-
-  .login__logo-box {
-    max-width: min(360px, 100%);
-  }
-
-  .login__inst-mid .login__subtitle,
-  .login__inst-mid .login__tagline,
-  .login__muni-block,
-  .login__seal {
-    display: none;
-  }
-
-  .login__inst-mid {
-    margin-top: 0.25rem;
-  }
-
-  .login__heading {
-    font-size: 17px;
-    letter-spacing: 0.05em;
-  }
-
-  .login__access {
-    min-height: auto;
-    padding: 1.25rem 1.25rem 2rem;
-  }
-}
-
-@media (max-width: 480px) {
-  .login__inst {
-    padding: 1rem 1rem 0.85rem;
-  }
+.login__inst { background: var(--brand-primary); color: white; padding: clamp(2rem, 4vw, 4.5rem); }
+.login__inst-inner { min-height: calc(100dvh - 8rem); display: flex; flex-direction: column; justify-content: space-between; gap: 3rem; }
+.login__logo-box { width: min(360px, 100%); background: white; padding: 1.25rem; border-radius: var(--radius-sm); }
+.login__heading { font-size: clamp(2rem, 3.2vw, 3rem); font-weight: 650; letter-spacing: -0.035em; line-height: 1.15; max-width: 12ch; }
+.login__subtitle { margin-top: 1rem; font-size: 1.125rem; font-weight: 500; }
+.login__tagline { margin-top: 1.5rem; color: #e5eef4; max-width: 35ch; line-height: 1.7; }
+.login__muni-block { margin-top: 2rem; }
+.login__accent { border: 0; height: 3px; width: 48px; margin: 0 0 1rem; background: var(--brand-accent); }
+.login__muni { font-size: 0.875rem; color: #e5eef4; }
+.login__seal { display: flex; align-items: center; gap: 0.75rem; color: #e5eef4; font-size: 0.8125rem; }
+.login__seal-img { width: 40px; height: 40px; object-fit: contain; flex-shrink: 0; }
+.login__access { display: grid; place-items: center; padding: 3rem; }
+.login__form { width: min(420px, 100%); display: grid; gap: 1.5rem; }
+.login__form-heading { margin-bottom: 0.5rem; }
+.login__eyebrow { display: block; font-size: 0.875rem; font-weight: 600; color: var(--brand-primary); margin-bottom: 0.75rem; }
+.login__form h2 { font-size: 2rem; letter-spacing: -0.03em; font-weight: 650; }
+.login__instructions { margin-top: 0.75rem; color: var(--muted); }
+.login__form .btn { min-height: 48px; font-size: 1rem; }
+.hint { padding: 0.75rem; border-left: 3px solid var(--brand-accent); background: var(--brand-accent-soft); font-size: 0.875rem; overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .login { grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .login__inst { padding: 1.5rem; border-bottom: 3px solid var(--brand-accent); }
+  .login__inst-inner { min-height: auto; gap: 1.5rem; }
+  .login__logo-box { max-width: 270px; padding: 0.875rem; }
+  .login__heading { font-size: 1.5rem; max-width: none; }
+  .login__subtitle { font-size: 0.875rem; margin-top: 0.5rem; }
+  .login__tagline, .login__muni-block, .login__seal { display: none; }
+  .login__access { padding: 2rem 1.5rem 3rem; }
+  .login__form { gap: 1.25rem; }
+  .login__form h2 { font-size: 1.75rem; }
+  .login__eyebrow { display: none; }
 }
 </style>

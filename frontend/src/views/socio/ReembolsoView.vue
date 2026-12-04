@@ -2,7 +2,14 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import PageHeader from '../../components/PageHeader.vue'
 import { ApiError } from '../../api/client'
-import { crearSolicitudReembolso, documentosPorTipo, fetchCupoSalud, type CupoSalud } from '../../api/reembolso'
+import {
+  crearSolicitudReembolso,
+  documentosPorTipo,
+  fetchCupoSalud,
+  previsualizarReembolso,
+  type CupoSalud,
+  type PrevisualizacionReembolso,
+} from '../../api/reembolso'
 import { clp, isoDiasAtras } from '../../utils/formato'
 
 const tipos = [
@@ -35,6 +42,8 @@ const cupo = ref<CupoSalud | null>(null)
 const cargandoCupo = ref(true)
 const enviando = ref(false)
 const errorEnvio = ref('')
+const preview = ref<PrevisualizacionReembolso | null>(null)
+const confirmarRecorte = ref(false)
 
 const requisitos = computed(() => documentosPorTipo[datos.tipo] ?? [])
 
@@ -88,7 +97,11 @@ const fechaOk = computed(() => {
 })
 
 const saldoDisponible = computed(() => cupo.value?.disponible ?? 0)
-const saldoOk = computed(() => datos.monto > 0 && datos.monto <= saldoDisponible.value)
+const saldoOk = computed(() => {
+  if (datos.monto <= 0) return false
+  if (datos.monto <= saldoDisponible.value) return true
+  return preview.value !== null && preview.value.monto_reservable_clp > 0 && confirmarRecorte.value
+})
 const docsOk = computed(() => requisitos.value.every((requisito) => tiene(requisito)))
 
 const puedeEnviar = computed(
@@ -103,8 +116,16 @@ const puedeEnviar = computed(
     docsOk.value,
 )
 
+watch(
+  () => [datos.monto, datos.fecha],
+  () => {
+    preview.value = null
+    confirmarRecorte.value = false
+  },
+)
+
 async function enviar() {
-  if (!puedeEnviar.value) return
+  if (enviando.value || !carenciaOk.value || !docsOk.value || !fechaOk.value || !datos.declaracion) return
   errorEnvio.value = ''
   enviando.value = true
   const archivos: Record<string, File> = {}
@@ -112,6 +133,21 @@ async function enviar() {
     archivos[a.requisito] = a.file
   })
   try {
+  let vista = preview.value
+  if (!vista) {
+    vista = await previsualizarReembolso(datos.fecha, datos.monto)
+    preview.value = vista
+  }
+  if (vista.requiere_confirmacion_recorte && !confirmarRecorte.value) {
+    errorEnvio.value = `El gasto supera el disponible. Se reservarían ${clp(vista.monto_reservable_clp)} (recorte ${clp(vista.recorte_rn07_clp)}). Confirme abajo.`
+    enviando.value = false
+    return
+  }
+  if (vista.monto_reservable_clp <= 0) {
+    errorEnvio.value = 'No hay cupo disponible para esta solicitud.'
+    enviando.value = false
+    return
+  }
     const creada = await crearSolicitudReembolso(
       {
         tipo_prestacion: datos.tipo,
@@ -120,6 +156,10 @@ async function enviar() {
         prevision: datos.prevision,
       },
       archivos,
+      {
+        confirmarRecorte: confirmarRecorte.value || vista.requiere_confirmacion_recorte,
+        disponibleEsperadoClp: vista.disponible_clp,
+      },
     )
     folio.value = creada.id
     cupo.value = await fetchCupoSalud().catch(() => cupo.value)
@@ -157,12 +197,14 @@ function otra() {
 
   <form v-else class="panel" @submit.prevent="enviar">
     <div class="panel__body stack">
-      <p v-if="cargandoCupo" class="note muted">Cargando cupo y antigüedad…</p>
+      <p v-if="cargandoCupo" class="loading-state note muted" role="status">Cargando cupo y antigüedad…</p>
       <p v-else-if="cupo" class="note">
         Saldo disponible: <strong>{{ clp(cupo.disponible) }}</strong> de
-        {{ clp(cupo.anual) }} anuales · Ingreso: {{ cupo.fecha_ingreso }}.
+        {{ clp(cupo.anual) }} anuales
+        <template v-if="cupo.reservado"> (reservado {{ clp(cupo.reservado) }})</template>
+        · Ingreso: {{ cupo.fecha_ingreso }}.
       </p>
-      <p v-else class="form-error">No fue posible cargar el cupo. Verifique su conexión con el sistema.</p>
+      <p v-else class="form-error" role="alert">No fue posible cargar el cupo. Verifique su conexión con el sistema.</p>
 
       <div class="form-section">
         <p class="form-section__title">Información de la prestación</p>
@@ -266,12 +308,24 @@ function otra() {
         <span>Declaro que los antecedentes y documentos presentados son auténticos.</span>
       </label>
 
+      <label
+        v-if="preview?.requiere_confirmacion_recorte"
+        class="declaration"
+        data-testid="confirmar-recorte-rn07"
+      >
+        <input v-model="confirmarRecorte" type="checkbox" />
+        <span>
+          Acepto el recorte RN-07: se reservarán {{ clp(preview.monto_reservable_clp) }} de
+          {{ clp(preview.gasto_admisible_clp) }} declarados ({{ clp(preview.recorte_rn07_clp) }} no cubiertos).
+        </span>
+      </label>
+
       <div class="actions">
         <button class="btn btn-primary" type="submit" :disabled="!puedeEnviar">
           {{ enviando ? 'Enviando…' : 'Enviar solicitud' }}
         </button>
       </div>
-      <p v-if="errorEnvio" class="form-error">{{ errorEnvio }}</p>
+      <p v-if="errorEnvio" class="form-error" role="alert">{{ errorEnvio }}</p>
       <p v-else-if="!puedeEnviar && !enviando" class="hint">
         Complete la declaración y deje las validaciones en verde para enviar la solicitud.
       </p>

@@ -14,6 +14,7 @@ class SocioCargaFamiliarController extends Controller
 
         return response()->json([
             'cargas' => $socio->cargasFamiliares()->orderBy('nombre')->get()->map(fn ($c) => [
+                'id' => (int) $c->id,
                 'nombre' => $c->nombre,
                 'run' => $c->run,
                 'estado' => $c->estado,

@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import TableScroll from '../../components/TableScroll.vue'
 import { onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import EmptyState from '../../components/EmptyState.vue'
 import PageHeader from '../../components/PageHeader.vue'
 import StatusBadge from '../../components/StatusBadge.vue'
@@ -25,8 +27,8 @@ onMounted(async () => {
 <template>
   <PageHeader descripcion="Historial de solicitudes presentadas por el socio." />
 
-  <p v-if="cargando" class="muted">Cargando solicitudes…</p>
-  <p v-else-if="error" class="form-error">{{ error }}</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando solicitudes…</p>
+  <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
 
   <EmptyState
     v-else-if="solicitudes.length === 0"
@@ -35,7 +37,7 @@ onMounted(async () => {
   />
 
   <template v-else>
-    <div class="table-wrap table-wrap--hero solo-tabla">
+    <TableScroll acciones-fijas class="table-wrap table-wrap--hero solo-tabla">
       <table class="data">
         <thead>
           <tr>
@@ -44,6 +46,7 @@ onMounted(async () => {
             <th>Fecha</th>
             <th>Monto</th>
             <th>Estado</th>
+            <th></th>
           </tr>
         </thead>
         <tbody>
@@ -55,10 +58,19 @@ onMounted(async () => {
             <td>
               <StatusBadge :texto="etiquetaSolicitud(item.estado)" :tono="tonoSolicitud(item.estado)" />
             </td>
+            <td>
+              <RouterLink
+                v-if="item.estado === 'observada'"
+                class="btn btn-secondary btn-sm"
+                :to="`/socio/solicitudes/${item.id}/subsanar`"
+              >
+                Subsanar
+              </RouterLink>
+            </td>
           </tr>
         </tbody>
       </table>
-    </div>
+    </TableScroll>
 
     <div class="solo-tarjetas">
       <article v-for="item in solicitudes" :key="item.id" class="record">
@@ -76,6 +88,13 @@ onMounted(async () => {
             <dd>{{ clp(item.monto) }}</dd>
           </div>
         </dl>
+        <RouterLink
+          v-if="item.estado === 'observada'"
+          class="btn btn-secondary btn-sm"
+          :to="`/socio/solicitudes/${item.id}/subsanar`"
+        >
+          Subsanar y reenviar
+        </RouterLink>
       </article>
     </div>
   </template>

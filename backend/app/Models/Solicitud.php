@@ -21,6 +21,7 @@ class Solicitud extends Model
         'monto_aprobado',
         'prevision',
         'estado',
+        'revision_expediente',
         'ultima_observacion',
     ];
 

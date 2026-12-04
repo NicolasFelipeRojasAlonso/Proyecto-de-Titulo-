@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TableScroll from '../../components/TableScroll.vue'
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import EmptyState from '../../components/EmptyState.vue'
@@ -46,8 +47,8 @@ function etiquetaCalidad(valor?: string | null) {
 <template>
   <PageHeader descripcion="Nómina de socios afiliados al comité de bienestar." />
 
-  <p v-if="cargando" class="muted">Cargando socios…</p>
-  <p v-else-if="error" class="form-error">{{ error }}</p>
+  <p v-if="cargando" class="loading-state muted" role="status">Cargando socios…</p>
+  <p v-else-if="error" class="form-error" role="alert">{{ error }}</p>
 
   <template v-else>
     <div class="stack" style="margin-bottom: 0.9rem">
@@ -74,7 +75,7 @@ function etiquetaCalidad(valor?: string | null) {
       descripcion="No hay coincidencias con la búsqueda o el filtro."
     />
 
-    <div v-else class="table-wrap table-wrap--hero solo-tabla">
+    <TableScroll acciones-fijas v-else class="table-wrap table-wrap--hero">
       <table class="data">
         <thead>
           <tr>
@@ -114,6 +115,6 @@ function etiquetaCalidad(valor?: string | null) {
           </tr>
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   </template>
 </template>

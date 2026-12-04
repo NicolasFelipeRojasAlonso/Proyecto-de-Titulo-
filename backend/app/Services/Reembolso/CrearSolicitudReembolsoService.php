@@ -8,16 +8,19 @@ use App\Models\Solicitud;
 use App\Models\SolicitudDocumento;
 use App\Models\SolicitudHistorial;
 use App\Models\User;
+use App\Services\M04\M04SaludCupoConflictoException;
+use App\Services\M04\M04SaludCupoReservaService;
 use Carbon\Carbon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class CrearSolicitudReembolsoService
 {
     public function __construct(
         private readonly DocumentoRequisitoService $documentos,
-        private readonly CupoSaludService $cupo,
+        private readonly M04SaludCupoReservaService $reservas,
     ) {}
 
     /**
@@ -30,6 +33,8 @@ class CrearSolicitudReembolsoService
         int $montoSolicitado,
         string $prevision,
         array $adjuntos,
+        bool $confirmarRecorte = false,
+        ?int $disponibleEsperadoClp = null,
     ): Solicitud {
         $socio = $user->socio;
         if (! $socio) {
@@ -45,13 +50,10 @@ class CrearSolicitudReembolsoService
             throw new \DomainException('La fecha de la prestación supera el plazo de 30 días corridos.');
         }
 
-        $saldo = $this->cupo->saldoDisponible($socio, (int) $fecha->year);
-        $montoEfectivo = ReglasReembolso::montoReembolsable($montoSolicitado, $saldo);
-        if ($montoEfectivo <= 0) {
+        $anio = (int) $fecha->year;
+        $preview = $this->reservas->previsualizar($socio, $anio, $montoSolicitado);
+        if ($preview['monto_reservable_clp'] <= 0) {
             throw new \DomainException('No dispone de cupo anual suficiente para esta solicitud.');
-        }
-        if ($montoSolicitado > $montoEfectivo) {
-            throw new \DomainException("El monto máximo reembolsable con su saldo actual es {$montoEfectivo} CLP.");
         }
 
         $docPayload = array_map(fn ($a) => ['tipo_requisito' => $a['tipo_requisito']], $adjuntos);
@@ -64,7 +66,23 @@ class CrearSolicitudReembolsoService
             $this->validarArchivo($adjunto['archivo']);
         }
 
-        return DB::transaction(function () use ($user, $socio, $tipoPrestacion, $fecha, $montoSolicitado, $prevision, $adjuntos) {
+        $operacionId = hash('sha256', 'M04|ENVIAR|'.$user->id.'|'.Str::uuid());
+
+        try {
+            return DB::transaction(function () use (
+                $user,
+                $socio,
+                $tipoPrestacion,
+                $fecha,
+                $anio,
+                $montoSolicitado,
+                $prevision,
+                $adjuntos,
+                $preview,
+                $confirmarRecorte,
+                $disponibleEsperadoClp,
+                $operacionId,
+            ) {
             $solicitud = Solicitud::query()->create([
                 'socio_id' => $socio->id,
                 'folio' => 'TMP',
@@ -77,6 +95,17 @@ class CrearSolicitudReembolsoService
 
             $solicitud->folio = str_pad((string) $solicitud->id, 6, '0', STR_PAD_LEFT);
             $solicitud->save();
+
+            $this->reservas->crearReservaEnTransaccion(
+                $socio,
+                $solicitud,
+                $anio,
+                $preview,
+                $confirmarRecorte,
+                $disponibleEsperadoClp,
+                $user,
+                $operacionId,
+            );
 
             foreach ($adjuntos as $adjunto) {
                 $file = $adjunto['archivo'];
@@ -100,7 +129,10 @@ class CrearSolicitudReembolsoService
             ]);
 
             return $solicitud->fresh(['documentos', 'historial', 'socio.user']);
-        });
+            });
+        } catch (M04SaludCupoConflictoException $e) {
+            throw $e;
+        }
     }
 
     private function validarArchivo(UploadedFile $file): void

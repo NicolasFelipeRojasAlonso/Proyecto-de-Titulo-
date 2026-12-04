@@ -38,6 +38,8 @@ export interface Solicitud {
   fecha: string
   diasPendientes: number
   monto: number
+  revisionExpediente?: number
+  ultimaObservacion?: string | null
   estado: EstadoSolicitud
   propia: boolean
   saldoDisponible: number
@@ -109,6 +111,8 @@ export interface NavItem {
   to: string
   icon: string
   exact?: boolean
+  /** Si se define, el ítem solo se muestra con alguno de estos permisos M11 efectivos. */
+  permisosM11?: string[]
 }
 
 export interface NavGroup {

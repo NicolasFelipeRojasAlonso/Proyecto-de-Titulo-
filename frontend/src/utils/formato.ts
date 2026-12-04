@@ -9,11 +9,12 @@ export function clp(valor: number): string {
 }
 
 export function fechaCorta(iso: string): string {
+  const fecha = iso.includes('T') ? new Date(iso) : new Date(`${iso}T12:00:00`)
   return new Intl.DateTimeFormat('es-CL', {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
-  }).format(new Date(`${iso}T12:00:00`))
+  }).format(fecha)
 }
 
 export function hoyISO(): string {

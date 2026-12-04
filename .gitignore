@@ -10,6 +10,8 @@ backend/storage/framework/cache/data/*
 backend/storage/framework/sessions/*
 backend/storage/framework/views/*
 backend/storage/logs/*
+backend/storage/fixtures/aportes/*
+!backend/storage/fixtures/aportes/.gitkeep
 !backend/storage/**/.gitignore
 backend/bootstrap/cache/*.php
 backend/database/database.sqlite

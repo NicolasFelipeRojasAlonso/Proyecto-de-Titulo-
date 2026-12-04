@@ -1,0 +1,9 @@
+{
+    "periodo": "2026-09",
+    "soc_s02": 3,
+    "soc_s03": 4,
+    "version_inicial": 2,
+    "sqlite": "\/run\/media\/gps\/PROYECTOS\/proyecto_titulo\/Mun. Peralillo Comit\u00e9 de Bienestar -  Gestor Documental para Socios\/backend\/database\/m07_m12_auditoria_abono.sqlite",
+    "auditoria_email": "directorio@peralillo.demo",
+    "auditoria_password": "directorio123"
+}

@@ -60,7 +60,7 @@ async function cerrarSesion() {
         <span class="user__name">{{ usuarioDemo.nombre }}</span>
         <span class="user__role">{{ usuarioDemo.cargo }}</span>
       </div>
-      <button class="btn btn-secondary btn-sm" type="button" @click="cerrarSesion">Salir</button>
+      <button class="btn btn-secondary btn-sm" type="button" data-testid="app-salir" @click="cerrarSesion">Salir</button>
     </div>
   </header>
 </template>
@@ -71,14 +71,13 @@ async function cerrarSesion() {
   top: 0;
   z-index: 20;
   background: var(--surface);
-  border-bottom: 3px solid var(--brand-primary);
-  box-shadow: inset 0 -1px 0 var(--line-soft);
+  border-bottom: 1px solid var(--line-soft);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 56px;
-  padding: 0.5rem 1.5rem;
+  min-height: var(--header-height);
+  padding: 0.375rem 1.5rem;
   flex-wrap: nowrap;
 }
 
@@ -98,28 +97,19 @@ async function cerrarSesion() {
 }
 
 .header__title {
-  font-size: 15px;
+  font-size: 1.125rem;
   font-weight: 600;
   letter-spacing: -0.01em;
   display: inline-block;
-  padding-bottom: 0.4rem;
+  line-height: 1.3;
   position: relative;
   color: var(--text);
 }
 
-.header__title::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 52px;
-  height: 2px;
-  background: var(--brand-accent);
-}
-
 .menu-btn {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -159,17 +149,16 @@ async function cerrarSesion() {
   align-items: center;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-sm);
-  overflow: hidden;
-  background: #fafbfc;
+  background: var(--bg);
   flex-shrink: 0;
 }
 
 .role-switch__hint {
-  font-size: 9px;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #9aa0a6;
+  color: var(--muted);
   padding: 0 0.35rem;
   border-right: 1px solid var(--line-soft);
   line-height: 30px;
@@ -178,9 +167,9 @@ async function cerrarSesion() {
 .role-switch button {
   border: 0;
   background: transparent;
-  min-height: 30px;
+  min-height: 36px;
   padding: 0 0.5rem;
-  font-size: 11px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--muted);
   cursor: pointer;
@@ -204,12 +193,12 @@ async function cerrarSesion() {
 }
 
 .user__name {
-  font-size: 13px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
 .user__role {
-  font-size: 11px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 
@@ -222,7 +211,7 @@ async function cerrarSesion() {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1099px) {
   .header {
     padding-inline: 0.85rem;
   }
@@ -234,5 +223,13 @@ async function cerrarSesion() {
   .role-switch__hint {
     display: none;
   }
+}
+@media (max-width: 767px) {
+  .header { flex-wrap: wrap; gap: 0.5rem; padding: 0.5rem 1rem; }
+  .header__left { flex: 1 1 100%; gap: 0.75rem; }
+  .header__title { max-width: none; white-space: normal; font-size: 1rem; }
+  .header__right { width: 100%; justify-content: space-between; }
+  .role-switch button { min-height: 40px; padding-inline: 0.875rem; }
+  .header__right > .btn { min-height: 40px; }
 }
 </style>
