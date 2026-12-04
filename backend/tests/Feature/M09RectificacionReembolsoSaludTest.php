@@ -176,9 +176,11 @@ class M09RectificacionReembolsoSaludTest extends TestCase
         ]);
         $tmp = tempnam(sys_get_temp_dir(), 'm13-rect-').'.xlsx';
         app(GenerarXlsxCartolaSocioService::class)->generarYGuardar($solicitud, $socio, $tmp);
-        $hoja = IOFactory::load($tmp)->getSheetByName('Salud');
-        $this->assertSame(120_000, (int) $hoja->getCell('B8')->getValue());
-        $this->assertSame(23_000, (int) $hoja->getCell('B9')->getValue());
+        $libro = IOFactory::load($tmp);
+        $resumen = $libro->getSheetByName('Resumen');
+        $salud = $libro->getSheetByName('Salud');
+        $this->assertSame(120_000, (int) \Tests\Support\CartolaSocioXlsxAssert::valorEtiqueta($resumen, 'Consumo neto anual CLP'));
+        $this->assertSame(23_000, (int) \Tests\Support\CartolaSocioXlsxAssert::valorEtiqueta($salud, 'Suma de movimientos listados en el año CLP'));
         @unlink($tmp);
     }
 

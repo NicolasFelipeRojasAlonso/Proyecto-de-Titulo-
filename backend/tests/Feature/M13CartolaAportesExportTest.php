@@ -15,6 +15,7 @@ use Laravel\Sanctum\Sanctum;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Support\EscenarioCon09Trait;
+use Tests\Support\CartolaSocioXlsxAssert;
 use Tests\TestCase;
 
 class M13CartolaAportesExportTest extends TestCase
@@ -50,8 +51,9 @@ class M13CartolaAportesExportTest extends TestCase
 
         $solicitud = ReporteSocioSolicitud::query()->where('public_id', $id)->firstOrFail();
         $hoja = IOFactory::load(Storage::disk('local')->path($solicitud->archivo_ruta))->getSheetByName('Aportes');
-        $this->assertSame('2026-09', $hoja->getCell('A5')->getValue());
-        $this->assertSame(35000, (int) $hoja->getCell('B5')->getValue());
+        $fila = CartolaSocioXlsxAssert::filaDatosTrasEncabezado($hoja, 'Estado publicación');
+        $this->assertSame('2026-09', $hoja->getCell('A'.$fila)->getValue());
+        $this->assertSame(35000, (int) $hoja->getCell('B'.$fila)->getValue());
     }
 
     #[Test]

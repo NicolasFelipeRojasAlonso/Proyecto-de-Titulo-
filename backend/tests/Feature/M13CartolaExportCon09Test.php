@@ -12,6 +12,7 @@ use Laravel\Sanctum\Sanctum;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Feature\Support\EscenarioCon09Trait;
+use Tests\Support\CartolaSocioXlsxAssert;
 use Tests\TestCase;
 
 class M13CartolaExportCon09Test extends TestCase
@@ -83,17 +84,12 @@ class M13CartolaExportCon09Test extends TestCase
         $libro = IOFactory::load(Storage::disk('local')->path($solicitud->fresh()->archivo_ruta));
         $aportes = $libro->getSheetByName('Aportes');
         $salud = $libro->getSheetByName('Salud');
-        $this->assertSame('En revisión', $aportes->getCell('D5')->getValue());
-        $this->assertSame(35_000, (int) $aportes->getCell('C5')->getValue());
-        $this->assertNull($aportes->getCell('B5')->getValue());
-        $this->assertNotSame(40_000, (int) ($aportes->getCell('C5')->getValue() ?: 0));
+        $filaAp = CartolaSocioXlsxAssert::filaDatosTrasEncabezado($aportes, 'Estado publicación');
+        $this->assertSame('En revisión', $aportes->getCell('D'.$filaAp)->getValue());
+        $this->assertSame(35_000, (int) $aportes->getCell('C'.$filaAp)->getValue());
+        $this->assertNull($aportes->getCell('B'.$filaAp)->getValue());
+        $this->assertNotSame(40_000, (int) ($aportes->getCell('C'.$filaAp)->getValue() ?: 0));
 
-        $encontrado = false;
-        for ($f = 11; $f <= $salud->getHighestRow(); $f++) {
-            if ((int) $salud->getCell('E'.$f)->getValue() === 12_500) {
-                $encontrado = true;
-            }
-        }
-        $this->assertTrue($encontrado);
+        $this->assertGreaterThan(0, CartolaSocioXlsxAssert::primeraFilaConMontoEnColumna($salud, 'E', 12_500));
     }
 }

@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\CartolaSocioXlsxAssert;
 use Tests\TestCase;
 
 class M13CartolaSaludExportTest extends TestCase
@@ -31,6 +32,26 @@ class M13CartolaSaludExportTest extends TestCase
         parent::setUp();
         $this->seed(DemoBienestarSeeder::class);
         Storage::fake('local');
+    }
+
+    #[Test]
+    public function export_sin_movimientos_incluye_mensaje_en_hoja_salud(): void
+    {
+        $elena = User::query()->where('email', 'elena.vargas@ejemplo.cl')->firstOrFail();
+        $socio = $elena->socio;
+        $solicitud = new ReporteSocioSolicitud([
+            'tipo' => 'CARTOLA_SOCIO',
+            'anio' => 2099,
+            'secciones' => ['salud'],
+            'parametros' => [],
+        ]);
+        $tmp = tempnam(sys_get_temp_dir(), 'm13-vacio-').'.xlsx';
+        app(GenerarXlsxCartolaSocioService::class)->generarYGuardar($solicitud, $socio, $tmp);
+        $salud = IOFactory::load($tmp)->getSheetByName('Salud');
+        $textoHoja = $salud->rangeToArray('A1:G30', null, true, true, false);
+        $plano = strtolower(implode(' ', array_map(fn ($r) => implode(' ', array_map('strval', $r)), $textoHoja)));
+        $this->assertStringContainsString('no hay movimientos de salud', $plano);
+        @unlink($tmp);
     }
 
     #[Test]
@@ -57,12 +78,15 @@ class M13CartolaSaludExportTest extends TestCase
 
         $solicitud = ReporteSocioSolicitud::query()->where('public_id', $id)->firstOrFail();
         $ruta = Storage::disk('local')->path($solicitud->archivo_ruta);
-        $hoja = IOFactory::load($ruta)->getSheetByName('Salud');
-        $this->assertSame(150000, (int) $hoja->getCell('B3')->getValue());
-        $this->assertSame('000765', $hoja->getCell('D12')->getValue());
-        $this->assertSame(18000, (int) $hoja->getCell('E12')->getValue());
-        $this->assertSame(18000, (int) $hoja->getCell('B8')->getValue());
-        $this->assertSame(18000, (int) $hoja->getCell('B9')->getValue());
+        $libro = IOFactory::load($ruta);
+        $resumen = $libro->getSheetByName('Resumen');
+        $this->assertNotNull($resumen);
+        $this->assertSame(150000, (int) CartolaSocioXlsxAssert::valorEtiqueta($resumen, 'Tope anual CLP'));
+        $hoja = $libro->getSheetByName('Salud');
+        $this->assertSame(18000, (int) CartolaSocioXlsxAssert::valorEtiqueta($hoja, 'Suma de movimientos listados en el año CLP'));
+        $this->assertNotNull(CartolaSocioXlsxAssert::celdaReferenciaConValor($hoja, '000765'));
+        $filaMov = CartolaSocioXlsxAssert::primeraFilaConMontoEnColumna($hoja, 'E', 18000);
+        $this->assertGreaterThan(0, $filaMov);
 
         $this->assertSame(1, M12BitacoraEvento::query()->where('accion', 'REPORTE_CARTOLA_SOLICITADO')->count());
         $this->assertSame(1, M12BitacoraEvento::query()->where('accion', 'REPORTE_CARTOLA_GENERADO')->count());
