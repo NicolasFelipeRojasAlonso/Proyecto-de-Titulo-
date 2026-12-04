@@ -8,7 +8,9 @@ const root = resolve(__dirname, '../..')
 const apiBase = process.env.E2E_API_BASE ?? 'http://127.0.0.1:8001'
 const webBase = process.env.E2E_WEB_BASE ?? 'http://127.0.0.1:5173'
 
-spawnSync('php', ['scripts/prepare_e2e_m05_beneficios.php'], { cwd: join(root, 'backend'), stdio: 'inherit' })
+if (!process.env.M05_E2E_SKIP_PREPARE) {
+  spawnSync('php', ['scripts/prepare_e2e_m05_ben01_catalogo.php'], { cwd: join(root, 'backend'), stdio: 'inherit' })
+}
 
 const browser = await chromium.launch({ headless: true })
 try {
@@ -32,20 +34,23 @@ try {
   let vioVigentePostulable = false
   for (let i = 0; i < n; i++) {
     const row = filas.nth(i)
-    const texto = (await row.innerText()).toLowerCase()
+    const texto = await row.innerText()
     const solicitar = row.getByRole('button', { name: 'Solicitar' })
     const cerrado = row.getByText('Postulación cerrada')
-    if ((await cerrado.count()) > 0) {
+    if (/navidad/i.test(texto)) {
+      if ((await cerrado.count()) < 1) throw new Error('Navidad debe mostrarse cerrada sin Solicitar')
+      if ((await solicitar.count()) > 0) throw new Error('Navidad cerrada no debe tener Solicitar')
       vioCerrado = true
-      if ((await solicitar.count()) > 0) throw new Error('Fila cerrada no debe tener Solicitar')
     }
-    if ((await solicitar.count()) > 0 && !texto.includes('cerrad')) {
+    if (/nacimiento/i.test(texto)) {
+      if ((await solicitar.count()) < 1) throw new Error('Nacimiento vigente debe permitir Solicitar')
       vioVigentePostulable = true
     }
   }
 
-  if (!vioVigentePostulable) throw new Error('No hay beneficio vigente postulable')
-  console.log(`E2E_M05_BEN01_CATALOGO_PORTAL_OK cerrado=${vioCerrado}`)
+  if (!vioCerrado) throw new Error('Fila Navidad cerrada no encontrada')
+  if (!vioVigentePostulable) throw new Error('Nacimiento vigente postulable no encontrado')
+  console.log('E2E_M05_BEN01_CATALOGO_PORTAL_OK navidad=cerrada_sin_postular nacimiento=postulable')
 } finally {
   await browser.close()
 }

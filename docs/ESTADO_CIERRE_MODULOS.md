@@ -1,6 +1,6 @@
 # Estado de cierre por módulo (M01–M15)
 
-**Corte de auditoría:** **`a5a7afd`** → M06 matriz LOT/LIQ demo + M05 BEN/INT + M15 completo (`feature/roles-permisos`, 2026-12-03).  
+**Corte de auditoría:** ref. implementación **`4a71b48`** (post-`a5a7afd` M06 LIQ-08/10/11); verificación E2E HTTP/UI registrada en cierre local 2026-12-03 (`feature/roles-permisos`).  
 **Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **`478` OK** / `3590` assertions).
 
 **Ámbito demo:** `local` / `testing`, datos sintéticos y flags `*_SYNTH` documentados en `config/bienestar.php`. **Productivo** ≠ bloqueo del piloto demo salvo casos sin evidencia aplicable al alcance demo.
@@ -99,7 +99,7 @@
 
 | Caso PDF | Evidencia | Resultado |
 |----------|-----------|-----------|
-| **BEN-01** catálogo cerrado vs vigente | `M05MatrizCasosDemoPdfTest::ben_01_*`, `M05CatalogoBeneficiosService`, UI `BeneficiosSocioView` | OK — `estado_efectivo` + `puede_postular`; VER-03 integración |
+| **BEN-01** catálogo cerrado vs vigente | `M05MatrizCasosDemoPdfTest::ben_01_*`, `prepare_e2e_m05_ben01_catalogo.php`, `e2e-m05-ben01-catalogo-portal.mjs` | OK — PHPUnit + **`E2E_M05_BEN01_CATALOGO_PORTAL_OK navidad=cerrada_sin_postular nacimiento=postulable`** (API `8015`, Vite `VITE_DEV_API_TARGET`) |
 | **BEN-02** carencia día N−1 / día habilitación | `M05MatrizCasosDemoPdfTest::ben_02_*` | OK |
 | **BEN-03** vacaciones 9 vs 10 días | `M05M06VacacionesOtorgamientoTest`, E2E vacaciones | OK |
 | **BEN-04** escolaridad | `M05BeneficioEscolaridadFlujoTest`, E2E | OK (sintético) |
@@ -152,10 +152,10 @@
 | **LIQ-05** rollback M12 confirmar | `M06BonosInviernoFlujoTest::fallo_m12_*` | OK |
 | **LIQ-06** reintento despacho | `M06BonosDespachoAcreditacionTest::liq_06_*` | OK |
 | **LIQ-07** avance parcial 2 partidas | `M06BonosDespachoAcreditacionTest::liq_07_*` | OK |
-| **LIQ-08** cierre sin pago vs orden M09 | `M06MatrizCasosDemoPdfTest::liq_08_*` + `invalidar-m06` | OK |
+| **LIQ-08** cierre sin pago vs orden M09 | `M06MatrizCasosDemoPdfTest::liq_08_*`, `verify_e2e_http_m06_liq081011.php` | OK — **`E2E_M06_LIQ08_OK block=409_ORDEN_M09_HABILITADA invalidar=ANULADA close=200 partida_id=1`** |
 | **LIQ-09** cartola M10 | `M06BonosDespachoAcreditacionTest::liq_09_*`, `E2E_M06_FINANZAS_CARTOLA_OK` | OK |
-| **LIQ-10** dedupe acreditación + rectificación | `M06MatrizCasosDemoPdfTest::liq_10_*`, contrato M09 rectificación beneficio | OK |
-| **LIQ-11** export PRELIMINAR/DEFINITIVA sin caja | `M06MatrizCasosDemoPdfTest::liq_11_*` | OK |
+| **LIQ-10** dedupe acreditación + rectificación | `M06MatrizCasosDemoPdfTest::liq_10_*`, `verify_e2e_http_m06_liq081011.php` | OK — **`E2E_M06_LIQ10_OK acreditado_clp=50126 dup_ok=1 rectificacion_id=1 partida_id=4 movimiento_id=1`** |
+| **LIQ-11** export PRELIMINAR/DEFINITIVA sin caja | `M06MatrizCasosDemoPdfTest::liq_11_*`, `verify_e2e_http_m06_liq081011.php` | OK — **`E2E_M06_LIQ11_OK rotulo_pre=PRELIMINAR rotulo_def=DEFINITIVA importe_acreditado_clp=0 version_estable=2`**; **`VERIFY_M06_LIQ081011_HTTP_OK`** |
 
 | Estado demo | **Completo** — LOT-01…11 y LIQ-01…11 acreditados en sintético (Invierno padrón, Navidad/Vacaciones Excel synth, M09/M10/M13 reutilizados). |
 | Pendiente **municipal** | Homologación planillas y decretos oficiales; decisiones municipales ([`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md)). |

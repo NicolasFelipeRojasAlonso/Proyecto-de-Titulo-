@@ -41,7 +41,8 @@ Base rama: `ffeeb8c`. Datos sintéticos en local/testing. Aprobaciones municipal
 | M06 acreditación / cartola (LIQ-09) | `d0b9db3` | 263 passed | OK | avance parcial, `PROCESADA`, `E2E_M06_FINANZAS_CARTOLA_OK` |
 | M06 Navidad importación XLSX (LOT-03–05) | `d929487` + verify | 270 passed | OK | `M06BonosNavidadImportacionTest`, `e2e-m06-navidad-importacion.mjs`; **E2E real** `VERIFY_M06_NAVIDAD_HTTP_OK` + `E2E_M06_NAVIDAD_IMPORTACION_OK` hash fixture `7d366a9165c36f59b4b2f0eb12b115c6a565fc6955dd01e53027ea8f0ad71b8d`; **homologación Excel productivo pendiente** |
 | M05/M06 Vacaciones UI + E2E (LOT-06/07/10) | `8469e11` | 277 passed | OK | `M05M06VacacionesOtorgamientoTest`, E2E `E2E_M05_M06_VACACIONES_OK` importe=60151 |
-| M06 matriz LOT-01…11 / LIQ-01…11 (LIQ-08/10/11) | post-`a5a7afd` | **478** passed | OK | `M06MatrizCasosDemoPdfTest`; cierre sin pago + `invalidar-m06`; rectificación egreso beneficio enlazada; export `PRELIMINAR`/`DEFINITIVA`; smoke `e2e-m05-ben01-catalogo-portal.mjs`; **homologación Excel productivo pendiente** |
+| M06 matriz LOT-01…11 / LIQ-01…11 (LIQ-08/10/11) | ref. **`4a71b48`** + cierre E2E | **478** passed | OK | `M06MatrizCasosDemoPdfTest`; **`prepare_e2e_m06_liq081011.php`** + **`verify_e2e_http_m06_liq081011.php`** → `VERIFY_M06_LIQ081011_HTTP_OK` (LIQ-08/10/11 líneas abajo); **`e2e-m06-liq081011-http.mjs`**; **homologación Excel productivo pendiente** |
+| M05 BEN-01 catálogo portal (Navidad cerrada / Nacimiento vigente) | cierre E2E 2026-12-03 | — | OK | **`prepare_e2e_m05_ben01_catalogo.php`** (cierre M14 `CERRAR`); **`E2E_M05_BEN01_CATALOGO_PORTAL_OK navidad=cerrada_sin_postular nacimiento=postulable`** (`e2e-m05-ben01-catalogo-portal.mjs`, API `8015`, Vite proxy) |
 | M08 aporte municipal flujo 1 (CU-02–CU-04) | `ff0abb7` | 289 passed | OK | `M08PadronAporteTest` + `M08CalculoAporteMunicipalTest` (CP01–CP10); E2E flujo padrón/simulación |
 | M08 confirmación cálculo anual (guardar/confirmar) | *(commit local 1)* | 297 passed | — | `M08ConfirmacionAporteTest` (CP13, CP18); POST guardar/confirmar; caja intacta en confirmación; padrón/UTM congelados |
 | M08 recepciones M09 + UI (CU-05–CU-06) | `9db6586` | 297 passed | OK | `M08TransferenciaAporteTest` (CP11–CP15, CP17); UI listado/detalle/recepciones; E2E extendido abajo |
@@ -121,6 +122,8 @@ Duration: ~55s
 | Bonos → Finanzas → Cartola M06 | `E2E_M06_FINANZAS_CARTOLA_OK` (2×50.126, avance parcial, `PROCESADA`) |
 | Navidad importación M06 (`prepare_e2e_m06_navidad_importacion.php`) | `VERIFY_M06_NAVIDAD_HTTP_OK` + `E2E_M06_NAVIDAD_IMPORTACION_OK` (errores bloquean confirmar; válido 100.252 CLP; caja en PHPUnit) |
 | Vacaciones M05/M06 (`prepare_e2e_m05_m06_vacaciones.php`, `e2e-m05-m06-vacaciones.mjs`) | `VERIFY_M05_M06_VACACIONES_HTTP_OK` + `E2E_M05_M06_VACACIONES_OK hash_xlsx_elena=c02af2fec46e628109c3a317e34bb632aee44af583abda8526c38f2b8d71861b importe=60151` |
+| M06 LIQ-08/10/11 HTTP (`prepare_e2e_m06_liq081011.php`, `verify_e2e_http_m06_liq081011.php`, `e2e-m06-liq081011-http.mjs`, API `8015`) | **`VERIFY_M06_LIQ081011_HTTP_OK`** + `E2E_M06_LIQ08_OK block=409_ORDEN_M09_HABILITADA invalidar=ANULADA close=200 partida_id=1` + `E2E_M06_LIQ10_OK acreditado_clp=50126 dup_ok=1 rectificacion_id=1 partida_id=4 movimiento_id=1` + `E2E_M06_LIQ11_OK rotulo_pre=PRELIMINAR rotulo_def=DEFINITIVA importe_acreditado_clp=0 version_estable=2` |
+| M05 BEN-01 catálogo portal (`prepare_e2e_m05_ben01_catalogo.php`, `e2e-m05-ben01-catalogo-portal.mjs`, `M05_E2E_SKIP_PREPARE=1`) | **`E2E_M05_BEN01_CATALOGO_PORTAL_OK navidad=cerrada_sin_postular nacimiento=postulable`** |
 | Aporte municipal M08 (`prepare_e2e_m08_aporte_municipal.php`, `e2e-m08-aporte-municipal.mjs`) | `VERIFY_M08_APORTE_MUNICIPAL_HTTP_OK` + `E2E_M08_APORTE_MUNICIPAL_OK socios=54 importe=15120000 recibido=15000000 utm_sintetica=70000` (2 recepciones $8M+$7M; idempotencia; caja +2 ingresos) |
 | Notificaciones M15 (`prepare_e2e_m15_notificaciones.php`, `e2e-m15-notificaciones.mjs`) | `E2E_M15_NOTIFICACIONES_OK avisos=2 contador_antes=2` (beneficio resuelto + pago acreditado; lectura y aislamiento titular) |
 | Bandeja antigüedad M15 (`prepare_e2e_m15_antiguedad.php`, `e2e-m15-antiguedad.mjs`) | `VERIFY_M15_ANTIGUEDAD_HTTP_OK` + `E2E_M15_ANTIGUEDAD_OK folio=SAL-E2E-ANTIG nivel=SEGUIMIENTO` |
@@ -294,6 +297,17 @@ cd frontend && M01_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8022 E2E_WEB
 cd backend && php vendor/bin/phpunit
 cd frontend && npm run build
 
+# M06 LIQ-08/10/11 HTTP (reiniciar API tras prepare; puerto libre ej. 8015)
+cd backend && php scripts/prepare_e2e_m06_liq081011.php
+php artisan serve --host=127.0.0.1 --port=8015
+cd backend && php scripts/verify_e2e_http_m06_liq081011.php http://127.0.0.1:8015
+# o wrapper Node (M06_E2E_SKIP_PREPARE=1 si la DB ya está lista):
+# cd frontend && M06_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8015 node scripts/e2e-m06-liq081011-http.mjs
+# M05 BEN-01 catálogo portal (prepare + API; Vite con proxy a la API de pruebas)
+cd backend && php scripts/prepare_e2e_m05_ben01_catalogo.php
+php artisan serve --host=127.0.0.1 --port=8015
+cd frontend && VITE_DEV_API_TARGET=http://127.0.0.1:8015 npm run dev -- --host 127.0.0.1 --port 5173
+cd frontend && M05_E2E_SKIP_PREPARE=1 E2E_API_BASE=http://127.0.0.1:8015 E2E_WEB_BASE=http://127.0.0.1:5173 node scripts/e2e-m05-ben01-catalogo-portal.mjs
 # M02 SOC-11 / INC-09 UI (rechazo incorporación, SQLite aislada)
 cd backend && php scripts/prepare_e2e_m02_soc11.php
 php scripts/serve_e2e_sqlite.php database/database.sqlite 8001

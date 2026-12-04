@@ -486,6 +486,7 @@ final class M09OrdenPagoBeneficioService
                 'run' => $o->socio?->run,
             ],
             'cartola_movimiento_id' => $o->cartola_movimiento_id,
+            'movimiento_financiero_id' => $o->movimiento_financiero_id !== null ? (int) $o->movimiento_financiero_id : null,
             'visado_at' => $o->visado_at?->toIso8601String(),
             'registrado_at' => $o->registrado_at?->toIso8601String(),
         ];
