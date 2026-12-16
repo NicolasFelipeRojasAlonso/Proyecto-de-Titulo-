@@ -35,6 +35,13 @@ Tests\Support\M06InviernoEscenario::padronDosIncluidosUnExcluido();
 
 Tests\Support\ComprobantePrivadoFactory::guardar(9600);
 
+Illuminate\Support\Facades\DB::table('periodos_aporte')->insertOrIgnore([
+    'periodo' => '2026-08-01',
+    'version_vigente' => 0,
+    'created_at' => now(),
+    'updated_at' => now(),
+]);
+
 if (Illuminate\Support\Facades\DB::table('reglas_configuracion')->where('codigo', 'BASE_INVIERNO_COMUN')->doesntExist()) {
     $baseId = Illuminate\Support\Facades\DB::table('reglas_configuracion')->insertGetId([
         'codigo' => 'BASE_INVIERNO_COMUN',

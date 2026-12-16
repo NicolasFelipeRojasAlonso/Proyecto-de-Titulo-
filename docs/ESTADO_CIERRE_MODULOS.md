@@ -199,6 +199,7 @@
 | Casos demo | Evidencia | Commit ref. | Resultado |
 |------------|-----------|-------------|-----------|
 | Beneficio → finanzas → cartola | `M09BeneficioFinanzasFlujoTest`, `M09BeneficioCartolaAcreditacionTest`, `E2E_M09_M10_BENEFICIO_PAGO_OK` | `b3c57ef`, `dd2b3b2` | OK |
+| **CU-06 registro pago UI (individual + lote bonos)** | `FinanzasView.vue`, `FinanzasRegistrarPagoModal.vue`, `FinanzasRegistrarLoteModal.vue`; **`E2E_M06_FINANZAS_CARTOLA_OK`** (Playwright: recibir/visar/registrar/cartola, lote con repetida y reintento) | *(este corte)* | **OK** |
 | Rectificación reembolso | `M09RectificacionReembolsoSaludTest`, `E2E_M09_RECTIFICACION_REEMBOLSO_OK` | `2d628c0` | OK |
 | P06 UI Finanzas | `M09FinanzasMovimientoP06Test`, `E2E_M09_P06_RECTIFICACION_OK` | `8454b6e` | OK |
 | Pago tercero BEN-07 | `M09PagoTerceroBloqueoTest`, `M09PagoTerceroCircuitoSynthTest`, `E2E_M09_BEN07_PAGO_OK` | `27d010f`, `20a3eb2` | OK |
