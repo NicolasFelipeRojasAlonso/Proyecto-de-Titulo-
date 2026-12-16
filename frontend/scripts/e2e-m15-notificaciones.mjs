@@ -110,8 +110,14 @@ try {
     },
   })
 
-  let notif = await page.request.get(`${apiBase}/api/socio/notificaciones`, { headers: socioH })
-  let nj = await notif.json()
+  let notif
+  let nj = { meta: { sin_leer: 0 } }
+  for (let i = 0; i < 20; i++) {
+    notif = await page.request.get(`${apiBase}/api/socio/notificaciones`, { headers: socioH })
+    nj = await notif.json()
+    if (nj.meta?.sin_leer === 2) break
+    await page.waitForTimeout(500)
+  }
   if (nj.meta?.sin_leer !== 2) throw new Error('Esperaba 2 avisos, tiene ' + nj.meta?.sin_leer)
 
   const otroLogin = await page.request.post(`${apiBase}/api/auth/login`, {

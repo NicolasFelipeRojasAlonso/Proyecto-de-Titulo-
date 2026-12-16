@@ -1,12 +1,23 @@
+import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-const base =
-  process.env.PLAYWRIGHT_PACKAGE_ROOT ??
-  join(root, 'docs/evidencias-ea2/node_modules/playwright')
+const evidenciasRoot =
+  process.env.PLAYWRIGHT_EVIDENCIAS_ROOT ?? join(root, 'docs/evidencias-ea2')
 
-const entry = pathToFileURL(join(base, 'index.js')).href
-const playwright = await import(entry)
+/** Resolución anclada al package.json de evidencias-ea2 (mismo árbol que `playwright install`). */
+const require = createRequire(join(evidenciasRoot, 'package.json'))
+const playwright = require('playwright')
 
 export const { chromium, firefox, webkit } = playwright
+
+export function assertChromiumLaunchable() {
+  if (typeof chromium?.launch !== 'function') {
+    throw new Error(
+      `PLAYWRIGHT_INVALID: chromium.launch no es función (evidencias-ea2 en ${evidenciasRoot})`,
+    )
+  }
+}
+
+assertChromiumLaunchable()

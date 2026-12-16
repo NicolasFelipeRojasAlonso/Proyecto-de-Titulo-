@@ -19,7 +19,9 @@ class M14ConfiguracionPublicacionDualTest extends TestCase
     protected function setUp(): void
     {
         $this->sqlitePath = dirname(__DIR__, 2).'/database/m14_cfg08_dual_'.bin2hex(random_bytes(6)).'.sqlite';
-        @unlink($this->sqlitePath);
+        if (is_file($this->sqlitePath)) {
+            unlink($this->sqlitePath);
+        }
         touch($this->sqlitePath);
         putenv('DB_DATABASE='.$this->sqlitePath);
         $_ENV['DB_DATABASE'] = $this->sqlitePath;
@@ -44,7 +46,7 @@ class M14ConfiguracionPublicacionDualTest extends TestCase
         Config::set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
         if (isset($this->sqlitePath) && is_file($this->sqlitePath)) {
-            @unlink($this->sqlitePath);
+            unlink($this->sqlitePath);
         }
         parent::tearDown();
     }

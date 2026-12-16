@@ -46,7 +46,7 @@ final class E2eM12AuditoriaApplicationSeeder
         M11EscenarioSynth::matrizSeguridadAdmin($politicaId);
 
         M11EscenarioSynth::vincularRolCupo($politicaId, 2, 'DIRECTIVO_REF');
-        M11EscenarioSynth::concederRolPermiso($politicaId, 'DIRECTIVO_REF', 'auditoria.evento.consultar', 'GLOBAL');
+        M11EscenarioSynth::concederRolPermiso($politicaId, 'DIRECTIVO_REF', 'auditoria.evento.consultar', 'COMITE');
 
         M11EscenarioSynth::vincularRolCupo($politicaId, 7, 'FUNCIONAL_REF');
         M11EscenarioSynth::concederRolPermiso($politicaId, 'FUNCIONAL_REF', 'seguridad.cupo.consultar', 'COMITE');
