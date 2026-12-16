@@ -1,7 +1,7 @@
 # Estado de cierre por módulo (M01–M15)
 
 **Corte de auditoría:** ref. implementación **`4a71b48`** (post-`a5a7afd` M06 LIQ-08/10/11); verificación E2E HTTP/UI registrada en cierre local 2026-12-03 (`feature/roles-permisos`).  
-**Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **`478` OK** / `3590` assertions).
+**Fuentes:** especificaciones en `modulos/M{01–15}_*_Especificacion_Integral.pdf`, evidencia en repositorio ([`M11_PLAN_AVANCE.md`](M11_PLAN_AVANCE.md), [`MATRIZ_CIERRE_INT.md`](MATRIZ_CIERRE_INT.md), [`M02_ESTADO_SOC.md`](M02_ESTADO_SOC.md), [`M03_ESTADO_CAR_VIG.md`](M03_ESTADO_CAR_VIG.md)), PHPUnit **473 OK** / 3591 assertions en la corrida de cierre). Las 6 advertencias de esa corrida eran `unlink` de un SQLite de carrera que todavía no existía (`M01CarreraSesionCpTest` ×2, `M02IncorporacionInc10DualTest`, `M05BeneficioNacimientoEnvioDualTest`, `M14ConfiguracionPublicacionDualTest` ×2). Repetidas tras no borrar el archivo si no existe: **6 OK**, sin advertencias.
 
 **Ámbito demo:** `local` / `testing`, datos sintéticos y flags `*_SYNTH` documentados en `config/bienestar.php`. **Productivo** ≠ bloqueo del piloto demo salvo casos sin evidencia aplicable al alcance demo.
 
@@ -200,6 +200,7 @@
 |------------|-----------|-------------|-----------|
 | Beneficio → finanzas → cartola | `M09BeneficioFinanzasFlujoTest`, `M09BeneficioCartolaAcreditacionTest`, `E2E_M09_M10_BENEFICIO_PAGO_OK` | `b3c57ef`, `dd2b3b2` | OK |
 | **CU-06 registro pago UI (individual + lote bonos)** | `FinanzasView.vue`, `FinanzasRegistrarPagoModal.vue`, `FinanzasRegistrarLoteModal.vue`; **`E2E_M06_FINANZAS_CARTOLA_OK`** (Playwright: recibir/visar/registrar/cartola, lote con repetida y reintento) | *(este corte)* | **OK** |
+| **Quién registra** | Cupo 1 `ADMIN_COMITE` (`directorio@` / `administracion@`): `finanzas.pago.consultar`, `visar` y `registrar`. Cupo 2 Tesorería `DIRECTIVO_REF`: solo `finanzas.pago.consultar`. `POST …/ordenes/1/registrar` con Tesorería → **403** | *(este corte)* | **OK** |
 | Rectificación reembolso | `M09RectificacionReembolsoSaludTest`, `E2E_M09_RECTIFICACION_REEMBOLSO_OK` | `2d628c0` | OK |
 | P06 UI Finanzas | `M09FinanzasMovimientoP06Test`, `E2E_M09_P06_RECTIFICACION_OK` | `8454b6e` | OK |
 | Pago tercero BEN-07 | `M09PagoTerceroBloqueoTest`, `M09PagoTerceroCircuitoSynthTest`, `E2E_M09_BEN07_PAGO_OK` | `27d010f`, `20a3eb2` | OK |
@@ -244,6 +245,7 @@
 | Casos demo | Evidencia | Commit ref. | Resultado |
 |------------|-----------|-------------|-----------|
 | Consulta bitácora | `M12ConsultaBitacoraApiTest`, `E2E_M12_AUDITORIA_OK` | `dadd8f4` | OK |
+| **Alcance comité** | API en `m12_e2e_auditoria.sqlite`; auditor `DIRECTIVO_REF` con `auditoria.evento.consultar` en **COMITE**. Listado de `MOVIMIENTO_FUERA_ALCANCE` vacío y detalle **404**. `E2E_M12_AUDITORIA_OK` | *(este corte)* | **OK** |
 | Integraciones M04/M07/M11 | `M12M04M09BitacoraIntegracionTest`, `M12M07BitacoraIntegracionTest`, `M12M11BitacoraIntegracionTest` | varios | OK |
 
 | Estado demo | **Completo** (lectura y correlación sintética). |
@@ -261,9 +263,9 @@
 | CON-09 | `M13CartolaExportCon09Test`, `E2E_M13_CARTOLA_EXPORT_CON09_OK` | `4d5525a` | OK |
 | Directorio `CARTOLA_SOCIO` | `M13DirectorioCartolaExportTest`, E2E M10/M13 directorio | `be63253` | OK |
 
-| Estado demo | **Completo** |
+| Estado demo | **Completo** en exportaciones de cartola (socio y ficha del directorio). |
 | Pendiente **municipal** | — |
-| Pendiente **técnico** | — |
+| Pendiente **de entrega de pantalla** | `/directorio/reportes` sigue en `PlaceholderView` («Consultas para el directorio»). No forma parte del alcance cerrado de M13: las exportaciones comprometidas ya están en la cartola del socio y en la ficha (`CARTOLA_SOCIO`). Lo que falta, si el municipio lo pide como pantalla propia, es esa consulta del directorio; no volver a construir la exportación XLSX. |
 | Siguiente acción | Regresión XLSX en releases que toquen cartola (INT-10). |
 
 ---
@@ -295,6 +297,7 @@
 | Casos demo | Evidencia | Commit ref. | Resultado |
 |------------|-----------|-------------|-----------|
 | Avisos portal flujo 1 | `M15NotificacionFlujoTest`, `E2E_M15_NOTIFICACIONES_OK` | `8c612ab` | OK |
+| **Cola y portal** | `queue:work` sobre la misma base del pago; **`E2E_M15_NOTIFICACIONES_OK avisos=2`** en `/socio/notificaciones` | *(este corte)* | **OK** |
 | Bandeja antigüedad | `M15AntiguedadBandejaTest`, `E2E_M15_ANTIGUEDAD_OK` | `ed80b24` | OK |
 | Escalación | `M15EscalacionAntiguedadTest`, `E2E_M15_ESCALACION_OK` | `81cf1d3` | OK (INT-12) |
 | Correo simulado | `M15CorreoEntregaTest` | `f1a5064` | OK |
