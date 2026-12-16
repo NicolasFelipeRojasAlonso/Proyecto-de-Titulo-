@@ -45,6 +45,19 @@ App\Models\CargaFamiliar::query()->updateOrCreate(
     ['socio_id' => $socio->id, 'run' => '22.222.222-2'],
     ['nombre' => 'Hija E2E', 'estado' => 'vigente'],
 );
+$cargaId = (int) App\Models\CargaFamiliar::query()->where('socio_id', $socio->id)->where('run', '22.222.222-2')->value('id');
+if (! Illuminate\Support\Facades\DB::table('carga_familiar_vigencias')->where('carga_id', $cargaId)->exists()) {
+    Illuminate\Support\Facades\DB::table('carga_familiar_vigencias')->insert([
+        'carga_id' => $cargaId,
+        'desde' => '2020-01-01',
+        'hasta_exclusivo' => null,
+        'fuente' => 'M03_SYNTH',
+        'resolucion_ref' => 'RES-E2E-NAC',
+        'identidad_version_id' => null,
+        'created_at' => now(),
+        'updated_at' => now(),
+    ]);
+}
 
 Tests\Support\ComprobantePrivadoFactory::guardar(9500, ['orden_beneficio' => true]);
 
