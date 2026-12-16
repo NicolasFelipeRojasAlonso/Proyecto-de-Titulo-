@@ -16,10 +16,14 @@ import {
   type FinanzasMovimientoSaludFila,
   type OrdenPagoItem,
 } from '../../api/finanzasDirectorio'
+import { useCapacidadesM11 } from '../../composables/useCapacidadesM11'
 import { clp } from '../../utils/formato'
 import { etiquetaEntregaBeneficio, etiquetaEstadoOrden } from '../../utils/finanzasEtiquetas'
 import type { Tono } from '../../types'
 import type { ResultadoLineaRegistro } from '../../utils/finanzasRegistroPago'
+
+const { codigos } = useCapacidadesM11()
+const puedeRegistrarPago = computed(() => codigos.value.has('finanzas.pago.registrar'))
 
 const entregas = ref<EntregaPendiente[]>([])
 const ordenes = ref<OrdenPagoItem[]>([])
@@ -97,6 +101,7 @@ async function visar(orden: OrdenPagoItem) {
 }
 
 function abrirRegistrar(orden: OrdenPagoItem) {
+  if (!puedeRegistrarPago.value || orden.estado !== 'LISTA_PAGO') return
   ordenRegistrar.value = orden
 }
 
@@ -111,6 +116,7 @@ function onRegistroIndividual(resultado: ResultadoLineaRegistro) {
 }
 
 function abrirLote(lote: LoteNominaBonos) {
+  if (!puedeRegistrarPago.value) return
   loteRegistrar.value = {
     liquidacion_id: lote.liquidacion_id,
     ordenes: lote.ordenes.map((o) => ordenes.value.find((x) => x.orden_id === o.orden_id) ?? o),
@@ -203,7 +209,7 @@ onMounted(() => void cargar())
       </TableScroll>
     </section>
 
-    <section v-if="lotesConPagoPendiente.length" class="panel panel__body">
+    <section v-if="puedeRegistrarPago && lotesConPagoPendiente.length" class="panel panel__body">
       <div class="section-head"><h2>Nóminas de bonos — pagos pendientes</h2></div>
       <ul class="stack">
         <li v-for="lote in lotesConPagoPendiente" :key="lote.liquidacion_id" class="actions">
@@ -258,7 +264,7 @@ onMounted(() => void cargar())
                   Visar
                 </button>
                 <button
-                  v-if="o.estado === 'LISTA_PAGO'"
+                  v-if="puedeRegistrarPago && o.estado === 'LISTA_PAGO'"
                   type="button"
                   class="btn btn-sm"
                   data-testid="registrar-orden-pago"
