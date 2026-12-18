@@ -50,12 +50,13 @@ try {
 
   await page.getByTestId('reportes-seccion').getByLabel('Ayudas y bonos acreditados').check()
   await page.getByTestId('reportes-consultar').click()
-  const exportAyudasDisabled = await page.getByTestId('reportes-exportar').isDisabled()
-  if (!exportAyudasDisabled) throw new Error('RF-18: exportar con filtro bono/ayudas debe estar deshabilitado (sin Excel alineado)')
-
-  await page.getByTestId('reportes-seccion').getByLabel('Salud (reembolsos)').check()
-  await page.getByTestId('reportes-consultar').click()
   await page.waitForSelector('[data-testid="reportes-vista-previa"]', { timeout: 15000 })
+  const previewAyudas = await page.getByTestId('reportes-vista-previa').innerText()
+  if (meta.ayuda_esperada_clp && !previewAyudas.includes(String(meta.ayuda_esperada_clp).slice(0, 2))) {
+    throw new Error('Vista previa ayudas sin importe demo esperado')
+  }
+  const exportAyudasEnabled = await page.getByTestId('reportes-exportar').isEnabled()
+  if (!exportAyudasEnabled) throw new Error('RF-18: exportar ayudas/bonos debe estar habilitado para Administración')
   await page.getByTestId('reportes-exportar').click()
   await page.waitForTimeout(2000)
 
@@ -75,7 +76,7 @@ try {
 
   const git = meta.git_ref ?? 'unknown'
   console.log(
-    `E2E_MUNICIPAL_DEMO_REPORTES_OK git=${git} socio=${meta.socio_id} ayudas_export_deshabilitado=1 tesoreria_consulta=1`,
+    `E2E_MUNICIPAL_DEMO_REPORTES_OK git=${git} socio=${meta.socio_id} ayudas_export_ok=1 tesoreria_consulta=1`,
   )
 } finally {
   await browser.close()

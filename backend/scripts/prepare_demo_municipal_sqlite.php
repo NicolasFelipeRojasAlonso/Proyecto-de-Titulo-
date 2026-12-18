@@ -51,10 +51,16 @@ $solicitud = $crear->ejecutar(
 $workflow->aprobar($solicitud, $admin, 18_500);
 $workflow->registrarPago($solicitud->fresh(['socio']), $admin, 'transferencia', 'TR-DEMO-MUNI', now()->toDateString(), 18_500);
 
+Tests\Support\M11EscenarioSynth::evidenciaActoPolitica(9101);
+$ordenDemo = Tests\Support\DemoAyudaAcreditadaSynth::acreditarOrdenDemoApp($app, $admin, $maria, $socio);
+$ayudaImporte = (int) $ordenDemo->importe_clp;
+
 $servicio = $app->make(App\Services\M10\CartolaSaludConsultaService::class);
 $anio = (int) now()->year;
-$revision = $servicio->resumen($socio, $anio)['revision_cartola'];
-$consumo = (int) ($servicio->resumen($socio, $anio)['salud']['consumo_neto_clp'] ?? 0);
+$resumen = $servicio->resumen($socio, $anio);
+$revision = $resumen['revision_cartola'];
+$revisionAyudas = $resumen['ayudas']['revision_cartola'] ?? '';
+$consumo = (int) ($resumen['salud']['consumo_neto_clp'] ?? 0);
 
 $meta = [
     'sqlite' => $sqlite,
@@ -66,7 +72,9 @@ $meta = [
     'socio_email' => 'maria.venegas@peralillo.demo',
     'anio' => $anio,
     'revision_cartola' => $revision,
+    'revision_cartola_ayudas' => $revisionAyudas,
     'consumo_esperado_clp' => $consumo,
+    'ayuda_esperada_clp' => $ayudaImporte,
 ];
 file_put_contents(
     $root.'/database/.demo_municipal_peralillo_meta.json',

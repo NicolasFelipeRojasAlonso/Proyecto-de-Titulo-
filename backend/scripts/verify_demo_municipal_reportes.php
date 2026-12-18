@@ -180,6 +180,65 @@ if ($consumoXlsx !== null && $consumoXlsx !== $consumo) {
     throw new RuntimeException("resumen xlsx consumo {$consumoXlsx} != api {$consumo}");
 }
 
+$revAyudas = $resumen['body']['data']['ayudas']['revision_cartola'] ?? ($meta['revision_cartola_ayudas'] ?? null);
+if ($revAyudas === null || $revAyudas === '') {
+    throw new RuntimeException('sin revision_cartola_ayudas');
+}
+$movAyudas = req('GET', $apiBase."/api/directorio/socios/{$socioId}/cartola/movimientos?anio={$anio}&seccion=ayudas&per_page=50", null, $adminToken);
+if ($movAyudas['code'] !== 200) {
+    throw new RuntimeException('movimientos ayudas '.$movAyudas['code']);
+}
+$sumaAyudasUi = 0;
+foreach ($movAyudas['body']['data'] ?? [] as $row) {
+    $sumaAyudasUi += (int) ($row['importe_clp'] ?? 0);
+}
+$esperadoAyuda = (int) ($meta['ayuda_esperada_clp'] ?? 0);
+if ($esperadoAyuda > 0 && $sumaAyudasUi !== $esperadoAyuda) {
+    throw new RuntimeException("ayudas ui suma {$sumaAyudasUi} != esperado {$esperadoAyuda}");
+}
+$expAyudas = req('POST', $apiBase."/api/directorio/socios/{$socioId}/reportes/cartola", [
+    'tipo' => 'CARTOLA_SOCIO',
+    'anio' => $anio,
+    'secciones' => ['ayudas'],
+    'revision_cartola_ayudas' => $revAyudas,
+], $adminToken);
+if ($expAyudas['code'] !== 201 && $expAyudas['code'] !== 200) {
+    throw new RuntimeException('export ayudas '.$expAyudas['code'].' '.json_encode($expAyudas['body']));
+}
+$reporteAyudasId = $expAyudas['body']['data']['reporte_id'];
+esperarReporte($apiBase, $adminToken, $reporteAyudasId);
+$dlAy = curl_init($apiBase."/api/directorio/reportes/{$reporteAyudasId}/descarga");
+curl_setopt_array($dlAy, [
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => ['Authorization: Bearer '.$adminToken, 'Accept: application/octet-stream'],
+]);
+$xlsxAy = curl_exec($dlAy);
+if ($xlsxAy === false || strlen($xlsxAy) < 200) {
+    throw new RuntimeException('descarga xlsx ayudas vacía');
+}
+$tmpAy = tempnam(sys_get_temp_dir(), 'muni_ay');
+file_put_contents($tmpAy, $xlsxAy);
+$bookAy = PhpOffice\PhpSpreadsheet\IOFactory::load($tmpAy);
+@unlink($tmpAy);
+$hojaAy = $bookAy->getSheetByName('Ayudas y bonos');
+if ($hojaAy === null) {
+    throw new RuntimeException('sin hoja Ayudas y bonos');
+}
+$sumaAyudasXlsx = null;
+for ($row = 1; $row <= 40; $row++) {
+    $label = (string) $hojaAy->getCell("A{$row}")->getValue();
+    if (str_contains($label, 'Suma de ayudas listadas')) {
+        $sumaAyudasXlsx = (int) round((float) $hojaAy->getCell("B{$row}")->getCalculatedValue());
+        break;
+    }
+}
+if ($sumaAyudasXlsx === null) {
+    throw new RuntimeException('xlsx sin fila de suma ayudas');
+}
+if ($sumaAyudasUi > 0 && $sumaAyudasXlsx !== $sumaAyudasUi) {
+    throw new RuntimeException("ayudas xlsx suma {$sumaAyudasXlsx} != ui {$sumaAyudasUi}");
+}
+
 $tesoResumen = req('GET', $apiBase."/api/directorio/socios/{$socioId}/cartola/resumen?anio={$anio}", null, $tesoToken);
 if ($tesoResumen['code'] !== 200) {
     throw new RuntimeException('tesorería resumen '.$tesoResumen['code']);
@@ -195,4 +254,4 @@ if ($expTeso['code'] !== 403) {
 }
 
 $git = $meta['git_ref'] ?? 'unknown';
-echo "VERIFY_DEMO_MUNICIPAL_REPORTES_OK git={$git} socio={$socioId} consumo={$consumo} suma_ui={$sumaUi} suma_xlsx={$sumaXlsx} tesoreria_export=403\n";
+echo "VERIFY_DEMO_MUNICIPAL_REPORTES_OK git={$git} socio={$socioId} consumo={$consumo} suma_ui={$sumaUi} suma_xlsx={$sumaXlsx} ayudas_suma_ui={$sumaAyudasUi} ayudas_suma_xlsx={$sumaAyudasXlsx} tesoreria_export=403\n";

@@ -29,6 +29,7 @@ final class SolicitarReporteCartolaDirectorioService
      *   secciones: list<string>,
      *   revision_cartola?: string|null,
      *   revision_cartola_aportes?: string|null,
+     *   revision_cartola_ayudas?: string|null,
      *   mes?: int|null
      * }  $payload
      */
@@ -79,6 +80,13 @@ final class SolicitarReporteCartolaDirectorioService
             }
         }
 
+        if (in_array('ayudas', $secciones, true)) {
+            $esperada = $payload['revision_cartola_ayudas'] ?? '';
+            if ($esperada === '' || ! hash_equals($actuales['ayudas'] ?? '', $esperada)) {
+                throw new ReporteCartolaRevisionObsoletaException(null, null, $actuales['ayudas']);
+            }
+        }
+
         $mes = isset($payload['mes']) ? (int) $payload['mes'] : null;
         $operacionId = hash('sha256', 'M13|CARTOLA_DIR|'.$directorio->id.'|'.$socio->id.'|'.Str::uuid());
 
@@ -93,6 +101,7 @@ final class SolicitarReporteCartolaDirectorioService
                 'parametros' => $mes !== null ? ['mes' => $mes] : null,
                 'revision_salud' => $actuales['salud'],
                 'revision_aportes' => $actuales['aportes'],
+                'revision_ayudas' => $actuales['ayudas'],
                 'idempotency_key' => $idempotencyKey ?: null,
                 'estado' => EstadoReporteSocio::EnCola,
                 'operacion_id' => $operacionId,

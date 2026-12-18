@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\Sanctum;
-use Tests\TestCase;
+use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 final class M05NacimientoEscenario
 {
@@ -16,7 +16,7 @@ final class M05NacimientoEscenario
      * @return array{solicitud_id: int, revision_expediente: int, folio: string}
      */
     public static function publicarReglasYEnviarSolicitud(
-        TestCase $t,
+        BaseTestCase $t,
         User $admin,
         User $socioUser,
         Socio $socio,
@@ -71,7 +71,7 @@ final class M05NacimientoEscenario
         ]);
     }
 
-    public static function publicarReglasNacimientoSoloSiFaltan(TestCase $t, User $admin): void
+    public static function publicarReglasNacimientoSoloSiFaltan(BaseTestCase $t, User $admin): void
     {
         if (DB::table('reglas_configuracion')->where('codigo', 'NACIMIENTO')->exists()) {
             return;
@@ -79,7 +79,7 @@ final class M05NacimientoEscenario
         self::crearReglasNacimiento($t, $admin);
     }
 
-    private static function crearReglasNacimiento(TestCase $t, User $admin): void
+    private static function crearReglasNacimiento(BaseTestCase $t, User $admin): void
     {
         Sanctum::actingAs($admin);
         $baseId = $t->postJson('/api/directorio/configuracion/reglas', [
@@ -127,7 +127,7 @@ final class M05NacimientoEscenario
         ], ['Idempotency-Key' => 'm05-nac-pub-helper'])->assertCreated();
     }
 
-    public static function publicarNuevaBase(TestCase $t, User $admin, int $baseClp, string $fechaDesde = '2026-06-15'): void
+    public static function publicarNuevaBase(BaseTestCase $t, User $admin, int $baseClp, string $fechaDesde = '2026-06-15'): void
     {
         Sanctum::actingAs($admin);
         $baseId = (int) DB::table('reglas_configuracion')->where('codigo', 'BASE_NACIMIENTO')->value('id');

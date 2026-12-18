@@ -26,6 +26,7 @@ class SocioReportesController extends Controller
                     'secciones.*' => ['string'],
                     'revision_cartola' => ['nullable', 'string'],
                     'revision_cartola_aportes' => ['nullable', 'string'],
+                    'revision_cartola_ayudas' => ['nullable', 'string'],
                     'mes' => ['nullable', 'integer', 'min:1', 'max:12'],
                 ]),
                 $request->header('Idempotency-Key'),
@@ -36,6 +37,7 @@ class SocioReportesController extends Controller
                 'code' => 'CARTOLA_ACTUALIZADA',
                 'revision_cartola' => $e->revisionCartola,
                 'revision_cartola_aportes' => $e->revisionCartolaAportes,
+                'revision_cartola_ayudas' => $e->revisionCartolaAyudas,
             ], 409);
         } catch (HttpException $e) {
             return response()->json(['message' => $e->getMessage()], $e->getStatusCode());
@@ -59,6 +61,7 @@ class SocioReportesController extends Controller
                 'code' => 'CARTOLA_ACTUALIZADA',
                 'revision_cartola' => $e->revisionCartola,
                 'revision_cartola_aportes' => $e->revisionCartolaAportes,
+                'revision_cartola_ayudas' => $e->revisionCartolaAyudas,
             ], 409);
         } catch (HttpException $e) {
             return response()->json(['message' => $e->getMessage()], $e->getStatusCode());

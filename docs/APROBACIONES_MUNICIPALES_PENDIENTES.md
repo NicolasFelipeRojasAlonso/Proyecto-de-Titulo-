@@ -15,7 +15,7 @@ No bloquean el piloto local con matriz sintética.
 | **M01 · CP18 almacén compartido límites (PV-13)** | Pendiente | Piloto SQLite/archivo `m01_limite_contadores` + PHPUnit workers; validación Redis/almacén municipal compartido y calibración en red institucional pendiente |
 | **M01 · CP19 corte cookies / transición productiva (PV-14)** | Pendiente | Piloto local/testing con inventario sintético y cliente legado Bearer; corte Sanctum cookie+CSRF y hosting municipal pendiente de aprobación |
 | **M13 · catálogo Reportes [T]** (`SOCIOS_VIGENCIA`, `SOLICITUDES`, `BONOS_NOMINA`, exportación masiva `BITACORA`) | Pendiente | M13 p.3 y p.22-23: informes de implementación sujetos a disponibilidad y alcance aprobado. La pantalla `/directorio/reportes` los lista como pendientes; solo **CARTOLA_SOCIO** (RF-18) está operativa en demo. |
-| **M13 · Excel ayudas acreditadas en cartola** | Pendiente | Vista previa de bonos en centro Reportes (M10/M09); hoja XLSX alineada a filtros de ayudas queda para acuerdo **BONOS_NOMINA** o ampliación de `CARTOLA_SOCIO`. |
+| **M13 · Excel ayudas en cartola individual** | Cerrado en demo | Hoja **Ayudas y bonos** en `CARTOLA_SOCIO` (RF-18/PB-16), misma fuente que vista previa. |
 | Publicación matriz de acceso producción | Pendiente | Evidencia acto real fuera del ID sintético 91004 |
 | Delegaciones / cupos en PV | Pendiente | Respaldo documental municipal |
 | Piloto M07 en producción | Pendiente | `APORTES_PILOTO_PERMISOS_M11` solo local/testing hasta validación |

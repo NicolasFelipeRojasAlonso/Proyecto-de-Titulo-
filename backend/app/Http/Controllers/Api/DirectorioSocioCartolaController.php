@@ -40,8 +40,10 @@ class DirectorioSocioCartolaController extends Controller
         $page = max(1, (int) $request->integer('page', 1));
         $perPage = min(100, max(1, (int) $request->integer('per_page', 20)));
 
+        $mes = $request->has('mes') ? (int) $request->integer('mes') : null;
+
         if ($seccion === 'ayudas') {
-            return response()->json($cartola->ayudasBeneficio($socio, $anio, $page, $perPage));
+            return response()->json($cartola->ayudasBeneficio($socio, $anio, $page, $perPage, $mes));
         }
         if ($seccion !== 'salud') {
             return response()->json(['data' => [], 'meta' => ['total' => 0]]);

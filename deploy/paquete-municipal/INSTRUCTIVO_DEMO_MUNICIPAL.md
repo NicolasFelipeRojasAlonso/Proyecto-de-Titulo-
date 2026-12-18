@@ -9,7 +9,7 @@ Base de datos **aislada** (`database/demo_municipal_peralillo.sqlite`). **No** u
 
 ## 1. Instalación en carpeta limpia
 
-**Hash probado (sin push):** `0de3e91ace18de0dd05da5e6c64566144bdfd704` (sobre `5bad868`, rama `feature/roles-permisos`).
+**Hash probado (sin push):** `c1049dd2dda947c44996bd87ff19bf30e9b8de96` (rama `feature/roles-permisos`, padre `5563f51`). Evidencia: `php artisan test --filter=M13`, `npm run build`, `VERIFY_DEMO_MUNICIPAL_REPORTES_OK` (salud+ayudas 80000 CLP), `E2E_MUNICIPAL_DEMO_REPORTES_OK ayudas_export_ok=1`, carpeta limpia `/tmp/peralillo-demo-rf18-clean`.
 
 Desde la raíz del repositorio (el campo `git_ref` en `database/.demo_municipal_peralillo_meta.json` se rellena al ejecutar el prepare o el instalador):
 
@@ -78,12 +78,12 @@ NODE_PATH=../docs/evidencias-ea2/node_modules \
 
 ## 6. RF-18 — filtro por bono / ayudas y Excel
 
-En **Reportes**, la sección **Ayudas acreditadas (bonos)** permite **vista previa** (M10). La exportación **Excel** de `CARTOLA_SOCIO` solo incluye hojas **Salud** y **Aportes**; no hay hoja alineada al filtro de bonos en este corte. El informe masivo **BONOS_NOMINA** figura como **[T]** pendiente de acta (M13 p.3). Estado documentado en `docs/ESTADO_CIERRE_MODULOS.md` (fila RF-18 filtro bono).
+En **Reportes**, sección **Ayudas y bonos acreditados**: la **vista previa** y el **Excel** (`CARTOLA_SOCIO`, hoja «Ayudas y bonos») usan la misma consulta (socio, año, mes opcional). La demo municipal incluye un bono acreditado para **María Venegas** (`prepare_demo_municipal_sqlite.php`). El informe masivo **BONOS_NOMINA** [T] (nómina por lote) sigue sujeto a acta.
 
 ## 7. Flujo manual sugerido
 
 1. Ingresar como **Administración** → **Reportes**.
 2. Socio **María Venegas**, año vigente, sección **Salud** → **Consultar** → **Generar Excel**.
 3. Comparar filas y consumo con la vista previa.
-4. Cambiar a **Ayudas**: consultar; comprobar que **Generar Excel** permanece deshabilitado.
+4. Cambiar a **Ayudas y bonos**: consultar; **Generar Excel** (mismas filas y suma que la vista previa; opcional filtrar por mes).
 5. Cerrar sesión; ingresar como **Tesorería** → **Reportes**: consulta permitida, export deshabilitado; abrir **Finanzas** para consulta de pagos.

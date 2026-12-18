@@ -65,6 +65,7 @@ const mensaje = ref('')
 
 const revisionSalud = ref('')
 const revisionAportes = ref('')
+const revisionAyudas = ref('')
 const saludResumen = ref<{
   tope_clp: number
   consumo_neto_clp: number
@@ -99,7 +100,7 @@ const totalesVista = computed(() => {
 })
 
 const puedeExportarSeccion = computed(
-  () => puedeExportar.value && (seccion.value === 'salud' || seccion.value === 'aportes'),
+  () => puedeExportar.value && (seccion.value === 'salud' || seccion.value === 'ayudas' || seccion.value === 'aportes'),
 )
 
 const statsCupo = computed(() => {
@@ -145,6 +146,7 @@ async function consultar() {
   try {
     const resumen = await fetchCartolaDirectorioResumen(socioId.value, anio.value)
     revisionSalud.value = resumen.revision_cartola
+    revisionAyudas.value = resumen.ayudas?.revision_cartola ?? ''
     saludResumen.value = resumen.salud
 
     if (seccion.value === 'aportes') {
@@ -170,19 +172,27 @@ async function consultar() {
       error.value = 'Sin permiso cartola.movimiento.consultar.'
       return
     }
+    const mesNum = mes.value === '' ? undefined : Number(mes.value)
     const mov = await fetchCartolaDirectorioMovimientos(socioId.value, {
       anio: anio.value,
       seccion: seccion.value,
+      mes: mesNum,
       per_page: 50,
     })
-    filasSaludAyudas.value = (mov.data as { fecha_efectiva?: string; concepto?: string; importe_clp?: number; folio?: string }[]).map(
-      (m) => ({
-        fecha: m.fecha_efectiva,
-        concepto: m.concepto ?? m.folio,
-        importe_clp: m.importe_clp,
-        folio: m.folio,
-      }),
-    )
+    filasSaludAyudas.value = (
+      mov.data as {
+        fecha_efectiva?: string
+        concepto?: string
+        importe_clp?: number
+        folio?: string
+        folio_origen?: string
+      }[]
+    ).map((m) => ({
+      fecha: m.fecha_efectiva,
+      concepto: m.concepto ?? m.folio_origen ?? m.folio,
+      importe_clp: m.importe_clp,
+      folio: m.folio_origen ?? m.folio,
+    }))
     totalFilas.value = mov.meta?.total ?? filasSaludAyudas.value.length
     filasAportes.value = []
   } catch {
@@ -207,13 +217,21 @@ async function generarExcel() {
             revision_cartola_aportes: revisionAportes.value,
             mes: mesNum,
           }
-        : {
-            tipo: 'CARTOLA_SOCIO',
-            anio: anio.value,
-            secciones: ['salud'],
-            revision_cartola: revisionSalud.value,
-            mes: mesNum,
-          }
+        : seccion.value === 'ayudas'
+          ? {
+              tipo: 'CARTOLA_SOCIO',
+              anio: anio.value,
+              secciones: ['ayudas'],
+              revision_cartola_ayudas: revisionAyudas.value,
+              mes: mesNum,
+            }
+          : {
+              tipo: 'CARTOLA_SOCIO',
+              anio: anio.value,
+              secciones: ['salud'],
+              revision_cartola: revisionSalud.value,
+              mes: mesNum,
+            }
     const idem = `dir-reportes-${socioId.value}-${crypto.randomUUID()}`
     const reporteId = await exportarCartolaDirectorioConEspera(socioId.value, payload, idem)
     mensaje.value = `Excel generado (${reporteId.slice(0, 8)}…). Mismos filtros de período y sección que la vista previa.`
@@ -300,10 +318,6 @@ async function generarExcel() {
         </button>
       </div>
       <p v-if="!puedeExportar" class="muted">Puede consultar la vista previa; la descarga requiere reportes.reporte.exportar.</p>
-      <p v-else-if="seccion === 'ayudas'" class="muted">
-        Vista previa de ayudas (M10/M09). El XLSX del catálogo cubre reembolsos (Salud) y aportes; exportación dedicada de bonos en
-        BONOS_NOMINA [T].
-      </p>
     </section>
 
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
