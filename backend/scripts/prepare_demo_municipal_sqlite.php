@@ -52,8 +52,11 @@ $workflow->aprobar($solicitud, $admin, 18_500);
 $workflow->registrarPago($solicitud->fresh(['socio']), $admin, 'transferencia', 'TR-DEMO-MUNI', now()->toDateString(), 18_500);
 
 Tests\Support\M11EscenarioSynth::evidenciaActoPolitica(9101);
-$ordenDemo = Tests\Support\DemoAyudaAcreditadaSynth::acreditarOrdenDemoApp($app, $admin, $maria, $socio);
-$ayudaImporte = (int) $ordenDemo->importe_clp;
+$fechaBonosMes = now()->startOfMonth()->addDays(8)->toDateString();
+$mesBonosDemo = (int) now()->month;
+$ordenNac = Tests\Support\DemoAyudaAcreditadaSynth::acreditarOrdenDemoApp($app, $admin, $maria, $socio, $fechaBonosMes, 'muni-nac');
+$ordenEsc = Tests\Support\DemoAyudaAcreditadaSynth::acreditarEscolaridadOrdenDemoApp($app, $admin, $maria, $socio, $fechaBonosMes, 'muni-esc');
+$ayudaImporte = (int) $ordenNac->importe_clp + (int) $ordenEsc->importe_clp;
 
 $servicio = $app->make(App\Services\M10\CartolaSaludConsultaService::class);
 $anio = (int) now()->year;
@@ -75,6 +78,19 @@ $meta = [
     'revision_cartola_ayudas' => $revisionAyudas,
     'consumo_esperado_clp' => $consumo,
     'ayuda_esperada_clp' => $ayudaImporte,
+    'ayudas_mes_demo' => $mesBonosDemo,
+    'bonos_demo_mes' => [
+        [
+            'orden_id' => (int) $ordenNac->id,
+            'beneficio_codigo' => 'NACIMIENTO',
+            'importe_clp' => (int) $ordenNac->importe_clp,
+        ],
+        [
+            'orden_id' => (int) $ordenEsc->id,
+            'beneficio_codigo' => 'ESCOLARIDAD',
+            'importe_clp' => (int) $ordenEsc->importe_clp,
+        ],
+    ],
 ];
 file_put_contents(
     $root.'/database/.demo_municipal_peralillo_meta.json',

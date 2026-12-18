@@ -32,6 +32,7 @@ class DirectorioReportesController extends Controller
                     'revision_cartola_aportes' => ['nullable', 'string'],
                     'revision_cartola_ayudas' => ['nullable', 'string'],
                     'mes' => ['nullable', 'integer', 'min:1', 'max:12'],
+                    'bono_orden_id' => ['nullable', 'integer', 'min:1'],
                 ]),
                 $request->header('Idempotency-Key'),
             );

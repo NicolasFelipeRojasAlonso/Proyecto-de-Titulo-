@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import TableScroll from '../../components/TableScroll.vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import PageHeader from '../../components/PageHeader.vue'
 import StatStrip from '../../components/StatStrip.vue'
 import { fetchSociosDirectorio, type SocioDirectorio } from '../../api/socios'
@@ -53,6 +53,8 @@ const informe = ref<(typeof catalogo)[number]['codigo']>('CARTOLA_SOCIO')
 const socioId = ref<number | null>(null)
 const anio = ref(new Date().getFullYear())
 const mes = ref<number | ''>('')
+const bonoOrdenId = ref<number | ''>('')
+const opcionesBonos = ref<{ orden_id: number; etiqueta: string }[]>([])
 const seccion = ref<SeccionCartola>('salud')
 
 const socios = ref<SocioDirectorio[]>([])
@@ -113,6 +115,11 @@ const statsCupo = computed(() => {
   ]
 })
 
+watch(seccion, () => {
+  bonoOrdenId.value = ''
+  opcionesBonos.value = []
+})
+
 onMounted(async () => {
   try {
     socios.value = await fetchSociosDirectorio()
@@ -128,6 +135,8 @@ function limpiarFiltros() {
   socioId.value = socios.value[0]?.id ?? null
   anio.value = new Date().getFullYear()
   mes.value = ''
+  bonoOrdenId.value = ''
+  opcionesBonos.value = []
   seccion.value = 'salud'
   consultado.value = false
   filasSaludAyudas.value = []
@@ -173,21 +182,34 @@ async function consultar() {
       return
     }
     const mesNum = mes.value === '' ? undefined : Number(mes.value)
+    const bonoFiltro =
+      seccion.value === 'ayudas' && bonoOrdenId.value !== '' ? Number(bonoOrdenId.value) : undefined
     const mov = await fetchCartolaDirectorioMovimientos(socioId.value, {
       anio: anio.value,
       seccion: seccion.value,
       mes: mesNum,
+      bono_orden_id: bonoFiltro,
       per_page: 50,
     })
-    filasSaludAyudas.value = (
-      mov.data as {
-        fecha_efectiva?: string
-        concepto?: string
-        importe_clp?: number
-        folio?: string
-        folio_origen?: string
-      }[]
-    ).map((m) => ({
+    type FilaAyudaApi = {
+      fecha_efectiva?: string
+      concepto?: string
+      importe_clp?: number
+      folio?: string
+      folio_origen?: string
+      orden_id?: number
+      beneficio_codigo?: string
+    }
+    const datos = mov.data as FilaAyudaApi[]
+    if (seccion.value === 'ayudas' && bonoFiltro === undefined) {
+      opcionesBonos.value = datos
+        .filter((m) => m.orden_id != null)
+        .map((m) => ({
+          orden_id: m.orden_id as number,
+          etiqueta: `${m.beneficio_codigo ?? m.concepto ?? 'Bono'} · ${clp(m.importe_clp ?? 0)}`,
+        }))
+    }
+    filasSaludAyudas.value = datos.map((m) => ({
       fecha: m.fecha_efectiva,
       concepto: m.concepto ?? m.folio_origen ?? m.folio,
       importe_clp: m.importe_clp,
@@ -224,6 +246,7 @@ async function generarExcel() {
               secciones: ['ayudas'],
               revision_cartola_ayudas: revisionAyudas.value,
               mes: mesNum,
+              ...(bonoOrdenId.value !== '' ? { bono_orden_id: Number(bonoOrdenId.value) } : {}),
             }
           : {
               tipo: 'CARTOLA_SOCIO',
@@ -290,9 +313,16 @@ async function generarExcel() {
         </label>
         <label class="field">
           <span>Mes (opcional)</span>
-          <select v-model="mes" data-testid="reportes-mes">
+          <select v-model="mes" data-testid="reportes-mes" @change="bonoOrdenId = ''">
             <option value="">Año completo</option>
             <option v-for="m in 12" :key="m" :value="m">{{ m }}</option>
+          </select>
+        </label>
+        <label v-if="seccion === 'ayudas' && opcionesBonos.length > 0" class="field">
+          <span>Bono (opcional)</span>
+          <select v-model="bonoOrdenId" data-testid="reportes-bono">
+            <option value="">Todos los bonos del período</option>
+            <option v-for="b in opcionesBonos" :key="b.orden_id" :value="b.orden_id">{{ b.etiqueta }}</option>
           </select>
         </label>
         <fieldset class="field" data-testid="reportes-seccion">
@@ -330,6 +360,7 @@ async function generarExcel() {
           <p class="muted">
             {{ socioSeleccionado?.nombre ?? 'Socio' }} · {{ anio }}
             <span v-if="mes !== ''"> · mes {{ mes }}</span>
+            <span v-if="seccion === 'ayudas' && bonoOrdenId !== ''"> · bono #{{ bonoOrdenId }}</span>
             · {{ seccion === 'salud' ? 'Salud' : seccion === 'ayudas' ? 'Ayudas/bonos' : 'Aportes' }}
             · {{ totalFilas }} fila(s) en origen
           </p>

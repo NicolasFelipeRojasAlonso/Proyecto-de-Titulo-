@@ -239,6 +239,63 @@ if ($sumaAyudasUi > 0 && $sumaAyudasXlsx !== $sumaAyudasUi) {
     throw new RuntimeException("ayudas xlsx suma {$sumaAyudasXlsx} != ui {$sumaAyudasUi}");
 }
 
+$bonoFiltroOk = 0;
+$mesAyudas = (int) ($meta['ayudas_mes_demo'] ?? 0);
+$bonosMes = $meta['bonos_demo_mes'] ?? [];
+if ($mesAyudas >= 1 && count($bonosMes) >= 2) {
+    $bonoMeta = $bonosMes[0];
+    $ordenFiltro = (int) $bonoMeta['orden_id'];
+    $importeFiltro = (int) $bonoMeta['importe_clp'];
+    $movFiltro = req('GET', $apiBase."/api/directorio/socios/{$socioId}/cartola/movimientos?anio={$anio}&seccion=ayudas&mes={$mesAyudas}&bono_orden_id={$ordenFiltro}&per_page=50", null, $adminToken);
+    if ($movFiltro['code'] !== 200 || count($movFiltro['body']['data'] ?? []) !== 1) {
+        throw new RuntimeException('filtro bono UI no devolvió 1 fila');
+    }
+    if ((int) ($movFiltro['body']['data'][0]['importe_clp'] ?? 0) !== $importeFiltro) {
+        throw new RuntimeException('importe filtro bono distinto al esperado');
+    }
+    $expFiltro = req('POST', $apiBase."/api/directorio/socios/{$socioId}/reportes/cartola", [
+        'tipo' => 'CARTOLA_SOCIO',
+        'anio' => $anio,
+        'secciones' => ['ayudas'],
+        'revision_cartola_ayudas' => $revAyudas,
+        'mes' => $mesAyudas,
+        'bono_orden_id' => $ordenFiltro,
+    ], $adminToken);
+    if ($expFiltro['code'] !== 201 && $expFiltro['code'] !== 200) {
+        throw new RuntimeException('export ayudas filtro '.$expFiltro['code']);
+    }
+    $idFiltro = $expFiltro['body']['data']['reporte_id'];
+    esperarReporte($apiBase, $adminToken, $idFiltro);
+    $dlF = curl_init($apiBase."/api/directorio/reportes/{$idFiltro}/descarga");
+    curl_setopt_array($dlF, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => ['Authorization: Bearer '.$adminToken, 'Accept: application/octet-stream'],
+    ]);
+    $xlsxF = curl_exec($dlF);
+    if ($xlsxF === false || strlen($xlsxF) < 200) {
+        throw new RuntimeException('descarga xlsx filtro vacía');
+    }
+    $tmpF = tempnam(sys_get_temp_dir(), 'muni_bf');
+    file_put_contents($tmpF, $xlsxF);
+    $hojaF = PhpOffice\PhpSpreadsheet\IOFactory::load($tmpF)->getSheetByName('Ayudas y bonos');
+    @unlink($tmpF);
+  if ($hojaF === null) {
+        throw new RuntimeException('xlsx filtro sin hoja ayudas');
+    }
+    $sumaFiltroXlsx = null;
+    for ($row = 1; $row <= 40; $row++) {
+        $label = (string) $hojaF->getCell("A{$row}")->getValue();
+        if (str_contains($label, 'Suma del bono seleccionado') || str_contains($label, 'Suma de ayudas listadas')) {
+            $sumaFiltroXlsx = (int) round((float) $hojaF->getCell("B{$row}")->getCalculatedValue());
+            break;
+        }
+    }
+    if ($sumaFiltroXlsx === null || $sumaFiltroXlsx !== $importeFiltro) {
+        throw new RuntimeException("xlsx filtro bono {$sumaFiltroXlsx} != {$importeFiltro}");
+    }
+    $bonoFiltroOk = 1;
+}
+
 $tesoResumen = req('GET', $apiBase."/api/directorio/socios/{$socioId}/cartola/resumen?anio={$anio}", null, $tesoToken);
 if ($tesoResumen['code'] !== 200) {
     throw new RuntimeException('tesorería resumen '.$tesoResumen['code']);
@@ -254,4 +311,14 @@ if ($expTeso['code'] !== 403) {
 }
 
 $git = $meta['git_ref'] ?? 'unknown';
-echo "VERIFY_DEMO_MUNICIPAL_REPORTES_OK git={$git} socio={$socioId} consumo={$consumo} suma_ui={$sumaUi} suma_xlsx={$sumaXlsx} ayudas_suma_ui={$sumaAyudasUi} ayudas_suma_xlsx={$sumaAyudasXlsx} tesoreria_export=403\n";
+$expTesoAyudas = req('POST', $apiBase."/api/directorio/socios/{$socioId}/reportes/cartola", [
+    'tipo' => 'CARTOLA_SOCIO',
+    'anio' => $anio,
+    'secciones' => ['ayudas'],
+    'revision_cartola_ayudas' => $revAyudas,
+], $tesoToken);
+if ($expTesoAyudas['code'] !== 403) {
+    throw new RuntimeException('tesorería export ayudas esperaba 403, got '.$expTesoAyudas['code']);
+}
+
+echo "VERIFY_DEMO_MUNICIPAL_REPORTES_OK git={$git} socio={$socioId} consumo={$consumo} suma_ui={$sumaUi} suma_xlsx={$sumaXlsx} ayudas_suma_ui={$sumaAyudasUi} ayudas_suma_xlsx={$sumaAyudasXlsx} bono_filtro_ok={$bonoFiltroOk} tesoreria_export=403\n";

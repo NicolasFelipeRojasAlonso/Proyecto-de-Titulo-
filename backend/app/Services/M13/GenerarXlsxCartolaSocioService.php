@@ -33,6 +33,9 @@ final class GenerarXlsxCartolaSocioService
         $secciones = $solicitud->secciones ?? [];
         $anio = (int) $solicitud->anio;
         $mes = isset($solicitud->parametros['mes']) ? (int) $solicitud->parametros['mes'] : null;
+        $bonoOrdenId = isset($solicitud->parametros['bono_orden_id'])
+            ? (int) $solicitud->parametros['bono_orden_id']
+            : null;
 
         $libro = new Spreadsheet;
         $this->layout->prepararLibro($libro);
@@ -40,6 +43,7 @@ final class GenerarXlsxCartolaSocioService
         $ctx = [
             'anio' => $anio,
             'mes' => $mes,
+            'bono_orden_id' => $bonoOrdenId,
             'secciones' => $secciones,
             'periodo_etiqueta' => $this->etiquetaPeriodo($anio, $mes),
             'emision' => Carbon::now(M14ResolucionVersionService::TZ),
@@ -52,7 +56,7 @@ final class GenerarXlsxCartolaSocioService
             ? $this->cartolaM10->movimientosSaludParaExport($socio, $anio, $mes)
             : [];
         $movimientosAyudas = in_array('ayudas', $secciones, true)
-            ? $this->cartolaM10->movimientosAyudasParaExport($socio, $anio, $mes)
+            ? $this->cartolaM10->movimientosAyudasParaExport($socio, $anio, $mes, $bonoOrdenId)
             : [];
         $resumenAportes = in_array('aportes', $secciones, true)
             ? $this->aportesM07->resumenSeccion($socio, $anio)
@@ -127,6 +131,9 @@ final class GenerarXlsxCartolaSocioService
         $filtro = $ctx['mes'] !== null
             ? sprintf('Mes %02d de %d', $ctx['mes'], $ctx['anio'])
             : 'Año completo';
+        if (! empty($ctx['bono_orden_id'])) {
+            $filtro .= sprintf(' · Bono orden #%d', (int) $ctx['bono_orden_id']);
+        }
         $this->layout->etiquetaValor($hoja, $f++, 'Filtros aplicados', $filtro);
 
         $f++;
@@ -241,13 +248,19 @@ final class GenerarXlsxCartolaSocioService
         $this->layout->pintarBandaTitulo($hoja, 'Detalle · Ayudas y bonos', self::COLS_AYUDAS);
         $f = 3;
         $this->layout->etiquetaValor($hoja, $f++, 'Período consultado', $ctx['periodo_etiqueta']);
+        if (! empty($ctx['bono_orden_id'])) {
+            $this->layout->etiquetaValor($hoja, $f++, 'Bono seleccionado (orden)', (int) $ctx['bono_orden_id']);
+        }
 
         $subtotal = array_sum(array_map(fn (array $m) => (int) ($m['importe_clp'] ?? 0), $movimientos));
         $f++;
+        $etiquetaSuma = ! empty($ctx['bono_orden_id'])
+            ? 'Suma del bono seleccionado CLP'
+            : ($ctx['mes'] !== null ? 'Suma de ayudas listadas (filtro mes) CLP' : 'Suma de ayudas listadas en el año CLP');
         $this->layout->etiquetaValor(
             $hoja,
             $f++,
-            $ctx['mes'] !== null ? 'Suma de ayudas listadas (filtro mes) CLP' : 'Suma de ayudas listadas en el año CLP',
+            $etiquetaSuma,
             $subtotal,
         );
         $this->layout->formatoClp($hoja, 'B'.($f - 1));

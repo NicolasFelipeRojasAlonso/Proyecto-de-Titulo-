@@ -30,7 +30,8 @@ final class SolicitarReporteCartolaDirectorioService
      *   revision_cartola?: string|null,
      *   revision_cartola_aportes?: string|null,
      *   revision_cartola_ayudas?: string|null,
-     *   mes?: int|null
+     *   mes?: int|null,
+     *   bono_orden_id?: int|null
      * }  $payload
      */
     public function ejecutar(User $directorio, int $socioId, array $payload, ?string $idempotencyKey): array
@@ -88,9 +89,17 @@ final class SolicitarReporteCartolaDirectorioService
         }
 
         $mes = isset($payload['mes']) ? (int) $payload['mes'] : null;
+        $bonoOrdenId = isset($payload['bono_orden_id']) ? (int) $payload['bono_orden_id'] : null;
+        $parametros = [];
+        if ($mes !== null) {
+            $parametros['mes'] = $mes;
+        }
+        if ($bonoOrdenId !== null && $bonoOrdenId > 0) {
+            $parametros['bono_orden_id'] = $bonoOrdenId;
+        }
         $operacionId = hash('sha256', 'M13|CARTOLA_DIR|'.$directorio->id.'|'.$socio->id.'|'.Str::uuid());
 
-        $solicitud = DB::transaction(function () use ($directorio, $socio, $anio, $secciones, $actuales, $mes, $idempotencyKey, $operacionId) {
+        $solicitud = DB::transaction(function () use ($directorio, $socio, $anio, $secciones, $actuales, $parametros, $idempotencyKey, $operacionId) {
             return ReporteSocioSolicitud::query()->create([
                 'public_id' => (string) Str::uuid(),
                 'tipo' => TipoReporteSocio::CartolaSocio,
@@ -98,7 +107,7 @@ final class SolicitarReporteCartolaDirectorioService
                 'solicitante_user_id' => $directorio->id,
                 'anio' => $anio,
                 'secciones' => $secciones,
-                'parametros' => $mes !== null ? ['mes' => $mes] : null,
+                'parametros' => $parametros !== [] ? $parametros : null,
                 'revision_salud' => $actuales['salud'],
                 'revision_aportes' => $actuales['aportes'],
                 'revision_ayudas' => $actuales['ayudas'],

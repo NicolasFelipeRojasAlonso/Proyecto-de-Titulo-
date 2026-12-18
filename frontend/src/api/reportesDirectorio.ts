@@ -18,7 +18,9 @@ export async function solicitarCartolaDirectorio(
     secciones: string[]
     revision_cartola?: string
     revision_cartola_aportes?: string
+    revision_cartola_ayudas?: string
     mes?: number
+    bono_orden_id?: number
   },
   idempotencyKey: string,
 ): Promise<ReporteDirectorioEstado> {
@@ -46,7 +48,9 @@ export async function exportarCartolaDirectorioConEspera(
     secciones: string[]
     revision_cartola?: string
     revision_cartola_aportes?: string
+    revision_cartola_ayudas?: string
     mes?: number
+    bono_orden_id?: number
   },
   idempotencyKey: string,
 ): Promise<string> {

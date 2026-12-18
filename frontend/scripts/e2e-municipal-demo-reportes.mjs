@@ -49,11 +49,25 @@ try {
   if (!preview.includes(String(meta.anio))) throw new Error('vista previa sin año')
 
   await page.getByTestId('reportes-seccion').getByLabel('Ayudas y bonos acreditados').check()
+  if (meta.ayudas_mes_demo) {
+    await page.getByTestId('reportes-mes').selectOption(String(meta.ayudas_mes_demo))
+  }
   await page.getByTestId('reportes-consultar').click()
   await page.waitForSelector('[data-testid="reportes-vista-previa"]', { timeout: 15000 })
-  const previewAyudas = await page.getByTestId('reportes-vista-previa').innerText()
-  if (meta.ayuda_esperada_clp && !previewAyudas.includes(String(meta.ayuda_esperada_clp).slice(0, 2))) {
-    throw new Error('Vista previa ayudas sin importe demo esperado')
+  const bonosDemo = meta.bonos_demo_mes ?? []
+  if (bonosDemo.length >= 2) {
+  await page.waitForSelector('[data-testid="reportes-bono"]', { timeout: 5000 })
+    const bono = bonosDemo[0]
+    await page.getByTestId('reportes-bono').selectOption(String(bono.orden_id))
+    await page.getByTestId('reportes-consultar').click()
+    await page.waitForSelector('[data-testid="reportes-vista-previa"]', { timeout: 15000 })
+    const previewFiltrada = await page.getByTestId('reportes-vista-previa').innerText()
+    if (!previewFiltrada.includes(String(bono.importe_clp))) {
+      throw new Error('Vista previa filtrada sin importe del bono seleccionado')
+    }
+    if (bonosDemo[1]?.importe_clp && previewFiltrada.includes(String(bonosDemo[1].importe_clp))) {
+      throw new Error('Vista previa filtrada incluye el otro bono del mes')
+    }
   }
   const exportAyudasEnabled = await page.getByTestId('reportes-exportar').isEnabled()
   if (!exportAyudasEnabled) throw new Error('RF-18: exportar ayudas/bonos debe estar habilitado para Administración')
@@ -76,7 +90,7 @@ try {
 
   const git = meta.git_ref ?? 'unknown'
   console.log(
-    `E2E_MUNICIPAL_DEMO_REPORTES_OK git=${git} socio=${meta.socio_id} ayudas_export_ok=1 tesoreria_consulta=1`,
+    `E2E_MUNICIPAL_DEMO_REPORTES_OK git=${git} socio=${meta.socio_id} ayudas_export_ok=1 bono_filtro_ok=${bonosDemo.length >= 2 ? 1 : 0} tesoreria_consulta=1`,
   )
 } finally {
   await browser.close()
