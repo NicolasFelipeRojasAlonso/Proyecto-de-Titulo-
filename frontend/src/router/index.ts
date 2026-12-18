@@ -6,7 +6,6 @@ import LoginView from '../views/LoginView.vue'
 import ActivacionCuentaView from '../views/ActivacionCuentaView.vue'
 import RecuperarAccesoView from '../views/RecuperarAccesoView.vue'
 import RecuperarConfirmarView from '../views/RecuperarConfirmarView.vue'
-import PlaceholderView from '../views/PlaceholderView.vue'
 import InicioView from '../views/socio/InicioView.vue'
 import PerfilView from '../views/socio/PerfilView.vue'
 import CargasView from '../views/socio/CargasView.vue'
@@ -146,11 +145,10 @@ const directorio: RouteRecordRaw[] = [
   {
     path: 'directorio/reportes',
     name: 'dir-reportes',
-    component: PlaceholderView,
+    component: () => import('../views/directorio/ReportesDirectorioView.vue'),
     meta: {
       titulo: 'Reportes',
       rol: 'directorio',
-      detalle: 'Consultas para el directorio. Esta pantalla se detallará en una siguiente iteración.',
     },
   },
   {

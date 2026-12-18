@@ -262,11 +262,12 @@
 | Export cartolas socio | `M13CartolaSaludExportTest`, `M13CartolaAportesExportTest`, E2E exports | `a6dbc1b`, `8df39dd` | OK |
 | CON-09 | `M13CartolaExportCon09Test`, `E2E_M13_CARTOLA_EXPORT_CON09_OK` | `4d5525a` | OK |
 | Directorio `CARTOLA_SOCIO` | `M13DirectorioCartolaExportTest`, E2E M10/M13 directorio | `be63253` | OK |
+| **PB-16 centro Reportes** | `ReportesDirectorioView.vue`; filtros socio/período/mes/sección (salud·ayudas·aportes); vista previa M10 + XLSX `CARTOLA_SOCIO`; permisos `cartola.*` / `reportes.reporte.exportar`; E2E `e2e-m13-reportes-directorio.mjs` + `prepare_e2e_m10_m13` incl. `socios.ficha.consultar`. **`E2E_M13_REPORTES_DIRECTORIO_OK socio=1 export_revocado_ui=1`** (API `8001` sync, Vite `5173`) | *(este corte)* | **OK** |
 
-| Estado demo | **Completo** en exportaciones de cartola (socio y ficha del directorio). |
-| Pendiente **municipal** | — |
-| Pendiente **de entrega de pantalla** | `/directorio/reportes` sigue en `PlaceholderView` («Consultas para el directorio»). No forma parte del alcance cerrado de M13: las exportaciones comprometidas ya están en la cartola del socio y en la ficha (`CARTOLA_SOCIO`). Lo que falta, si el municipio lo pide como pantalla propia, es esa consulta del directorio; no volver a construir la exportación XLSX. |
-| Siguiente acción | Regresión XLSX en releases que toquen cartola (INT-10). |
+| Estado demo | **Completo** en RF-18/PB-16 para **CARTOLA_SOCIO** (consulta + Excel alineado a filtros salud/aportes). |
+| Pendiente **municipal** | Catálogo [T] **SOCIOS_VIGENCIA**, **SOLICITUDES**, **BONOS_NOMINA** y export **BITACORA** (M13 p.3) — requieren acta sobre columnas, alcance y fuentes. **Ayudas/bonos**: vista previa M10 en pantalla Reportes; XLSX dedicado pendiente de **BONOS_NOMINA** [T] (no se marca completo). Plantillas Excel institucionales finales (decisión reunión 23-10-2026). |
+| Pendiente **técnico** | — |
+| Siguiente acción | Regresión XLSX en releases que toquen cartola (INT-10). Tras acta municipal, implementar informes [T] reutilizando el mismo patrón consulta→exportación. |
 
 ---
 
