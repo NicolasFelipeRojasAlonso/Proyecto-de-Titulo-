@@ -9,7 +9,9 @@ Base de datos **aislada** (`database/demo_municipal_peralillo.sqlite`). **No** u
 
 ## 1. Instalación en carpeta limpia
 
-Desde la raíz del repositorio (commit probado indicado en `database/.demo_municipal_peralillo_meta.json` tras el prepare):
+**Hash probado (sin push):** `0de3e91ace18de0dd05da5e6c64566144bdfd704` (sobre `5bad868`, rama `feature/roles-permisos`).
+
+Desde la raíz del repositorio (el campo `git_ref` en `database/.demo_municipal_peralillo_meta.json` se rellena al ejecutar el prepare o el instalador):
 
 ```bash
 DESTINO="/ruta/carpeta-limpia/peralillo-demo"
