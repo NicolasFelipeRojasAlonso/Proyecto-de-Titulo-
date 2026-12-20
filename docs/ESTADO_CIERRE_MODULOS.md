@@ -264,7 +264,7 @@
 | Directorio `CARTOLA_SOCIO` | `M13DirectorioCartolaExportTest`, E2E M10/M13 directorio | `be63253` | OK |
 | **PB-16 centro Reportes** | `ReportesDirectorioView.vue`; filtros socio/período/mes/sección (salud·ayudas·aportes); vista previa M10 + XLSX `CARTOLA_SOCIO`; permisos `cartola.*` / `reportes.reporte.exportar`; E2E `e2e-m13-reportes-directorio.mjs` + `prepare_e2e_m10_m13` incl. `socios.ficha.consultar`. **`E2E_M13_REPORTES_DIRECTORIO_OK socio=1 export_revocado_ui=1`** (API `8001` sync, Vite `5173`) | `5bad868` | **OK** |
 | **RF-18 filtro bono/ayudas + Excel** | Selector **`bono_orden_id`** (M10/M09/M13); demo **NACIMIENTO + ESCOLARIDAD** mismo mes; vista previa = XLSX por bono. `M13CartolaAyudasExportTest::export_ayudas_filtra_bono_orden_mismo_mes`; verify **`bono_filtro_ok=1`**; E2E **`bono_filtro_ok=1`**. **BONOS_NOMINA** [T] nómina masiva pendiente. | `037c6e8` | **OK** (cartola individual) |
-| **Paquete demo municipal** | `instalar-demo-limpia.sh` + prepare con acreditación M05→M09 (`DemoAyudaAcreditadaSynth`). Carpeta limpia `/tmp/peralillo-demo-rf18-clean`: verify salud+ayudas + **tesoreria_export=403**; E2E 5174/8011. | `c1049dd` | **OK** |
+| **Paquete demo municipal** | `generar-paquete-correo.sh`, `instalar-demo-limpia.sh`, `verificar-entrega-municipal.sh`, `docs/ENTREGA_MUNICIPAL_PERALILLO.md` | *(entrega)* | **OK** piloto |
 
 | Estado demo | **Completo** en RF-18/PB-16 para **CARTOLA_SOCIO** (salud, **ayudas/bonos**, aportes) en consulta + Excel alineado a filtros de pantalla. |
 | Pendiente **municipal** | Catálogo [T] **SOCIOS_VIGENCIA**, **SOLICITUDES**, **BONOS_NOMINA** y export **BITACORA** (M13 p.3). Plantillas Excel institucionales finales (decisión reunión 23-10-2026). |
@@ -345,6 +345,16 @@ No se incluyen en el conteo **por módulo** (15).
 3. **M15 productivo** — Cola/cron `m15:evaluar-escalaciones` + correo institucional (sin bloquear demo CP09/17/18).
 
 ---
+
+## Entrega municipal Peralillo (piloto correo)
+
+| Ítem | Documento / script |
+|------|-------------------|
+| Resumen entrega | [`ENTREGA_MUNICIPAL_PERALILLO.md`](ENTREGA_MUNICIPAL_PERALILLO.md) |
+| Informes M13 [T] sin acta | [`PREGUNTAS_ALCANCE_M13_REPORTES.md`](PREGUNTAS_ALCANCE_M13_REPORTES.md) |
+| `.tar.gz` | `deploy/paquete-municipal/dist/peralillo-bienestar-entrega-*.tar.gz` |
+
+**Cierre alcance:** M01–M15 demo sintético **completo**; producción municipal y catálogo Reportes [T] fuera de este paquete.
 
 ## Referencia PDF por módulo
 

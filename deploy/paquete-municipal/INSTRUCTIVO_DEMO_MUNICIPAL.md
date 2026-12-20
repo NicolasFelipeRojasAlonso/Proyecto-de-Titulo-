@@ -2,6 +2,8 @@
 
 Base de datos **aislada** (`database/demo_municipal_peralillo.sqlite`). **No** usar ni sobrescribir `database/database.sqlite` del entorno de desarrollo.
 
+**Entrega por correo:** generar `deploy/paquete-municipal/dist/*.tar.gz` con `./deploy/paquete-municipal/generar-paquete-correo.sh`. Resumen: `docs/ENTREGA_MUNICIPAL_PERALILLO.md`. Configuración ejemplo: `deploy/paquete-municipal/configuracion-demo.env.example`.
+
 ## Requisitos
 
 - PHP 8.2+, Composer, Node.js 20+, npm
@@ -78,7 +80,7 @@ NODE_PATH=../docs/evidencias-ea2/node_modules \
 
 ## 6. RF-18 — filtro por bono / ayudas y Excel
 
-En **Reportes**, sección **Ayudas y bonos acreditados**: la **vista previa** y el **Excel** (`CARTOLA_SOCIO`, hoja «Ayudas y bonos») usan la misma consulta (socio, año, mes opcional). La demo municipal incluye un bono acreditado para **María Venegas** (`prepare_demo_municipal_sqlite.php`). El informe masivo **BONOS_NOMINA** [T] (nómina por lote) sigue sujeto a acta.
+En **Reportes**, sección **Ayudas y bonos acreditados**: misma consulta M10/M09 en vista previa y Excel (`bono_orden_id` opcional). La demo carga **NACIMIENTO + ESCOLARIDAD** en el mismo mes para **María Venegas**; use mes vigente, consulte y elija un bono en el selector. **BONOS_NOMINA** [T] (nómina por lote) sigue sujeto a acta.
 
 ## 7. Flujo manual sugerido
 
