@@ -11,6 +11,14 @@ const meta = JSON.parse(readFileSync(metaPath, 'utf8'))
 const apiBase = process.env.E2E_API_BASE ?? 'http://127.0.0.1:8010'
 const webBase = process.env.E2E_WEB_BASE ?? 'http://127.0.0.1:5173'
 
+function clpEs(valor) {
+  return new Intl.NumberFormat('es-CL', {
+    style: 'currency',
+    currency: 'CLP',
+    maximumFractionDigits: 0,
+  }).format(valor)
+}
+
 async function launchChromium() {
   try {
     return await chromium.launch({ headless: true })
@@ -56,16 +64,18 @@ try {
   await page.waitForSelector('[data-testid="reportes-vista-previa"]', { timeout: 15000 })
   const bonosDemo = meta.bonos_demo_mes ?? []
   if (bonosDemo.length >= 2) {
-  await page.waitForSelector('[data-testid="reportes-bono"]', { timeout: 5000 })
+    await page.waitForSelector('[data-testid="reportes-bono"]', { timeout: 5000 })
     const bono = bonosDemo[0]
     await page.getByTestId('reportes-bono').selectOption(String(bono.orden_id))
     await page.getByTestId('reportes-consultar').click()
     await page.waitForSelector('[data-testid="reportes-vista-previa"]', { timeout: 15000 })
     const previewFiltrada = await page.getByTestId('reportes-vista-previa').innerText()
-    if (!previewFiltrada.includes(String(bono.importe_clp))) {
+    const importeBono = clpEs(bono.importe_clp)
+    const importeOtro = bonosDemo[1]?.importe_clp ? clpEs(bonosDemo[1].importe_clp) : ''
+    if (!previewFiltrada.includes(importeBono)) {
       throw new Error('Vista previa filtrada sin importe del bono seleccionado')
     }
-    if (bonosDemo[1]?.importe_clp && previewFiltrada.includes(String(bonosDemo[1].importe_clp))) {
+    if (importeOtro && previewFiltrada.includes(importeOtro)) {
       throw new Error('Vista previa filtrada incluye el otro bono del mes')
     }
   }
