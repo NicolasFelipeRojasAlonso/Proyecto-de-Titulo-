@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Guion defensa EA3 — Peralillo (14:30)</title>
+  <style>
+    @page { margin: 18mm 16mm; }
+    body { font-family: "Segoe UI", system-ui, sans-serif; font-size: 10.5pt; line-height: 1.35; color: #1a1a1a; max-width: 100%; }
+    h1 { font-size: 16pt; margin: 0 0 4px; color: #0d3b66; }
+    h2 { font-size: 12pt; margin: 18px 0 8px; color: #0d3b66; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+    h3 { font-size: 10.5pt; margin: 12px 0 6px; }
+    p.meta { color: #444; margin: 0 0 12px; font-size: 9.5pt; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 9.5pt; }
+    th, td { border: 1px solid #bbb; padding: 5px 7px; vertical-align: top; }
+    th { background: #e8f0f8; text-align: left; font-weight: 600; }
+    code { font-size: 9pt; background: #f4f4f4; padding: 1px 4px; border-radius: 2px; }
+    .bloque { background: #f9fafb; border-left: 4px solid #0d3b66; padding: 8px 12px; margin: 10px 0; }
+    ul { margin: 6px 0; padding-left: 18px; }
+    .footer { margin-top: 20px; font-size: 8.5pt; color: #666; }
+  </style>
+</head>
+<body>
+  <h1>Guion defensa EA3 — Portal Comité de Bienestar Peralillo</h1>
+  <p class="meta">
+    <strong>Duración:</strong> 14:30 (3 × 4:50) &nbsp;|&nbsp;
+    <strong>Cámaras:</strong> las tres encendidas &nbsp;|&nbsp;
+    <strong>Reparto:</strong> A solicita · B revisa y aprueba · C registra pago, cartola y cierre
+  </p>
+
+  <h2>Entorno demo municipal</h2>
+  <table>
+    <tr><th>Ítem</th><th>Valor</th></tr>
+    <tr><td>SQLite aislada</td><td><code>backend/database/demo_municipal_peralillo.sqlite</code></td></tr>
+    <tr><td>Regenerar</td><td><code>cd backend && php scripts/prepare_demo_municipal_sqlite.php</code></td></tr>
+    <tr><td>API (puerto 8010)</td><td><code>php scripts/serve_e2e_sqlite.php database/demo_municipal_peralillo.sqlite 8010</code></td></tr>
+    <tr><td>Frontend</td><td><code>VITE_DEV_API_TARGET=http://127.0.0.1:8010 npm run dev -- --port 5173</code></td></tr>
+    <tr><td>Clave</td><td><code>Peralillo2026</code></td></tr>
+  </table>
+  <p>Tras <code>prepare</code> existe folio <strong>000001</strong> (María Venegas, medicamentos <strong>$18.500</strong>, pagado <strong>TR-DEMO-MUNI</strong>). En vivo se crea una <strong>segunda</strong> solicitud; usar el <strong>folio que muestre la app</strong> (habitual <strong>000002</strong>).</p>
+
+  <h2>Cuentas y rutas</h2>
+  <table>
+    <tr><th>Rol</th><th>Correo</th><th>Uso</th></tr>
+    <tr><td>Socia</td><td><code>maria.venegas@peralillo.demo</code></td><td><strong>María Venegas</strong> — solicitud y cartola</td></tr>
+    <tr><td>Directorio</td><td><code>administracion@peralillo.demo</code></td><td>Revisar y <strong>Aprobar solicitud</strong></td></tr>
+    <tr><td>Tesorería</td><td><code>tesoreria@peralillo.demo</code></td><td>Solo consulta; <strong>no</strong> aprobar reembolso en matriz demo</td></tr>
+  </table>
+  <ul>
+    <li><strong>Pago salud:</strong> <code>/directorio/solicitudes/{id}</code> → <strong>Registrar pago</strong> (panel lateral).</li>
+    <li><strong>Finanzas:</strong> solo consulta egresos ya registrados.</li>
+    <li><strong>Nueva solicitud:</strong> Consulta médica, <strong>$25.000</strong>, Fonasa, últimos 7 días.</li>
+  </ul>
+
+  <h2>Bloque 1 — 0:00 a 4:50 — Integrante A</h2>
+  <div class="bloque">Socia solicita reembolso</div>
+  <table>
+    <tr><th>Tiempo</th><th>Decir</th><th>Pantalla</th><th>Paso</th></tr>
+    <tr><td>0:00–0:45</td><td>Presentación: demo municipal, flujo HU-03 completo.</td><td><code>/login</code></td><td>—</td></tr>
+    <tr><td>0:45–1:30</td><td>Ingreso como socia.</td><td>maria.venegas@peralillo.demo</td><td>Entrar</td></tr>
+    <tr><td>1:30–3:30</td><td>RF-05/07/08; nueva consulta $25.000 (base ya tiene 000001 pagada).</td><td><code>/socio/reembolsos</code></td><td>Anotar folio</td></tr>
+    <tr><td>3:30–4:30</td><td>Pendiente de revisión; cupo reservado.</td><td><code>/socio/solicitudes</code></td><td>—</td></tr>
+    <tr><td>4:30–4:50</td><td>Paso a B (Administración).</td><td>—</td><td>B comparte</td></tr>
+  </table>
+
+  <h2>Bloque 2 — 4:50 a 9:40 — Integrante B</h2>
+  <div class="bloque">Directorio revisa y aprueba</div>
+  <table>
+    <tr><th>Tiempo</th><th>Decir</th><th>Pantalla</th><th>Paso</th></tr>
+    <tr><td>4:50–5:40</td><td>Login administración.</td><td><code>administracion@peralillo.demo</code></td><td>Entrar</td></tr>
+    <tr><td>5:40–7:20</td><td>Abrir folio de María (el de pantalla).</td><td><code>/directorio/solicitudes/{id}</code></td><td>Revisar</td></tr>
+    <tr><td>7:20–8:50</td><td><strong>Aprobar solicitud</strong> → pago pendiente.</td><td>Revisión</td><td>RF-09/10</td></tr>
+    <tr><td>8:50–9:40</td><td>Pago lo hace C en esta pantalla, no Finanzas.</td><td>Botón Registrar pago (sin pulsar)</td><td>Paso a C</td></tr>
+  </table>
+
+  <h2>Bloque 3 — 9:40 a 14:30 — Integrante C</h2>
+  <div class="bloque">Registrar pago, cartola, cierre</div>
+  <table>
+    <tr><th>Tiempo</th><th>Decir</th><th>Pantalla</th><th>Paso</th></tr>
+    <tr><td>9:40–11:30</td><td>Registrar transferencia (ej. TR-DEMO-DEF), $25.000.</td><td><code>/directorio/solicitudes/{id}</code></td><td>Pagada</td></tr>
+    <tr><td>11:30–12:40</td><td>(Opcional) Egreso en Finanzas, solo lectura.</td><td><code>/directorio/finanzas</code></td><td>—</td></tr>
+    <tr><td>12:40–13:50</td><td>María ve cartola RF-18 (000001 + nuevo pago).</td><td><code>/socio/cartola</code></td><td>—</td></tr>
+    <tr><td>13:50–14:10</td><td>Cierre: flujo, pruebas, demo sintético.</td><td>Cartola</td><td>—</td></tr>
+    <tr><td>14:10–14:30</td><td><strong>Extra único:</strong> Excel en <code>/directorio/reportes</code> (recomendado) <em>o</em> pago por lote Finanzas.</td><td>Reportes / Finanzas</td><td>Despedida</td></tr>
+  </table>
+
+  <h2>Plan B</h2>
+  <p>Capturas en <code>docs/evidencias-ea2/</code> si falla la demo en vivo.</p>
+
+  <p class="footer">Portal Comité de Bienestar — Municipalidad de Peralillo · Guion EA3 TIP-INF-401 · Datos de demostración.</p>
+</body>
+</html>

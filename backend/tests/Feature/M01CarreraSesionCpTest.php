@@ -26,7 +26,9 @@ class M01CarreraSesionCpTest extends TestCase
     protected function setUp(): void
     {
         $this->sqliteCarrera = dirname(__DIR__, 2).'/database/m01_carrera_cp_'.bin2hex(random_bytes(6)).'.sqlite';
-        @unlink($this->sqliteCarrera);
+        if (is_file($this->sqliteCarrera)) {
+            unlink($this->sqliteCarrera);
+        }
         touch($this->sqliteCarrera);
         putenv('DB_DATABASE='.$this->sqliteCarrera);
         $_ENV['DB_DATABASE'] = $this->sqliteCarrera;
@@ -53,7 +55,7 @@ class M01CarreraSesionCpTest extends TestCase
         Config::set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
         if (isset($this->sqliteCarrera) && is_file($this->sqliteCarrera)) {
-            @unlink($this->sqliteCarrera);
+            unlink($this->sqliteCarrera);
         }
         parent::tearDown();
     }

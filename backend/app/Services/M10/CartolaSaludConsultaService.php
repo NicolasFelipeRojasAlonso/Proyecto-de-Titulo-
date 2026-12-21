@@ -43,9 +43,28 @@ final class CartolaSaludConsultaService
     /**
      * @return array{data: list<array<string, mixed>>, meta: array<string, mixed>}
      */
-    public function ayudasBeneficio(Socio $socio, int $anio, int $page, int $perPage): array
+    public function ayudasBeneficio(
+        Socio $socio,
+        int $anio,
+        int $page,
+        int $perPage,
+        ?int $mes = null,
+        ?int $bonoOrdenId = null,
+    ): array {
+        return $this->ayudasM09->listarAcreditados($socio, $anio, $page, $perPage, $mes, $bonoOrdenId);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function movimientosAyudasParaExport(Socio $socio, int $anio, ?int $mes = null, ?int $bonoOrdenId = null): array
     {
-        return $this->ayudasM09->listarAcreditados($socio, $anio, $page, $perPage);
+        return $this->ayudasM09->listarAcreditadosParaExport($socio, $anio, $mes, $bonoOrdenId);
+    }
+
+    public function revisionCartolaAyudas(Socio $socio, int $anio): string
+    {
+        return $this->ayudasM09->revisionCartolaAyudas($socio, $anio);
     }
 
     /**

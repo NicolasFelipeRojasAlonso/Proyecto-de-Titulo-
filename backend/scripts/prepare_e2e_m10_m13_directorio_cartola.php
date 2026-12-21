@@ -31,6 +31,7 @@ Tests\Support\M11EscenarioSynth::matrizSeguridadAdmin($politicaId);
 Tests\Support\M11EscenarioSynth::evidenciaActoPolitica(91099);
 Tests\Support\M11EscenarioSynth::vincularRolCupo($politicaId, 2, 'FUNCIONAL_REF');
 foreach ([
+    'socios.ficha.consultar',
     'cartola.cartola.consultar',
     'cartola.movimiento.consultar',
     'reportes.reporte.exportar',

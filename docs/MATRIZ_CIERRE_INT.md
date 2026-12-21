@@ -1,6 +1,6 @@
 # Matriz de cierre · integración INT-01 … INT-12
 
-Ámbito: rama `feature/roles-permisos`, datos **sintéticos** (`local`/`testing`). Corte auditoría módulos: **`ab7a75b`** (véase [`ESTADO_CIERRE_MODULOS.md`](ESTADO_CIERRE_MODULOS.md)). HEAD historial INT-04 PV-10 (subsanación M04).  
+Ámbito: rama `feature/roles-permisos`, datos **sintéticos** (`local`/`testing`). Entrega municipal piloto: [`ENTREGA_MUNICIPAL_PERALILLO.md`](ENTREGA_MUNICIPAL_PERALILLO.md). Corte módulos: [`ESTADO_CIERRE_MODULOS.md`](ESTADO_CIERRE_MODULOS.md) **15/15 demo**.  
 Decisiones municipales: [`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MUNICIPALES_PENDIENTES.md). **PV-10 productivo** sigue **Pen** (municipal).
 
 Leyenda: **V** verificado · **P** parcial · **Pen** pendiente · **B** bloqueado (aprobación municipal).
@@ -16,7 +16,7 @@ Leyenda: **V** verificado · **P** parcial · **Pen** pendiente · **B** bloquea
 | INT-07 | M05→M09 beneficio → M10 cartola | V | `dd2b3b2`, `M09BeneficioCartolaAcreditacionTest`, `E2E_M09_M10_BENEFICIO_PAGO_OK` | Idempotencia orden; sin duplicar pago |
 | INT-08 | M07 abono/conciliación/reverso CON-09 + M12 | V | `ead3a5d`, `AportesReversoTest`, `E2E_M07_M12_AUDITORIA_ABONO_OK` | Reverso único; piloto M11 **B** en producción |
 | INT-09 | M06 bonos → M09 acreditación parcial | V | `d0b9db3`, `M06BonosDespachoAcreditacionTest`, `E2E_M06_FINANZAS_CARTOLA_OK` | Homologación Excel **P** (LOT productivo) |
-| INT-10 | M10/M13 export cartola CON-09 | V | `4d5525a`, `M13CartolaExportCon09Test`, `E2E_M13_CARTOLA_EXPORT_CON09_OK` | Consumo neto vs historial en XLSX |
+| INT-10 | M10/M13 export cartola CON-09 + RF-18 ayudas/bono | V | `4d5525a`, `M13CartolaAyudasExportTest`, `VERIFY_DEMO_MUNICIPAL_REPORTES_OK` **`bono_filtro_ok=1`** | UI/XLSX alineados; filtro `bono_orden_id` por bono acreditado |
 | INT-11 | M12 consulta bitácora multi-módulo | V | `dadd8f4`, `M12ConsultaBitacoraApiTest`, `E2E_M12_AUDITORIA_OK` | Lectura directorio; sanitización |
 | INT-12 | M15 avisos + escalación antigüedad + correo simulado | V | `81cf1d3`, `M15CorreoEntregaTest`, `M15AntiguedadBandejaTest`, `E2E_M15_ESCALACION_OK` | Demo: bordes antigüedad, deduplicación, respuesta **incierta**; transporte productivo **B** |
 

@@ -46,7 +46,7 @@ final class DescargarReporteCartolaSocioService
 
         if ($this->revisiones->datosObsoletos($solicitud, $socio)) {
             $act = $this->revisiones->revisionesActuales($socio, (int) $solicitud->anio, $solicitud->secciones ?? []);
-            throw new ReporteCartolaRevisionObsoletaException($act['salud'], $act['aportes']);
+            throw new ReporteCartolaRevisionObsoletaException($act['salud'], $act['aportes'], $act['ayudas']);
         }
 
         if ($solicitud->estado !== EstadoReporteSocio::Listo || $solicitud->archivo_ruta === null) {

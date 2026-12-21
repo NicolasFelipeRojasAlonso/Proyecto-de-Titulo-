@@ -56,7 +56,12 @@ export const menuDirectorioGrupos: NavGroup[] = [
   {
     titulo: 'Administración',
     items: [
-      { label: 'Reportes', to: '/directorio/reportes', icon: 'reportes' },
+      {
+        label: 'Reportes',
+        to: '/directorio/reportes',
+        icon: 'reportes',
+        permisosM11: ['cartola.cartola.consultar', 'reportes.reporte.exportar'],
+      },
       {
         label: 'Usuarios',
         to: '/directorio/usuarios',

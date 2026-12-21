@@ -23,7 +23,9 @@ class M02IncorporacionInc10DualTest extends TestCase
     protected function setUp(): void
     {
         $this->sqliteInc10 = dirname(__DIR__, 2).'/database/m02_inc10_dual_'.bin2hex(random_bytes(6)).'.sqlite';
-        @unlink($this->sqliteInc10);
+        if (is_file($this->sqliteInc10)) {
+            unlink($this->sqliteInc10);
+        }
         touch($this->sqliteInc10);
         putenv('DB_DATABASE='.$this->sqliteInc10);
         $_ENV['DB_DATABASE'] = $this->sqliteInc10;
@@ -50,7 +52,7 @@ class M02IncorporacionInc10DualTest extends TestCase
         Config::set('database.connections.sqlite.database', ':memory:');
         DB::purge('sqlite');
         if (isset($this->sqliteInc10) && is_file($this->sqliteInc10)) {
-            @unlink($this->sqliteInc10);
+            unlink($this->sqliteInc10);
         }
         parent::tearDown();
     }

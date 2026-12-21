@@ -30,7 +30,9 @@ class DirectorioReportesController extends Controller
                     'secciones.*' => ['string'],
                     'revision_cartola' => ['nullable', 'string'],
                     'revision_cartola_aportes' => ['nullable', 'string'],
+                    'revision_cartola_ayudas' => ['nullable', 'string'],
                     'mes' => ['nullable', 'integer', 'min:1', 'max:12'],
+                    'bono_orden_id' => ['nullable', 'integer', 'min:1'],
                 ]),
                 $request->header('Idempotency-Key'),
             );
@@ -40,6 +42,7 @@ class DirectorioReportesController extends Controller
                 'code' => 'CARTOLA_ACTUALIZADA',
                 'revision_cartola' => $e->revisionCartola,
                 'revision_cartola_aportes' => $e->revisionCartolaAportes,
+                'revision_cartola_ayudas' => $e->revisionCartolaAyudas,
             ], 409);
         } catch (HttpException $e) {
             return response()->json(['message' => $e->getMessage()], $e->getStatusCode());
@@ -63,6 +66,7 @@ class DirectorioReportesController extends Controller
                 'code' => 'CARTOLA_ACTUALIZADA',
                 'revision_cartola' => $e->revisionCartola,
                 'revision_cartola_aportes' => $e->revisionCartolaAportes,
+                'revision_cartola_ayudas' => $e->revisionCartolaAyudas,
             ], 409);
         } catch (HttpException $e) {
             return response()->json(['message' => $e->getMessage()], $e->getStatusCode());

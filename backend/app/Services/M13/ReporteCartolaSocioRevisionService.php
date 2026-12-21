@@ -16,7 +16,7 @@ final class ReporteCartolaSocioRevisionService
 
     /**
      * @param  list<string>  $secciones
-     * @return array{salud: string|null, aportes: string|null}
+     * @return array{salud: string|null, aportes: string|null, ayudas: string|null}
      */
     public function revisionesActuales(Socio $socio, int $anio, array $secciones): array
     {
@@ -26,6 +26,9 @@ final class ReporteCartolaSocioRevisionService
                 : null,
             'aportes' => in_array('aportes', $secciones, true)
                 ? $this->aportesM07->resumenSeccion($socio, $anio)['revision_cartola'] ?? null
+                : null,
+            'ayudas' => in_array('ayudas', $secciones, true)
+                ? $this->cartolaM10->revisionCartolaAyudas($socio, $anio)
                 : null,
         ];
     }
@@ -38,6 +41,9 @@ final class ReporteCartolaSocioRevisionService
             return true;
         }
         if ($solicitud->revision_aportes !== null && $actuales['aportes'] !== $solicitud->revision_aportes) {
+            return true;
+        }
+        if ($solicitud->revision_ayudas !== null && $actuales['ayudas'] !== $solicitud->revision_ayudas) {
             return true;
         }
 

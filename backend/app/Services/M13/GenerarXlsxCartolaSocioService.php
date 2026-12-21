@@ -19,6 +19,8 @@ final class GenerarXlsxCartolaSocioService
 
     private const COLS_APORTES = 7;
 
+    private const COLS_AYUDAS = 7;
+
     public function __construct(
         private readonly CartolaSaludConsultaService $cartolaM10,
         private readonly SaludCupoProyeccionService $cupoM04,
@@ -31,6 +33,9 @@ final class GenerarXlsxCartolaSocioService
         $secciones = $solicitud->secciones ?? [];
         $anio = (int) $solicitud->anio;
         $mes = isset($solicitud->parametros['mes']) ? (int) $solicitud->parametros['mes'] : null;
+        $bonoOrdenId = isset($solicitud->parametros['bono_orden_id'])
+            ? (int) $solicitud->parametros['bono_orden_id']
+            : null;
 
         $libro = new Spreadsheet;
         $this->layout->prepararLibro($libro);
@@ -38,6 +43,7 @@ final class GenerarXlsxCartolaSocioService
         $ctx = [
             'anio' => $anio,
             'mes' => $mes,
+            'bono_orden_id' => $bonoOrdenId,
             'secciones' => $secciones,
             'periodo_etiqueta' => $this->etiquetaPeriodo($anio, $mes),
             'emision' => Carbon::now(M14ResolucionVersionService::TZ),
@@ -49,20 +55,33 @@ final class GenerarXlsxCartolaSocioService
         $movimientosSalud = in_array('salud', $secciones, true)
             ? $this->cartolaM10->movimientosSaludParaExport($socio, $anio, $mes)
             : [];
+        $movimientosAyudas = in_array('ayudas', $secciones, true)
+            ? $this->cartolaM10->movimientosAyudasParaExport($socio, $anio, $mes, $bonoOrdenId)
+            : [];
         $resumenAportes = in_array('aportes', $secciones, true)
             ? $this->aportesM07->resumenSeccion($socio, $anio)
+            : null;
+        $resumenAyudas = in_array('ayudas', $secciones, true)
+            ? $this->cartolaM10->resumen($socio, $anio)['ayudas']
             : null;
 
         $idx = 0;
         $hojaResumen = $libro->getActiveSheet();
         $hojaResumen->setTitle('Resumen');
-        $this->pintarResumen($hojaResumen, $ctx, $resumenSalud, $resumenAportes, $secciones);
+        $this->pintarResumen($hojaResumen, $ctx, $resumenSalud, $resumenAportes, $resumenAyudas, $secciones);
         $idx++;
 
         if (in_array('salud', $secciones, true)) {
             $hoja = $libro->createSheet($idx);
             $hoja->setTitle('Salud');
             $this->pintarSalud($hoja, $ctx, $movimientosSalud);
+            $idx++;
+        }
+
+        if (in_array('ayudas', $secciones, true)) {
+            $hoja = $libro->createSheet($idx);
+            $hoja->setTitle('Ayudas y bonos');
+            $this->pintarAyudas($hoja, $ctx, $movimientosAyudas);
             $idx++;
         }
 
@@ -80,12 +99,14 @@ final class GenerarXlsxCartolaSocioService
      * @param  list<string>  $secciones
      * @param  array<string, mixed>|null  $resumenSalud
      * @param  array<string, mixed>|null  $resumenAportes
+     * @param  array<string, mixed>|null  $resumenAyudas
      */
     private function pintarResumen(
         Worksheet $hoja,
         array $ctx,
         ?array $resumenSalud,
         ?array $resumenAportes,
+        ?array $resumenAyudas,
         array $secciones,
     ): void {
         $this->layout->pintarBandaTitulo($hoja, 'Cartola individual del socio', 6);
@@ -102,6 +123,7 @@ final class GenerarXlsxCartolaSocioService
         );
         $nombres = array_map(fn (string $s) => match ($s) {
             'salud' => 'Salud (reembolsos y cupo)',
+            'ayudas' => 'Ayudas y bonos acreditados',
             'aportes' => 'Aportes municipales',
             default => ucfirst($s),
         }, $secciones);
@@ -109,6 +131,9 @@ final class GenerarXlsxCartolaSocioService
         $filtro = $ctx['mes'] !== null
             ? sprintf('Mes %02d de %d', $ctx['mes'], $ctx['anio'])
             : 'Año completo';
+        if (! empty($ctx['bono_orden_id'])) {
+            $filtro .= sprintf(' · Bono orden #%d', (int) $ctx['bono_orden_id']);
+        }
         $this->layout->etiquetaValor($hoja, $f++, 'Filtros aplicados', $filtro);
 
         $f++;
@@ -117,6 +142,9 @@ final class GenerarXlsxCartolaSocioService
         $f++;
         if (in_array('salud', $secciones, true)) {
             $this->layout->etiquetaValor($hoja, $f++, 'Fuente salud (M10/M04)', 'Disponible');
+        }
+        if (in_array('ayudas', $secciones, true)) {
+            $this->layout->etiquetaValor($hoja, $f++, 'Fuente ayudas/bonos (M09/M10)', 'Disponible');
         }
         if (in_array('aportes', $secciones, true) && $resumenAportes !== null) {
             $estado = match ($resumenAportes['estado'] ?? '') {
@@ -141,6 +169,15 @@ final class GenerarXlsxCartolaSocioService
             $this->layout->etiquetaValor($hoja, $f++, 'Reservado CLP', (int) $resumenSalud['reservado_clp']);
             $this->layout->formatoClp($hoja, 'B'.($f - 1));
             $this->layout->etiquetaValor($hoja, $f++, 'Consumo neto anual CLP', (int) $resumenSalud['consumo_neto_clp']);
+            $this->layout->formatoClp($hoja, 'B'.($f - 1));
+        }
+
+        if ($resumenAyudas !== null && in_array('ayudas', $secciones, true)) {
+            $f++;
+            $hoja->setCellValue('A'.$f, 'Ayudas y bonos acreditados (año)');
+            $hoja->getStyle('A'.$f)->getFont()->setBold(true)->setSize(12);
+            $f++;
+            $this->layout->etiquetaValor($hoja, $f++, 'Total acreditado CLP', (int) ($resumenAyudas['total_acreditado_clp'] ?? 0));
             $this->layout->formatoClp($hoja, 'B'.($f - 1));
         }
 
@@ -201,6 +238,66 @@ final class GenerarXlsxCartolaSocioService
         $ultima = $fila - 1;
         $this->layout->filasAlternadas($hoja, $filaDatos, $ultima, self::COLS_SALUD);
         $this->layout->autofiltroSiHayDatos($hoja, $filaEncabezado, $ultima, self::COLS_SALUD);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $movimientos
+     */
+    private function pintarAyudas(Worksheet $hoja, array $ctx, array $movimientos): void
+    {
+        $this->layout->pintarBandaTitulo($hoja, 'Detalle · Ayudas y bonos', self::COLS_AYUDAS);
+        $f = 3;
+        $this->layout->etiquetaValor($hoja, $f++, 'Período consultado', $ctx['periodo_etiqueta']);
+        if (! empty($ctx['bono_orden_id'])) {
+            $this->layout->etiquetaValor($hoja, $f++, 'Bono seleccionado (orden)', (int) $ctx['bono_orden_id']);
+        }
+
+        $subtotal = array_sum(array_map(fn (array $m) => (int) ($m['importe_clp'] ?? 0), $movimientos));
+        $f++;
+        $etiquetaSuma = ! empty($ctx['bono_orden_id'])
+            ? 'Suma del bono seleccionado CLP'
+            : ($ctx['mes'] !== null ? 'Suma de ayudas listadas (filtro mes) CLP' : 'Suma de ayudas listadas en el año CLP');
+        $this->layout->etiquetaValor(
+            $hoja,
+            $f++,
+            $etiquetaSuma,
+            $subtotal,
+        );
+        $this->layout->formatoClp($hoja, 'B'.($f - 1));
+
+        $filaEncabezado = $f + 1;
+        $encabezados = ['Fecha', 'Concepto', 'Medio', 'Folio origen', 'Monto CLP', 'Estado', 'Referencia pago'];
+        $filaDatos = $this->layout->encabezadoTabla($hoja, $filaEncabezado, $encabezados);
+        $this->layout->anchoColumnasLegible($hoja, [
+            'A' => 12, 'B' => 28, 'C' => 14, 'D' => 16, 'E' => 14, 'F' => 14, 'G' => 18,
+        ]);
+
+        if ($movimientos === []) {
+            $this->layout->mensajeVacio(
+                $hoja,
+                $filaDatos,
+                'No hay ayudas o bonos acreditados para el período seleccionado.',
+                self::COLS_AYUDAS,
+            );
+
+            return;
+        }
+
+        $fila = $filaDatos;
+        foreach ($movimientos as $mov) {
+            $this->layout->escribirFecha($hoja, 'A'.$fila, (string) ($mov['fecha_efectiva'] ?? ''));
+            $hoja->setCellValue('B'.$fila, $mov['concepto'] ?? '');
+            $hoja->setCellValue('C'.$fila, $mov['medio'] ?? 'transferencia');
+            $this->layout->escribirTexto($hoja, 'D'.$fila, (string) ($mov['folio'] ?? $mov['folio_origen'] ?? ''));
+            $this->layout->escribirClp($hoja, 'E'.$fila, (int) ($mov['importe_clp'] ?? 0));
+            $hoja->setCellValue('F'.$fila, $mov['estado_etiqueta'] ?? 'Acreditado');
+            $this->layout->escribirTexto($hoja, 'G'.$fila, (string) ($mov['referencia'] ?? ''));
+            $fila++;
+        }
+
+        $ultima = $fila - 1;
+        $this->layout->filasAlternadas($hoja, $filaDatos, $ultima, self::COLS_AYUDAS);
+        $this->layout->autofiltroSiHayDatos($hoja, $filaEncabezado, $ultima, self::COLS_AYUDAS);
     }
 
     private function pintarAportes(Worksheet $hoja, array $ctx, Socio $socio): void

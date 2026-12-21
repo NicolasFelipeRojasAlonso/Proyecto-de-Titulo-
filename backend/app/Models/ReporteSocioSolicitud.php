@@ -21,6 +21,7 @@ class ReporteSocioSolicitud extends Model
         'parametros',
         'revision_salud',
         'revision_aportes',
+        'revision_ayudas',
         'idempotency_key',
         'estado',
         'resultado_codigo',

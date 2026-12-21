@@ -56,9 +56,29 @@ final class M09OrdenPagoBeneficioService
             $q->where('estado', strtoupper($estado));
         }
         $paginator = $q->orderByDesc('id')->paginate($perPage, ['*'], 'page', $page);
+        $items = $paginator->items();
+        $partidaIds = collect($items)->pluck('liquidacion_partida_id')->filter()->unique()->values()->all();
+        $liquidacionPorPartida = [];
+        if ($partidaIds !== []) {
+            $liquidacionPorPartida = M06LiquidacionPartida::query()
+                ->whereIn('id', $partidaIds)
+                ->with('revision:id,liquidacion_id')
+                ->get()
+                ->mapWithKeys(function (M06LiquidacionPartida $p) {
+                    $lid = $p->revision?->liquidacion_id;
+
+                    return [$p->id => $lid !== null ? (int) $lid : null];
+                })
+                ->all();
+        }
 
         return [
-            'data' => collect($paginator->items())->map(fn (M09OrdenPago $o) => $this->proyectarOrden($o))->all(),
+            'data' => collect($items)->map(function (M09OrdenPago $o) use ($liquidacionPorPartida) {
+                $partidaId = $o->liquidacion_partida_id;
+                $liquidacionId = $partidaId !== null ? ($liquidacionPorPartida[$partidaId] ?? null) : null;
+
+                return $this->proyectarOrden($o, $liquidacionId);
+            })->all(),
             'meta' => [
                 'current_page' => $paginator->currentPage(),
                 'per_page' => $paginator->perPage(),
@@ -465,13 +485,14 @@ final class M09OrdenPagoBeneficioService
     /**
      * @return array<string, mixed>
      */
-    private function proyectarOrden(M09OrdenPago $o): array
+    private function proyectarOrden(M09OrdenPago $o, ?int $liquidacionId = null): array
     {
         return [
             'orden_id' => (int) $o->id,
             'entrega_id' => (int) $o->entrega_beneficio_id,
             'beneficio_solicitud_id' => $o->beneficio_solicitud_id !== null ? (int) $o->beneficio_solicitud_id : null,
             'liquidacion_partida_id' => $o->liquidacion_partida_id !== null ? (int) $o->liquidacion_partida_id : null,
+            'liquidacion_id' => $liquidacionId,
             'folio_origen' => $o->folio_origen,
             'concepto' => $o->concepto,
             'importe_clp' => (int) $o->importe_clp,

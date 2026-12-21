@@ -10,12 +10,17 @@ export interface OrdenPagoItem {
   importe_clp: number
   revision: number
   estado: string
+  liquidacion_partida_id?: number | null
+  liquidacion_id?: number | null
+  movimiento_financiero_id?: number | null
   socio: { id: number; nombre?: string; run?: string }
 }
 
 export interface EntregaPendiente {
   entrega_id: number
-  beneficio_solicitud_id: number
+  beneficio_solicitud_id: number | null
+  liquidacion_partida_id?: number | null
+  origen_modulo?: string | null
   importe_clp: number
   origen_folio: string | null
   estado: string
@@ -25,8 +30,11 @@ export async function listarEntregasPendientes(): Promise<{ data: EntregaPendien
   return apiFetch('/directorio/finanzas/entregas/pendientes')
 }
 
-export async function listarOrdenesPago(page = 1): Promise<{ data: OrdenPagoItem[]; meta: Record<string, unknown> }> {
-  return apiFetch(`/directorio/finanzas/ordenes?page=${page}`)
+export async function listarOrdenesPago(
+  page = 1,
+  perPage = 50,
+): Promise<{ data: OrdenPagoItem[]; meta: Record<string, unknown> }> {
+  return apiFetch(`/directorio/finanzas/ordenes?page=${page}&per_page=${perPage}`)
 }
 
 export async function recibirEntregaBeneficio(entregaId: number, idempotencyKey: string): Promise<{ data: OrdenPagoItem }> {

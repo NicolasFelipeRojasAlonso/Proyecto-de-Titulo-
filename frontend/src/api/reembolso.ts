@@ -60,6 +60,12 @@ export interface CartolaResumenM10 {
       estado: string
       revision_cartola: string | null
     }
+    ayudas?: {
+      estado: string
+      total_acreditado_clp: number
+      anio: number
+      revision_cartola: string
+    }
   }
 }
 

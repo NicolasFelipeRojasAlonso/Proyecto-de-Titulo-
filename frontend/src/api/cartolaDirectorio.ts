@@ -8,11 +8,20 @@ export async function fetchCartolaDirectorioResumen(socioId: number, anio: numbe
 
 export async function fetchCartolaDirectorioMovimientos(
   socioId: number,
-  params: { anio: number; seccion?: 'salud' | 'ayudas'; page?: number; per_page?: number },
+  params: {
+    anio: number
+    seccion?: 'salud' | 'ayudas'
+    mes?: number
+    bono_orden_id?: number
+    page?: number
+    per_page?: number
+  },
 ) {
   const q = new URLSearchParams()
   q.set('anio', String(params.anio))
   q.set('seccion', params.seccion ?? 'salud')
+  if (params.mes != null) q.set('mes', String(params.mes))
+  if (params.bono_orden_id != null) q.set('bono_orden_id', String(params.bono_orden_id))
   if (params.page != null) q.set('page', String(params.page))
   if (params.per_page != null) q.set('per_page', String(params.per_page))
   return apiFetch<{ data: unknown[]; meta: { total: number } }>(

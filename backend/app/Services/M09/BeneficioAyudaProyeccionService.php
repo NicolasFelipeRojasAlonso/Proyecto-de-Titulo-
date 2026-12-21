@@ -23,19 +23,34 @@ final class BeneficioAyudaProyeccionService
             'estado' => 'DISPONIBLE',
             'total_acreditado_clp' => $total,
             'anio' => $anio,
+            'revision_cartola' => $this->revisionCartolaAyudas($socio, $anio),
         ];
+    }
+
+    public function revisionCartolaAyudas(Socio $socio, int $anio): string
+    {
+        $ultimo = M09OrdenPago::query()
+            ->where('socio_id', $socio->id)
+            ->where('estado', 'PAGADO_ACREDITADO')
+            ->whereYear('fecha_pago_efectiva', $anio)
+            ->max('updated_at');
+
+        return hash('sha256', 'cartola-ayudas|'.$socio->id.'|'.$anio.'|'.($ultimo ?? 'vacio'));
     }
 
     /**
      * @return array{data: list<array<string, mixed>>, meta: array<string, mixed>}
      */
-    public function listarAcreditados(Socio $socio, int $anio, int $page, int $perPage): array
-    {
-        $q = M09OrdenPago::query()
-            ->where('socio_id', $socio->id)
-            ->where('estado', 'PAGADO_ACREDITADO')
-            ->whereYear('fecha_pago_efectiva', $anio)
-            ->orderByDesc('fecha_pago_efectiva')
+    public function listarAcreditados(
+        Socio $socio,
+        int $anio,
+        int $page,
+        int $perPage,
+        ?int $mes = null,
+        ?int $bonoOrdenId = null,
+    ): array {
+        $q = $this->consultaAcreditados($socio, $anio, $mes, $bonoOrdenId)->with('solicitud');
+        $q->orderByDesc('fecha_pago_efectiva')
             ->orderByDesc('id');
 
         /** @var LengthAwarePaginator<int, M09OrdenPago> $paginator */
@@ -48,8 +63,47 @@ final class BeneficioAyudaProyeccionService
                 'per_page' => $paginator->perPage(),
                 'total' => $paginator->total(),
                 'anio' => $anio,
+                'revision_cartola' => $this->revisionCartolaAyudas($socio, $anio),
             ],
         ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function listarAcreditadosParaExport(Socio $socio, int $anio, ?int $mes = null, ?int $bonoOrdenId = null): array
+    {
+        return $this->consultaAcreditados($socio, $anio, $mes, $bonoOrdenId)
+            ->with('solicitud')
+            ->orderByDesc('fecha_pago_efectiva')
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (M09OrdenPago $o) => array_merge($this->mapearAyuda($o, true), [
+                'folio' => $o->folio_origen,
+                'referencia' => $o->referencia_pago ?? $o->folio_origen,
+                'medio' => 'transferencia',
+            ]))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Builder<M09OrdenPago>
+     */
+    private function consultaAcreditados(Socio $socio, int $anio, ?int $mes, ?int $bonoOrdenId)
+    {
+        $q = M09OrdenPago::query()
+            ->where('socio_id', $socio->id)
+            ->where('estado', 'PAGADO_ACREDITADO')
+            ->whereYear('fecha_pago_efectiva', $anio);
+        if ($mes !== null && $mes >= 1 && $mes <= 12) {
+            $q->whereMonth('fecha_pago_efectiva', $mes);
+        }
+        if ($bonoOrdenId !== null && $bonoOrdenId > 0) {
+            $q->where('id', $bonoOrdenId);
+        }
+
+        return $q;
     }
 
     public function ayudaPropia(Socio $socio, string $movimientoId): ?M09OrdenPago
@@ -79,7 +133,11 @@ final class BeneficioAyudaProyeccionService
      */
     private function mapearAyuda(M09OrdenPago $o, bool $detalle = false): array
     {
+        $codigoBono = $o->solicitud?->beneficio_codigo;
+
         $base = [
+            'orden_id' => (int) $o->id,
+            'beneficio_codigo' => $codigoBono,
             'movimiento_id' => $o->cartola_movimiento_id,
             'concepto' => $o->concepto,
             'importe_clp' => (int) $o->importe_clp,

@@ -27,6 +27,7 @@ final class SolicitarReporteCartolaSocioService
      *   secciones: list<string>,
      *   revision_cartola?: string|null,
      *   revision_cartola_aportes?: string|null,
+     *   revision_cartola_ayudas?: string|null,
      *   mes?: int|null
      * }  $payload
      */
@@ -75,11 +76,26 @@ final class SolicitarReporteCartolaSocioService
             }
         }
 
+        if (in_array('ayudas', $secciones, true)) {
+            $esperada = $payload['revision_cartola_ayudas'] ?? '';
+            if ($esperada === '' || ! hash_equals($actuales['ayudas'] ?? '', $esperada)) {
+                throw new ReporteCartolaRevisionObsoletaException(null, null, $actuales['ayudas']);
+            }
+        }
+
         $mes = isset($payload['mes']) ? (int) $payload['mes'] : null;
+        $bonoOrdenId = isset($payload['bono_orden_id']) ? (int) $payload['bono_orden_id'] : null;
+        $parametros = [];
+        if ($mes !== null) {
+            $parametros['mes'] = $mes;
+        }
+        if ($bonoOrdenId !== null && $bonoOrdenId > 0) {
+            $parametros['bono_orden_id'] = $bonoOrdenId;
+        }
         $operacionId = hash('sha256', 'M13|CARTOLA|'.$user->id.'|'.Str::uuid());
 
         /** @var ReporteSocioSolicitud $solicitud */
-        $solicitud = DB::transaction(function () use ($user, $socio, $anio, $secciones, $actuales, $mes, $idempotencyKey, $operacionId) {
+        $solicitud = DB::transaction(function () use ($user, $socio, $anio, $secciones, $actuales, $parametros, $idempotencyKey, $operacionId) {
             $solicitud = ReporteSocioSolicitud::query()->create([
                 'public_id' => (string) Str::uuid(),
                 'tipo' => TipoReporteSocio::CartolaSocio,
@@ -87,9 +103,10 @@ final class SolicitarReporteCartolaSocioService
                 'solicitante_user_id' => $user->id,
                 'anio' => $anio,
                 'secciones' => $secciones,
-                'parametros' => $mes !== null ? ['mes' => $mes] : null,
+                'parametros' => $parametros !== [] ? $parametros : null,
                 'revision_salud' => $actuales['salud'],
                 'revision_aportes' => $actuales['aportes'],
+                'revision_ayudas' => $actuales['ayudas'],
                 'idempotency_key' => $idempotencyKey ?: null,
                 'estado' => EstadoReporteSocio::EnCola,
                 'operacion_id' => $operacionId,
