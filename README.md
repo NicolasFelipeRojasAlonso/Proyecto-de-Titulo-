@@ -56,3 +56,54 @@ Credenciales **solo demostración** (desarrollo): ver `backend/database/seeders/
 cd backend && php artisan test
 cd frontend && npm run build
 ```
+
+## Demo municipal Peralillo (EA3)
+
+Piloto con **datos ficticios** para defensa y verificación de entrega. No sustituye instalación productiva.
+
+### Desarrollo local (guion 14:30)
+
+```bash
+# 1) Regenerar SQLite demo aislada
+cd backend
+php scripts/prepare_demo_municipal_sqlite.php
+
+# 2) API sobre esa base (puerto 8010 recomendado en guion)
+php scripts/serve_e2e_sqlite.php database/demo_municipal_peralillo.sqlite 8010
+
+# 3) Frontend (otra terminal) — el proxy debe apuntar al mismo puerto API
+cd frontend
+VITE_DEV_API_TARGET=http://127.0.0.1:8010 npm run dev -- --port 5173
+```
+
+| Ítem | Valor demo |
+|------|------------|
+| Clave usuarios demo | `Peralillo2026` |
+| Socia | `maria.venegas@peralillo.demo` |
+| Directorio | `administracion@peralillo.demo` |
+| Tesorería | `tesoreria@peralillo.demo` |
+
+Guion y pasos de pantalla: [`docs/GUION_DEFENSA_EA3_14m30.md`](docs/GUION_DEFENSA_EA3_14m30.md) · manual PDF: [`docs/ea3/Manual_Usuario_EA3_Peralillo.pdf`](docs/ea3/Manual_Usuario_EA3_Peralillo.pdf).
+
+### Paquete `.tar.gz` e integridad
+
+```bash
+cd deploy/paquete-municipal
+./generar-paquete-correo.sh   # genera dist/*.tar.gz (no versionar el .tar.gz en Git)
+sha256sum -c dist/peralillo-bienestar-entrega-*.tar.gz.sha256
+tar -xOf dist/peralillo-bienestar-entrega-*.tar.gz peralillo-bienestar/MANIFIESTO_ENTREGA.txt | rg '^git_ref='
+```
+
+La referencia canónica de versión es **`git_ref`** en `MANIFIESTO_ENTREGA.txt` (coincide con el prefijo del nombre del archivo).
+
+### Verificar instalación limpia
+
+Tras extraer el paquete en una carpeta (ej. `/tmp/peralillo-bienestar`):
+
+```bash
+./deploy/paquete-municipal/verificar-entrega-municipal.sh /tmp/peralillo-bienestar
+```
+
+Esperado: regeneración demo, `verify_demo_municipal_reportes.php` OK y build frontend. Variable opcional: `VERIFY_ENTREGA_API_PORT` (por defecto **8015**).
+
+Documentación técnica EA3: [`docs/ea3/INDICE_EA3.md`](docs/ea3/INDICE_EA3.md).

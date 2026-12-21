@@ -67,3 +67,5 @@ deploy/paquete-municipal/dist/*.tar.gz
 # Evidencias: dependencias locales del script de capturas
 docs/evidencias-ea2/node_modules/
 docs/evidencias-ea2/package-lock.json
+docs/ea3/node_modules/
+docs/ea3/package-lock.json
