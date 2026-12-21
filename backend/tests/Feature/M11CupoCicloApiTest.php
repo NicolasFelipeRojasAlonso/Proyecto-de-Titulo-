@@ -250,11 +250,12 @@ class M11CupoCicloApiTest extends TestCase
         Sanctum::actingAs($this->adminOperador());
         $u = User::factory()->create(['rol' => RolUsuario::Directorio]);
         $v = M11EscenarioSynth::versionControl();
+        $desdeAt = now('UTC')->toIso8601String();
 
         $r1 = $this->postJson('/api/directorio/seguridad/cupos/2/asignar', [
             'version_control' => $v,
             'usuario_id' => $u->id,
-            'desde_at' => now('UTC')->toIso8601String(),
+            'desde_at' => $desdeAt,
             'motivo' => 'Idem',
             'evidencia_id' => 5001,
         ], $this->headers('idem-2'))->assertCreated();
@@ -262,7 +263,7 @@ class M11CupoCicloApiTest extends TestCase
         $r2 = $this->postJson('/api/directorio/seguridad/cupos/2/asignar', [
             'version_control' => $v,
             'usuario_id' => $u->id,
-            'desde_at' => now('UTC')->toIso8601String(),
+            'desde_at' => $desdeAt,
             'motivo' => 'Idem',
             'evidencia_id' => 5001,
         ], $this->headers('idem-2'))->assertCreated();
@@ -273,7 +274,7 @@ class M11CupoCicloApiTest extends TestCase
         $this->postJson('/api/directorio/seguridad/cupos/2/asignar', [
             'version_control' => $v,
             'usuario_id' => $u->id,
-            'desde_at' => now('UTC')->toIso8601String(),
+            'desde_at' => $desdeAt,
             'motivo' => 'Otro motivo',
             'evidencia_id' => 5001,
         ], $this->headers('idem-2'))
