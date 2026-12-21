@@ -6,8 +6,8 @@
 
 | Ítem | Valor |
 |------|--------|
-| **Commit** | `56980b710cf44ee93c2e4c74bab64ba7e451041c` |
-| **Paquete `.tar.gz`** | `deploy/paquete-municipal/dist/peralillo-bienestar-entrega-20261221-56980b710cf4.tar.gz` |
+| **Commit** | `e3cb37007a8b37794937f27196df965584879475` |
+| **Paquete `.tar.gz`** | `deploy/paquete-municipal/dist/peralillo-bienestar-entrega-20261221-e3cb37007a8b.tar.gz` |
 | Commit núcleo RF-18 + E2E CLP | `e7145092ef6dbf09f0cac53207e8c3d321f897ef` |
 | Commit M11 idempotencia (test) | `83733998a73e84059207b7cfbab181538a927578` |
 | Instalación limpia QA | `/tmp/peralillo-qa-cierre-8373399` (tarball `8373399…`; re-validado PHPUnit post-cierre) |
@@ -17,10 +17,10 @@
 ### Instalación limpia (reproducir)
 
 ```bash
-tar -xzf deploy/paquete-municipal/dist/peralillo-bienestar-entrega-20261221-56980b710cf4.tar.gz -C /tmp/destino --strip-components=1
+tar -xzf deploy/paquete-municipal/dist/peralillo-bienestar-entrega-20261221-e3cb37007a8b.tar.gz -C /tmp/destino --strip-components=1
 cd /tmp/destino/backend && composer install --ignore-platform-reqs
 cd ../frontend && npm ci && npm run build
-cd ../backend && DEMO_MUNICIPAL_GIT_REF=56980b710cf4 php scripts/prepare_demo_municipal_sqlite.php
+cd ../backend && DEMO_MUNICIPAL_GIT_REF=e3cb37007a8b php scripts/prepare_demo_municipal_sqlite.php
 php artisan test
 ./deploy/paquete-municipal/qa-cierre-int-instalacion.sh   # requiere `npx playwright install chromium`
 ```
