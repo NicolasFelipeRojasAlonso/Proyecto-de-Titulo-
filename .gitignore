@@ -61,6 +61,9 @@ Thumbs.db
 /prototipo-peralillo/
 /tatus --short
 
+# Paquetes generados (checksum .sha256 sí puede versionarse aparte si se publica fuera de dist/)
+deploy/paquete-municipal/dist/*.tar.gz
+
 # Evidencias: dependencias locales del script de capturas
 docs/evidencias-ea2/node_modules/
 docs/evidencias-ea2/package-lock.json
