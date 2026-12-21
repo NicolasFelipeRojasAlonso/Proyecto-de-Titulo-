@@ -6,8 +6,9 @@
 
 | Ítem | Valor |
 |------|--------|
-| **Commit** | `cc2c8c8a4c818a4daba8e35c5ea7fce4d2d1be45` |
-| **Paquete `.tar.gz`** | `deploy/paquete-municipal/dist/peralillo-bienestar-entrega-20261221-cc2c8c8a4c81.tar.gz` |
+| **Commit** | `e38ac632ef136695803cad4cd5f63eb1b033322c` |
+| **Paquete `.tar.gz`** | `deploy/paquete-municipal/dist/peralillo-bienestar-entrega-20261221-e38ac632ef13.tar.gz` |
+| **SHA-256** | `87d04878bde0789290732a0eaee4680a6b476b5ecfba91fc2864c2d6e916f318` |
 | Commit núcleo RF-18 + E2E CLP | `e7145092ef6dbf09f0cac53207e8c3d321f897ef` |
 | Commit M11 idempotencia (test) | `83733998a73e84059207b7cfbab181538a927578` |
 | Instalación limpia QA | `/tmp/peralillo-qa-cierre-8373399` (tarball `8373399…`; re-validado PHPUnit post-cierre) |
@@ -20,7 +21,7 @@
 tar -xzf deploy/paquete-municipal/dist/peralillo-bienestar-entrega-20261221-cc2c8c8a4c81.tar.gz -C /tmp/destino --strip-components=1
 cd /tmp/destino/backend && composer install --ignore-platform-reqs
 cd ../frontend && npm ci && npm run build
-cd ../backend && DEMO_MUNICIPAL_GIT_REF=e3cb37007a8b php scripts/prepare_demo_municipal_sqlite.php
+cd ../backend && DEMO_MUNICIPAL_GIT_REF=cc2c8c8a4c81 php scripts/prepare_demo_municipal_sqlite.php
 php artisan test
 ./deploy/paquete-municipal/qa-cierre-int-instalacion.sh   # requiere `npx playwright install chromium`
 ```
@@ -106,4 +107,4 @@ Sin cambio respecto a [`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MU
 
 ## Conclusión
 
-El paquete **`e3cb37007a8b`** cierra el QA del piloto municipal con **SQLite aislada**, **481 tests** estables tras corrección M11, **INT-01…12** acreditados por **PHPUnit/API**, y **RF-18** revalidado en navegador (verify + E2E municipal). Listo para envío local; mejoras opcionales: robustecer orquestación E2E (login UI con token como INT-07/10) y ejecutar CP12 con margen de barrera en CI lento.
+El paquete **`cc2c8c8a4c81`** cierra el QA del piloto municipal con **SQLite aislada**, **481 tests** estables tras corrección M11, **INT-01…12** acreditados por **PHPUnit/API**, y **RF-18** revalidado en navegador (verify + E2E municipal). Listo para envío local; mejoras opcionales: robustecer orquestación E2E (login UI con token como INT-07/10) y ejecutar CP12 con margen de barrera en CI lento.
