@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Ejecutar desde la raíz de una instalación limpia del paquete municipal (backend/ y frontend/).
-set -euo pipefail
+set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 LOG="${QA_INT_LOG:-/tmp/qa-int-cierre.log}"
@@ -34,7 +34,7 @@ start_vite() {
     sleep 0.5
   done
   log "FAIL vite no responde en 5173"
-  exit 1
+  return 1
 }
 
 serve_sqlite() {
@@ -46,13 +46,18 @@ serve_sqlite() {
     php scripts/serve_e2e_sqlite.php "$sqlite_path" "$API_PORT" >>"$LOG" 2>&1
   ) &
   SERVE_PID=$!
-  sleep 2
-  curl -sf -o /dev/null -w "%{http_code}" -X POST "$API_BASE/api/auth/login" \
+  for _ in $(seq 1 40); do
+  local code
+  code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$API_BASE/api/auth/login" \
     -H 'Content-Type: application/json' -H 'Accept: application/json' \
-    -d '{"email":"x@y.z","password":"x","perfil":"directorio"}' | grep -qE '^(422|401|403|503|200)' || {
-    log "FAIL API $API_BASE no responde tras serve"
-    exit 1
-  }
+    -d '{"email":"x@y.z","password":"x","perfil":"directorio"}' 2>/dev/null || echo 000)
+  if [[ "$code" =~ ^(200|401|403|422|503)$ ]]; then
+    return 0
+  fi
+  sleep 0.5
+  done
+  log "FAIL API $API_BASE no responde tras serve (último código $code)"
+  return 1
 }
 
 run_phpunit_filter() {
@@ -76,8 +81,8 @@ run_e2e_prepare() {
   log "=== $id E2E: $script ==="
   cd "$ROOT/backend"
   eval "$extra_env" php "scripts/$prepare" >>"$LOG" 2>&1
-  serve_sqlite "database/$sqlite_rel"
-  start_vite "$API_BASE"
+  serve_sqlite "database/$sqlite_rel" || return 1
+  start_vite "$API_BASE" || return 1
   cd "$ROOT/frontend"
   if ! command -v node >/dev/null; then
     log "FAIL $id E2E: node no disponible"
@@ -86,6 +91,7 @@ run_e2e_prepare() {
   if [[ ! -d node_modules/playwright ]]; then
     npm install playwright@^1.65.1 --no-save >>"$LOG" 2>&1
   fi
+  npx playwright install chromium >>"$LOG" 2>&1 || true
   if eval "E2E_API_BASE=$API_BASE E2E_WEB_BASE=$WEB_BASE $extra_env node scripts/$script" >>"$LOG" 2>&1; then
     grep '^E2E_' "$LOG" | tail -1 | tee -a "$LOG"
     log "PASS $id E2E"
