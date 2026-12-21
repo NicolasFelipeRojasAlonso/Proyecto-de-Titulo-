@@ -41,6 +41,6 @@ cp "$MANIFIESTO" "$TMP/peralillo-bienestar/MANIFIESTO_ENTREGA.txt"
 
 tar -C "$TMP" -czf "$DIST/$ARCHIVO" peralillo-bienestar
 
-sha256sum "$DIST/$ARCHIVO" >"$DIST/$ARCHIVO.sha256"
+( cd "$DIST" && sha256sum "$ARCHIVO" >"$ARCHIVO.sha256" )
 
 echo "GENERAR_PAQUETE_CORREO_OK archivo=$DIST/$ARCHIVO checksum=$DIST/$ARCHIVO.sha256 git_ref=$HASH bytes=$(wc -c <"$DIST/$ARCHIVO")"
