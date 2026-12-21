@@ -6,24 +6,27 @@
 
 | Ítem | Valor |
 |------|--------|
-| **Commit** | `e38ac632ef136695803cad4cd5f63eb1b033322c` |
-| **Paquete `.tar.gz`** | `deploy/paquete-municipal/dist/peralillo-bienestar-entrega-20261221-e38ac632ef13.tar.gz` |
-| **SHA-256** | `87d04878bde0789290732a0eaee4680a6b476b5ecfba91fc2864c2d6e916f318` |
+| **Identidad del paquete** | Campo **`git_ref`** en `MANIFIESTO_ENTREGA.txt` (raíz del `.tar.gz`). Es la referencia canónica; el prefijo del nombre del archivo (`…-XXXXXXXXXXXX.tar.gz`) coincide con los primeros 12 caracteres de ese `git_ref`. |
+| **Archivo comprimido** | `deploy/paquete-municipal/dist/peralillo-bienestar-entrega-<fecha>-<prefijo>.tar.gz` (generado con `generar-paquete-correo.sh`) |
+| **Integridad (nombre + SHA-256)** | Archivo homónimo **`.tar.gz.sha256`** junto al comprimido en `deploy/paquete-municipal/dist/` (escrito **después** de `tar`; formato `sha256sum`) |
 | Commit núcleo RF-18 + E2E CLP | `e7145092ef6dbf09f0cac53207e8c3d321f897ef` |
 | Commit M11 idempotencia (test) | `83733998a73e84059207b7cfbab181538a927578` |
-| Instalación limpia QA | `/tmp/peralillo-qa-cierre-8373399` (tarball `8373399…`; re-validado PHPUnit post-cierre) |
 | Script INT en paquete | `deploy/paquete-municipal/qa-cierre-int-instalacion.sh` |
-| Log orquestación INT | `/tmp/qa-int-cierre-8373399.log` |
+| Log orquestación INT (corrida QA) | `/tmp/qa-int-cierre-8373399.log` |
 
 ### Instalación limpia (reproducir)
 
+Tras verificar el checksum (`sha256sum -c …/archivo.tar.gz.sha256`), extraer y comprobar que `git_ref` del manifiesto coincide con el paquete esperado:
+
 ```bash
-tar -xzf deploy/paquete-municipal/dist/peralillo-bienestar-entrega-20261221-cc2c8c8a4c81.tar.gz -C /tmp/destino --strip-components=1
+cd deploy/paquete-municipal
+./generar-paquete-correo.sh   # o usar el .tar.gz ya generado
+sha256sum -c dist/peralillo-bienestar-entrega-*.tar.gz.sha256
+tar -xzf dist/peralillo-bienestar-entrega-<fecha>-<prefijo>.tar.gz -C /tmp/destino --strip-components=1
+tar -xOf dist/peralillo-bienestar-entrega-<fecha>-<prefijo>.tar.gz peralillo-bienestar/MANIFIESTO_ENTREGA.txt | rg '^git_ref='
 cd /tmp/destino/backend && composer install --ignore-platform-reqs
 cd ../frontend && npm ci && npm run build
-cd ../backend && DEMO_MUNICIPAL_GIT_REF=cc2c8c8a4c81 php scripts/prepare_demo_municipal_sqlite.php
-php artisan test
-./deploy/paquete-municipal/qa-cierre-int-instalacion.sh   # requiere `npx playwright install chromium`
+./deploy/paquete-municipal/verificar-entrega-municipal.sh /tmp/destino
 ```
 
 ---
@@ -107,4 +110,4 @@ Sin cambio respecto a [`APROBACIONES_MUNICIPALES_PENDIENTES.md`](APROBACIONES_MU
 
 ## Conclusión
 
-El paquete **`cc2c8c8a4c81`** cierra el QA del piloto municipal con **SQLite aislada**, **481 tests** estables tras corrección M11, **INT-01…12** acreditados por **PHPUnit/API**, y **RF-18** revalidado en navegador (verify + E2E municipal). Listo para envío local; mejoras opcionales: robustecer orquestación E2E (login UI con token como INT-07/10) y ejecutar CP12 con margen de barrera en CI lento.
+El piloto municipal queda cerrado en QA con **SQLite aislada**, **481 tests** estables tras corrección M11, **INT-01…12** acreditados por **PHPUnit/API**, y **RF-18** revalidado en navegador (verify + E2E municipal). El artefacto de envío se identifica por el **`git_ref` del manifiesto** y se valida con el **`.sha256` externo**. Listo para envío local; mejoras opcionales: robustecer orquestación E2E (login UI con token como INT-07/10) y ejecutar CP12 con margen de barrera en CI lento.
