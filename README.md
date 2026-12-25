@@ -83,7 +83,9 @@ VITE_DEV_API_TARGET=http://127.0.0.1:8010 npm run dev -- --port 5173
 | Directorio | `administracion@peralillo.demo` |
 | Tesorería | `tesoreria@peralillo.demo` |
 
-Guion y pasos de pantalla: [`docs/GUION_DEFENSA_EA3_14m30.md`](docs/GUION_DEFENSA_EA3_14m30.md) · manual PDF: [`docs/ea3/Manual_Usuario_EA3_Peralillo.pdf`](docs/ea3/Manual_Usuario_EA3_Peralillo.pdf).
+Guion y pasos de pantalla: [`docs/GUION_DEFENSA_EA3_14m30.md`](docs/GUION_DEFENSA_EA3_14m30.md).
+
+**Documentación EVA (EA3):** [`docs/ea3/INDICE_EA3.md`](docs/ea3/INDICE_EA3.md) · diagramas [`docs/ea3/diagramas-flujo/`](docs/ea3/diagramas-flujo/) · informe [`docs/ea3/informe/Informe_Ejecutivo_EA3_Peralillo.pdf`](docs/ea3/informe/Informe_Ejecutivo_EA3_Peralillo.pdf) · manual [`docs/ea3/manual-usuario/Manual_Usuario_EA3_Peralillo.pdf`](docs/ea3/manual-usuario/Manual_Usuario_EA3_Peralillo.pdf) · validación [`docs/evidencias-ea3/VALIDACION.md`](docs/evidencias-ea3/VALIDACION.md).
 
 ### Paquete `.tar.gz` e integridad
 

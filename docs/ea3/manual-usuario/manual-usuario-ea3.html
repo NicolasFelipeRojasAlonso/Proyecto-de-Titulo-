@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Manual de usuario — Piloto EA3 Bienestar Peralillo</title>
+  <style>
+    @page { size: A4; margin: 14mm 12mm; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 10pt; line-height: 1.38; color: #1a1a1a; margin: 0; }
+    h1 { font-size: 17pt; color: #0d3b66; margin: 0 0 3mm; }
+    h2 { font-size: 12.5pt; color: #0d3b66; margin: 6mm 0 2mm; page-break-after: avoid; }
+    h3 { font-size: 10.5pt; margin: 3mm 0 1.5mm; page-break-after: avoid; }
+    .meta { font-size: 8.5pt; color: #555; margin-bottom: 4mm; }
+    table.scope { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 2mm 0; }
+    table.scope td, table.scope th { border: 1px solid #ccc; padding: 3px 5px; }
+    table.scope th { background: #eef4fa; }
+    ol.steps { margin: 1mm 0 3mm 4mm; padding-left: 4mm; }
+    ol.steps li { margin-bottom: 1.5mm; }
+    figure { margin: 2mm 0 4mm; page-break-inside: avoid; }
+    figure img { max-width: 100%; border: 1px solid #ddd; }
+    figcaption { font-size: 8.5pt; color: #444; margin-top: 1.5mm; }
+    .piloto { background: #fff8e6; border-left: 4px solid #e6a700; padding: 3mm 4mm; font-size: 9pt; margin: 3mm 0; }
+    .resultado { background: #f4f9f4; border-left: 3px solid #2d7a3a; padding: 2mm 4mm; font-size: 9pt; margin: 2mm 0 3mm; }
+    .cred { font-family: Consolas, monospace; font-size: 9pt; }
+    ul.menus { margin: 1mm 0; padding-left: 5mm; font-size: 9pt; }
+    figure.ventana img { max-width: 62%; }
+    figure.media img { max-width: 80%; }
+    figure.alta img { max-height: 205mm; width: auto; }
+    figure.formulario img { max-height: 172mm; width: auto; }
+    .importante { background: #fdf0ee; border-left: 4px solid #b3372b; padding: 2.5mm 4mm; font-size: 9pt; margin: 2mm 0 3mm; page-break-inside: avoid; }
+    table.scope tr { page-break-inside: avoid; }
+    h4 { font-size: 10pt; margin: 3mm 0 1.5mm; color: #0d3b66; page-break-after: avoid; }
+  </style>
+</head>
+<body>
+  <h1>Manual de usuario — Portal Comité de Bienestar</h1>
+  <p class="meta">Municipalidad de Peralillo · Entrega EA3 (piloto demostrativo) · Datos ficticios · Diciembre 2026</p>
+
+  <div class="piloto">
+    <strong>Qué cubre este manual:</strong> incorporación, reembolsos de salud, beneficios, bonos (pago individual y por lote),
+    aportes y conciliación, reportes en Excel, avisos y auditoría. Es una versión de demostración con datos ficticios:
+    no incluye correo institucional ni está instalada en servidores municipales.
+    El portal <strong>no transfiere dinero</strong>: registra las transferencias que ya se realizaron en el banco.
+  </div>
+
+  <h2>Acceso común</h2>
+  <p>En la demostración local, abra <span class="cred">http://127.0.0.1:5173/login</span>. Las cuentas ficticias usan la contraseña <span class="cred">Peralillo2026</span>.</p>
+  <table class="scope">
+    <tr><th>Perfil</th><th>Correo ficticio</th><th>Menú principal</th></tr>
+    <tr><td>Socio</td><td class="cred">maria.venegas@peralillo.demo</td><td>Mi Bienestar, Reembolso de salud, Mi cartola, Beneficios, Incorporación…</td></tr>
+    <tr><td>Directorio (Administración)</td><td class="cred">administracion@peralillo.demo</td><td>Dashboard, Solicitudes, Reportes, Finanzas, Beneficios, Bonos masivos, Aportes…</td></tr>
+    <tr><td>Tesorería</td><td class="cred">tesoreria@peralillo.demo</td><td>Consulta en Finanzas y Reportes; no descarga Excel</td></tr>
+  </table>
+  <ol class="steps">
+    <li>Ingrese correo y contraseña.</li>
+    <li>Pulse <strong>Ingresar</strong>.</li>
+  </ol>
+  <figure>
+    <img src="capturas/01_login.png" alt="Login" />
+    <figcaption>Fig. 1 — Acceso con botón <strong>Ingresar</strong>.</figcaption>
+  </figure>
+
+  <h2>Perfil Socio</h2>
+
+  <h3>Incorporación y cargas familiares</h3>
+  <ol class="steps">
+    <li>Menú <strong>Incorporación</strong>: revise estado o complete la solicitud digital.</li>
+    <li>Menú <strong>Cargas familiares</strong>: consulte dependientes declarados tras aprobación.</li>
+  </ol>
+  <figure>
+    <img src="capturas/13_socio_incorporacion.png" alt="Incorporación socio" />
+    <figcaption>Fig. 2 — <strong>Incorporación</strong> (seguimiento o nueva solicitud).</figcaption>
+  </figure>
+  <figure>
+    <img src="capturas/14_socio_cargas.png" alt="Cargas" />
+    <figcaption>Fig. 3 — <strong>Cargas familiares</strong> vigentes.</figcaption>
+  </figure>
+  <div class="resultado"><strong>Resultado esperado:</strong> folio de incorporación visible en bandeja del directorio cuando se envía; cargas listadas tras aprobación.</div>
+
+  <h3>Reembolso de salud</h3>
+  <ol class="steps">
+    <li>Menú <strong>Reembolso de salud</strong>.</li>
+    <li>Complete prestación, monto, previsión, fecha y adjuntos; envíe la solicitud.</li>
+    <li>Si el sistema rechaza el envío, revise mensajes de carencia (6 meses), plazo (30 días) o cupo.</li>
+  </ol>
+  <figure>
+    <img src="capturas/02_carencia_6_meses.png" alt="Carencia" />
+    <figcaption>Fig. 4 — Bloqueo por carencia de seis meses.</figcaption>
+  </figure>
+  <figure>
+    <img src="capturas/03_plazo_30_dias.png" alt="Plazo" />
+    <figcaption>Fig. 5 — Bloqueo por plazo de 30 días desde la prestación.</figcaption>
+  </figure>
+  <figure>
+    <img src="capturas/04_solicitud_folio_real.png" alt="Folio" />
+    <figcaption>Fig. 6 — Solicitud aceptada; anote el <strong>folio</strong> (ej. <strong>000002</strong>).</figcaption>
+  </figure>
+  <div class="resultado"><strong>Resultado esperado:</strong> estado «pendiente de revisión» en <strong>Mis solicitudes</strong>; cupo reservado según reglas.</div>
+
+  <h3>Mis solicitudes y cartola</h3>
+  <ol class="steps">
+    <li>Menú <strong>Mis solicitudes</strong> — historial y estados (observada, aprobada, pagada).</li>
+    <li>Menú <strong>Mi cartola</strong> — movimientos de salud y ayudas acreditadas.</li>
+  </ol>
+  <figure>
+    <img src="capturas/05_mis_solicitudes.png" alt="Mis solicitudes" />
+    <figcaption>Fig. 7 — Listado <strong>Mis solicitudes</strong>.</figcaption>
+  </figure>
+  <figure>
+    <img src="capturas/37_cartola_socia.png" alt="Cartola" />
+    <figcaption>Fig. 8 — <strong>Mi cartola</strong> de María Venegas: reembolso <strong>000001</strong> ($18.500) y ayudas, incluido el Bono Invierno pagado por lote.</figcaption>
+  </figure>
+
+  <h3>Beneficios y notificaciones</h3>
+  <ol class="steps">
+    <li>Menú <strong>Beneficios</strong> — catálogo y <strong>Nueva solicitud</strong> según tipo.</li>
+    <li>Menú <strong>Notificaciones</strong> — avisos personales del portal.</li>
+  </ol>
+  <figure>
+    <img src="capturas/15_socio_beneficios.png" alt="Beneficios socio" />
+    <figcaption>Fig. 9 — Catálogo en <strong>Beneficios</strong>.</figcaption>
+  </figure>
+  <figure>
+    <img src="capturas/16_socio_notificaciones.png" alt="Notificaciones" />
+    <figcaption>Fig. 10 — <strong>Notificaciones</strong> (puede estar vacío en demo).</figcaption>
+  </figure>
+
+  <h2>Perfil Directorio (Administración)</h2>
+
+  <h3>Incorporaciones y socios</h3>
+  <ol class="steps">
+    <li>Menú <strong>Incorporaciones</strong> — abra folio y use <strong>Aprobar</strong> o rechazo.</li>
+    <li>Menú <strong>Socios</strong> — ficha y cargas del funcionario afiliado.</li>
+  </ol>
+  <figure>
+    <img src="capturas/17_directorio_incorporaciones.png" alt="Incorporaciones directorio" />
+    <figcaption>Fig. 11 — Bandeja <strong>Incorporaciones</strong>.</figcaption>
+  </figure>
+
+  <h3>Solicitudes de salud: aprobación y pago</h3>
+  <ol class="steps">
+    <li>Menú <strong>Solicitudes</strong> — seleccione el folio de la socia.</li>
+    <li>Revise documentos y cupo; puede observar o pulsar <strong>Aprobar solicitud</strong>.</li>
+    <li>En la misma ficha, panel <strong>Registrar pago</strong>: transferencia, referencia y monto; confirme con <strong>Registrar pago</strong>.</li>
+  </ol>
+  <figure>
+    <img src="capturas/06_bandeja_directorio.png" alt="Bandeja" />
+    <figcaption>Fig. 12 — <strong>Solicitudes</strong> del directorio.</figcaption>
+  </figure>
+  <figure>
+    <img src="capturas/08_pago_pendiente.png" alt="Pago pendiente" />
+    <figcaption>Fig. 13 — Tras <strong>Aprobar solicitud</strong>: pago pendiente.</figcaption>
+  </figure>
+  <figure>
+    <img src="capturas/09_pago_registrado.png" alt="Pago registrado" />
+    <figcaption>Fig. 14 — <strong>Registrar pago</strong> completado (no usar Finanzas para este reembolso).</figcaption>
+  </figure>
+  <div class="resultado"><strong>Resultado esperado:</strong> solicitud en estado pagada; movimiento visible en cartola de la socia.</div>
+
+  <h3>Beneficios, bonos y finanzas</h3>
+  <ol class="steps">
+    <li>Menú <strong>Beneficios</strong>: revise las solicitudes y resuélvalas.</li>
+    <li>Menú <strong>Bonos masivos</strong>: prepare las nóminas de bonos (con Excel de demostración).</li>
+    <li>Menú <strong>Finanzas</strong>: registre los pagos con <strong>Registrar pago</strong> (uno a uno) o <strong>Registrar pagos del lote</strong> (nómina completa).</li>
+  </ol>
+  <figure>
+    <img src="capturas/18_directorio_beneficios.png" alt="Beneficios directorio" />
+    <figcaption>Fig. 15 — <strong>Beneficios</strong> (directorio).</figcaption>
+  </figure>
+  <figure>
+    <img src="capturas/19_directorio_bonos.png" alt="Bonos" />
+    <figcaption>Fig. 16 — <strong>Bonos masivos</strong>.</figcaption>
+  </figure>
+  <figure>
+    <img src="capturas/23_finanzas_consulta_admin.png" alt="Finanzas administración" />
+    <figcaption>Fig. 17 — <strong>Finanzas</strong> (Administración).</figcaption>
+  </figure>
+
+  <h3>Pago por lote de bonos</h3>
+  <p>Permite registrar de una vez las transferencias de una nómina de bonos. Primero se transfiere en el banco y después se anota aquí cada pago con su referencia y comprobante.</p>
+  <p><strong>Quién puede hacerlo:</strong> una cuenta autorizada para visar y registrar pagos (en la demostración, Administración). Tesorería solo consulta en Finanzas.</p>
+  <p><strong>Antes de comenzar:</strong> la nómina debe estar aprobada en <strong>Bonos masivos</strong> y enviada a Finanzas. Tenga un comprobante por persona (PDF, JPG o PNG, máximo 2 MB).</p>
+
+  <h4>A. Preparar la nómina en Finanzas</h4>
+  <ol class="steps">
+    <li>Abra el menú <strong>Finanzas</strong>. En <strong>Entregas de beneficios por recepcionar</strong>, pulse <strong>Recibir</strong> en cada fila de la nómina.</li>
+    <li>En <strong>Órdenes de pago</strong>, revise socio, concepto y monto de cada fila y pulse <strong>Visar</strong> en las que apruebe.</li>
+    <li>En <strong>Nóminas de bonos — pagos pendientes</strong>, compare el número de <em>órdenes listas</em> con las personas de la nómina. Si es menor, falta visar alguna.</li>
+  </ol>
+  <figure class="media">
+    <img src="capturas/24_lote_entregas_por_recibir.png" alt="Entregas por recibir" />
+    <figcaption>Fig. 18 — Tres entregas del Bono Invierno pendientes de <strong>Recibir</strong>.</figcaption>
+  </figure>
+  <figure class="media">
+    <img src="capturas/25_lote_nominas_y_ordenes.png" alt="Nómina y órdenes de pago" />
+    <figcaption>Fig. 19 — Hay <strong>2 órdenes listas</strong> y una queda <strong>Pendiente de visación</strong> (dejada así a propósito para mostrar cómo se corrige).</figcaption>
+  </figure>
+
+  <h4>B. Registrar las transferencias</h4>
+  <ol class="steps" start="4">
+    <li>Pulse <strong>Registrar pagos del lote</strong>.</li>
+    <li>Revise <strong>Socio</strong>, <strong>Monto</strong> y <strong>Total a registrar</strong>. Desmarque a quien todavía no se le haya transferido.</li>
+    <li>Escriba un comienzo común en <strong>Referencia compartida</strong> (mínimo 3 caracteres) y pulse <strong>Aplicar prefijo a filas seleccionadas</strong>; cada fila recibe ese texto más su número de orden. También puede escribir cada referencia a mano.</li>
+    <li>Deslice la tabla hacia la derecha hasta <strong>Respaldo</strong>, pulse <strong>Seleccionar archivo</strong> en cada fila y espere a que aparezca el nombre del comprobante.</li>
+    <li>Pulse <strong>Confirmar registro del lote</strong>.</li>
+  </ol>
+  <figure class="ventana formulario">
+    <img src="capturas/26_lote_formulario.png" alt="Formulario del lote" />
+    <figcaption>Fig. 20 — Nómina, montos y referencias antes de confirmar.</figcaption>
+  </figure>
+  <figure class="ventana">
+    <img src="capturas/26b_lote_respaldos.png" alt="Comprobantes por fila" />
+    <figcaption>Fig. 21 — Columna <strong>Respaldo</strong>. En el ejemplo falta el comprobante de la segunda fila.</figcaption>
+  </figure>
+  <div class="importante">
+    <strong>Importante, revise antes de confirmar:</strong>
+    <ul class="menus">
+      <li><strong>Fecha:</strong> en esta versión, el pago por lote registra siempre el <strong>20-08-2026</strong>, aunque cambie <em>Fecha de pago</em>. Si debe quedar la fecha real de la transferencia, registre cada orden con <strong>Registrar pago</strong> en <strong>Órdenes de pago</strong> y cambie allí la <em>Fecha efectiva del pago</em>.</li>
+      <li><strong>Estado:</strong> la ventana puede mostrar «Pagado y acreditado» en una orden que aún no está visada (tercera fila de la Fig. 20). Confirme el estado en la lista <strong>Órdenes de pago</strong>.</li>
+    </ul>
+  </div>
+
+  <h4>C. Leer el resultado y corregir</h4>
+  <p>El portal informa cuántas filas quedaron en cada situación. Las líneas siguen el mismo orden que las filas de la ventana.</p>
+  <table class="scope">
+    <tr><th>Resultado</th><th>Qué significa</th><th>Qué hacer</th></tr>
+    <tr><td><strong>Registrada</strong></td><td>El pago quedó anotado y acreditado.</td><td>Nada.</td></tr>
+    <tr><td><strong>Ya registrada</strong></td><td>Estaba pagada; no se vuelve a anotar.</td><td>Nada: no se duplica.</td></tr>
+    <tr><td><strong>Pendiente</strong></td><td>Falta un dato (referencia o comprobante) o la orden cambió.</td><td>Pulse <strong>Corregir y reintentar</strong>, complete la fila y confirme.</td></tr>
+    <tr><td><strong>Fallida</strong></td><td>No se pudo registrar, por ejemplo porque la orden no está lista para pago.</td><td>Pulse <strong>Cerrar</strong>, corrija la causa (visar) y vuelva a abrir el lote.</td></tr>
+  </table>
+  <figure class="ventana">
+    <img src="capturas/27_lote_resultado_con_fallas.png" alt="Resultado con fallas" />
+    <figcaption>Fig. 22 — Una registrada, una pendiente (sin comprobante) y una fallida (sin visar).</figcaption>
+  </figure>
+  <p><strong>Cómo corregir el ejemplo sin duplicar pagos:</strong></p>
+  <ol class="steps">
+    <li>Pulse <strong>Cerrar</strong> y, en <strong>Órdenes de pago</strong>, pulse <strong>Visar</strong> en la orden que faltaba.</li>
+    <li>Pulse de nuevo <strong>Registrar pagos del lote</strong>. La fila ya pagada aparece como «Pagado y acreditado».</li>
+    <li>Complete referencia y comprobante <strong>solo</strong> en las filas «Lista para pago» (al cerrar la ventana no se conservan) y confirme.</li>
+  </ol>
+  <figure class="ventana formulario">
+    <img src="capturas/28_lote_reintento.png" alt="Reintento del lote" />
+    <figcaption>Fig. 23 — Lote reabierto: la primera fila ya está pagada; las otras dos se completan.</figcaption>
+  </figure>
+  <figure class="ventana">
+    <img src="capturas/29_lote_resultado_final.png" alt="Resultado final del lote" />
+    <figcaption>Fig. 24 — Dos registradas y una <strong>Ya registrada</strong>: no se pagó dos veces.</figcaption>
+  </figure>
+  <figure>
+    <img src="capturas/30_lote_ordenes_pagadas.png" alt="Órdenes pagadas" />
+    <figcaption>Fig. 25 — <strong>Órdenes de pago</strong>: las tres del bono quedan «Pagado y acreditado».</figcaption>
+  </figure>
+  <div class="resultado"><strong>Resultado esperado:</strong> sin filas pendientes ni fallidas; la nómina deja de aparecer en pagos pendientes y cada socio ve el bono en <strong>Mi cartola</strong>.</div>
+
+  <h3>Conciliación de aportes</h3>
+  <p>Compara, para un mes, lo que se descontó por planilla, lo que se abonó al Comité y lo que correspondía descontar a cada socio.</p>
+  <p><strong>Antes de comenzar:</strong> tenga la planilla Excel (.xlsx, máximo 5 MB; hoja <em>Nomina</em> con las columnas <span class="cred">codigo_movimiento, nombre, apellido, run, monto_transferido, fecha_pago</span>, fecha como AAAA-MM-DD) y el comprobante del abono. Solo se consideran los descuentos con código 47. Este es el formato de demostración; el formato oficial de Recursos Humanos está por definir.</p>
+
+  <h4>A. Seleccionar el período, cargar y validar</h4>
+  <ol class="steps">
+    <li>Abra el menú <strong>Aportes</strong> y baje a <strong>Importar nómina</strong>.</li>
+    <li>Elija el <strong>Período de aporte</strong>, pulse <strong>Seleccionar Excel</strong> y luego <strong>Cargar nómina</strong>.</li>
+    <li>Pulse <strong>Validar nómina</strong>. Revise las filas leídas, válidas, con error y excluidas, y la tabla <strong>Incidencias</strong>.</li>
+    <li>Si hay errores bloqueantes, corrija el Excel, escriba el motivo y pulse <strong>Descartar borrador</strong>. Cargue y valide el archivo corregido.</li>
+  </ol>
+  <figure class="alta">
+    <img src="capturas/31_aportes_incidencias.png" alt="Incidencias de la planilla" />
+    <figcaption>Fig. 26 — La fila 3 tiene un RUN mal escrito (bloquea). La fila con otro código se excluye y no bloquea.</figcaption>
+  </figure>
+  <ol class="steps" start="5">
+    <li>Cuando aparezca «Nómina validada sin errores bloqueantes», pulse <strong>Confirmar nómina</strong>. Verá «Nómina confirmada · Pendiente de conciliación».</li>
+  </ol>
+  <figure class="alta">
+    <img src="capturas/32_aportes_nomina_validada.png" alt="Nómina validada" />
+    <figcaption>Fig. 27 — Planilla corregida: 3 filas válidas por $86.000.</figcaption>
+  </figure>
+
+  <h4>B. Completar la base y el abono</h4>
+  <ol class="steps" start="6">
+    <li>En <strong>Períodos de aporte</strong> pulse <strong>Filtrar</strong> y luego <strong>Abrir</strong> en el mes cargado.</li>
+    <li>Pulse <strong>Acreditar base</strong>, elija el respaldo de sueldos y pulse otra vez <strong>Acreditar base</strong>. En la demostración: <em>Respaldo sintético demo · base verificable 4 %</em>. El panel debe mostrar <em>Versión base v1 · VERIFICADA</em> y los socios obligados.</li>
+    <li>En <strong>Abono de planilla</strong>, adjunte el comprobante, escriba <strong>Monto CLP</strong>, <strong>Referencia bancaria</strong> y <strong>Fecha efectiva</strong>, y pulse <strong>Registrar abono</strong>.</li>
+  </ol>
+  <figure class="media">
+    <img src="capturas/33_aportes_abono.png" alt="Registro del abono" />
+    <figcaption>Fig. 28 — Abono de $86.000 con su comprobante.</figcaption>
+  </figure>
+
+  <h4>C. Revisar diferencias y confirmar</h4>
+  <ol class="steps" start="9">
+    <li>En <strong>Conciliación del período</strong> pulse <strong>Previsualizar conciliación</strong>.</li>
+    <li>Revise <strong>Brecha</strong> y <strong>Estado</strong> de cada RUN. <em>Al día</em>: cuadra. <em>Diferencia individual</em>: el monto descontado no coincide (un valor negativo indica que se descontó de menos). <em>Sin descuento</em>: no aparece descontado. <em>Sin base verificable</em>: falta el respaldo de sueldos.</li>
+    <li>Cuando base y abono estén cargados y las diferencias revisadas, pulse <strong>Confirmar conciliación</strong>.</li>
+  </ol>
+  <figure class="media">
+    <img src="capturas/34_aportes_diferencias.png" alt="Diferencias antes de confirmar" />
+    <figcaption>Fig. 29 — A un socio se le descontaron $6.000 menos de lo que correspondía.</figcaption>
+  </figure>
+  <div class="resultado"><strong>Resultado esperado:</strong> mensaje «Conciliación confirmada» y estado del mes <strong>CONCILIADA</strong> si todo cuadra, o <strong>CON DIFERENCIAS</strong> si no, como en el ejemplo. Confirmar deja constancia; <em>no corrige</em> la diferencia, que se trata aparte con <strong>Regularizar</strong>.</div>
+
+  <h4>D. Consultar después</h4>
+  <ol class="steps" start="12">
+    <li>Menú <strong>Aportes</strong> → <strong>Períodos de aporte</strong>: filtre por mes o estado y pulse <strong>Filtrar</strong>.</li>
+    <li>En <strong>Historial de conciliación</strong> elija el período, pulse <strong>Ver historial</strong> y <strong>Abrir</strong> en la versión vigente. Allí ve lo esperado, lo retenido y la brecha, y puede descargar la planilla y el comprobante.</li>
+    <li>Cada socio ve el resultado de su aporte del mes en <strong>Mi cartola</strong>, sección <strong>Aportes</strong>.</li>
+  </ol>
+  <figure class="media">
+    <img src="capturas/35_aportes_periodos.png" alt="Listado de períodos" />
+    <figcaption>Fig. 30 — La <em>Diferencia</em> $0 compara abono con planilla; las diferencias por persona se reflejan en <em>Resultado</em>.</figcaption>
+  </figure>
+  <figure class="alta" style="margin-bottom:2mm">
+    <img style="max-height:185mm" src="capturas/36_aportes_historial.png" alt="Historial de conciliación" />
+    <figcaption>Fig. 31 — Detalle de la versión vigente.</figcaption>
+  </figure>
+
+  <h3>Reportes y Excel (cartola de socio)</h3>
+  <ol class="steps">
+    <li>Menú <strong>Reportes</strong> — sección <strong>Cartola de socio</strong>.</li>
+    <li>Seleccione socio, año, sección (Salud, Ayudas o Aportes) y opcionalmente mes o bono.</li>
+    <li>Pulse <strong>Consultar</strong> para la vista previa.</li>
+    <li>Pulse <strong>Generar Excel</strong> (mismos filtros que la vista previa).</li>
+  </ol>
+  <figure>
+    <img src="capturas/11_reportes_directorio.png" alt="Reportes" />
+    <figcaption>Fig. 32 — <strong>Reportes</strong> con vista previa de salud para María Venegas.</figcaption>
+  </figure>
+  <div class="resultado"><strong>Resultado esperado:</strong> consumo salud <strong>$18.500</strong> coherente; filtro por bono en ayudas alinea Excel con la fila seleccionada.</div>
+
+  <h3>Avisos y auditoría</h3>
+  <ol class="steps">
+    <li>Menú <strong>Avisos del portal</strong> — notificaciones del directorio.</li>
+    <li>Menú <strong>Auditoría</strong> — consulta de eventos (solo lectura); indique rango y pulse buscar.</li>
+  </ol>
+  <figure>
+    <img src="capturas/22_directorio_avisos.png" alt="Avisos" />
+    <figcaption>Fig. 33 — <strong>Avisos del portal</strong>.</figcaption>
+  </figure>
+  <figure>
+    <img src="capturas/21_directorio_auditoria.png" alt="Auditoría" />
+    <figcaption>Fig. 34 — <strong>Auditoría</strong> (consulta).</figcaption>
+  </figure>
+
+  <h2>Perfil Tesorería (consulta)</h2>
+  <ol class="steps">
+    <li>Ingrese con <span class="cred">tesoreria@peralillo.demo</span>.</li>
+    <li>Menú <strong>Finanzas</strong> — consulte las órdenes y los pagos registrados.</li>
+    <li>Menú <strong>Reportes</strong> — puede <strong>Consultar</strong> vista previa; <strong>Generar Excel</strong> permanece deshabilitado.</li>
+  </ol>
+  <figure>
+    <img src="capturas/12_finanzas_consulta_tesoreria.png" alt="Finanzas tesorería" />
+    <figcaption>Fig. 35 — <strong>Finanzas</strong> en modo consulta (Tesorería).</figcaption>
+  </figure>
+  <div class="resultado"><strong>Resultado esperado:</strong> ve los pagos sin poder registrarlos y no puede descargar el Excel.</div>
+  <div class="importante"><strong>Importante:</strong> la consulta sin cambios se aplica a Finanzas y a la descarga de reportes. En esta versión, el menú <strong>Aportes</strong> permite cargar y conciliar a cualquier cuenta del Directorio, incluida Tesorería. El Comité debe definir quién puede usarlo antes de un uso real.</div>
+
+  <p class="meta" style="margin-top:5mm">La validación de este manual con usuarios finales del Comité está pendiente.</p>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Informe ejecutivo — Bienestar Peralillo</title>
+  <style>
+    @page { size: A4; margin: 18mm 18mm; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 11pt; line-height: 1.45; color: #1a1a1a; margin: 0; }
+    h1 { font-size: 17pt; margin: 0 0 2mm; color: #0d3b66; }
+    .meta { font-size: 9.5pt; color: #444; margin-bottom: 5mm; border-bottom: 2px solid #0d3b66; padding-bottom: 2.5mm; }
+    h2 { font-size: 12.5pt; margin: 5mm 0 2mm; color: #0d3b66; page-break-after: avoid; }
+    h3 { font-size: 11pt; margin: 3.5mm 0 1.5mm; page-break-after: avoid; }
+    p { margin: 0 0 2.5mm; }
+    ul { margin: 1mm 0 3mm; padding-left: 5mm; }
+    li { margin-bottom: 1.6mm; }
+    table { border-collapse: collapse; width: 100%; font-size: 10.5pt; margin: 2mm 0 3mm; page-break-inside: avoid; }
+    th, td { border: 1px solid #bbb; padding: 6px 8px; vertical-align: top; text-align: left; }
+    th { background: #eef4fa; }
+    .hoja2 { page-break-before: always; }
+    .aviso { background: #fff8e6; border-left: 4px solid #e6a700; padding: 3mm 4mm; margin: 3mm 0; page-break-inside: avoid; }
+  </style>
+</head>
+<body>
+  <h1>Portal del Comité de Bienestar de Peralillo</h1>
+  <p class="meta">Informe ejecutivo · Municipalidad de Peralillo · Proyecto de título · Diciembre 2026</p>
+
+  <h2>1. El problema</h2>
+  <p>
+    El Comité de Bienestar administra reembolsos de salud, ayudas, bonos y aportes de los funcionarios. Cuando esa información
+    está repartida entre planillas, correos y archivos, cuesta responder preguntas simples:
+  </p>
+  <ul>
+    <li>¿En qué estado está mi solicitud?</li>
+    <li>¿Cuánto me queda disponible este año?</li>
+    <li>¿Este pago se hizo, cuándo y con qué respaldo?</li>
+    <li>¿Lo descontado por planilla coincide con lo que correspondía?</li>
+  </ul>
+  <p>Responderlas a mano toma tiempo, obliga a digitar datos más de una vez y aumenta el riesgo de errores.</p>
+
+  <h2>2. La solución</h2>
+  <p>
+    Un portal web que reúne todo en un solo lugar. El socio envía su solicitud con los documentos; el Directorio la revisa,
+    la aprueba y registra el pago; y el socio ve el resultado en su cartola. También permite gestionar incorporaciones,
+    beneficios, bonos para una persona o para una nómina completa, aportes y reportes en Excel.
+  </p>
+  <p>El portal <strong>no transfiere dinero</strong>: deja registradas las transferencias realizadas en el banco, con su comprobante.</p>
+
+  <h3>Qué puede hacer cada perfil</h3>
+  <table>
+    <tr><th style="width:27%">Perfil</th><th>Puede</th></tr>
+    <tr>
+      <td><strong>Socio</strong></td>
+      <td>Pedir reembolsos y beneficios, adjuntar documentos, seguir sus solicitudes y revisar su cartola.</td>
+    </tr>
+    <tr>
+      <td><strong>Directorio (Administración)</strong></td>
+      <td>Revisar y aprobar solicitudes, registrar pagos, cuadrar los aportes del mes, descargar reportes en Excel y revisar el historial de actividad.</td>
+    </tr>
+    <tr>
+      <td><strong>Tesorería</strong></td>
+      <td>Consultar pagos y reportes, sin registrar pagos ni descargar el Excel. En la versión actual también puede operar el menú de aportes; el Comité debe decidir si corresponde.</td>
+    </tr>
+  </table>
+
+  <h2 class="hoja2">3. El impacto</h2>
+  <h3>Comprobado en la demostración (con datos ficticios)</h3>
+  <table>
+    <tr><th style="width:36%">Qué se revisó</th><th>Resultado</th></tr>
+    <tr><td>Funcionamiento general</td><td><strong>481 pruebas automatizadas aprobadas</strong>.</td></tr>
+    <tr><td>Recorridos principales</td><td>Los 12 recorridos definidos aprobaron las pruebas automáticas internas. La prueba automática de pantalla completa se logró en 2 de ellos; en los demás quedó parcial.</td></tr>
+    <tr><td>Cartola y Excel</td><td>Para la socia de ejemplo coinciden en pantalla y en el archivo: <strong>$18.500</strong> en salud y <strong>$112.000</strong> en ayudas.</td></tr>
+    <tr><td>Pago de una nómina</td><td>Se registraron 3 pagos. Al corregir las filas que faltaban, el pago ya hecho no se duplicó.</td></tr>
+    <tr><td>Cuadratura de aportes</td><td>El portal mostró que a un socio se le habían descontado <strong>$6.000 menos</strong> de lo que correspondía.</td></tr>
+  </table>
+
+  <h3>Beneficios esperados (aún no medidos)</h3>
+  <ul>
+    <li><strong>Respuestas más rápidas:</strong> cada socio puede consultar el estado de su solicitud sin preguntar en oficina.</li>
+    <li><strong>Menos trabajo repetido:</strong> los datos se ingresan una vez y se reutilizan en la cartola y los reportes.</li>
+    <li><strong>Mejor respaldo:</strong> cada pago queda con fecha, referencia y comprobante para futuras revisiones.</li>
+    <li><strong>Menos errores:</strong> las diferencias en los aportes se detectan mes a mes.</li>
+  </ul>
+  <div class="aviso">
+    <strong>La validación con usuarios finales está pendiente.</strong> Ningún integrante del Comité ha probado todavía el portal
+    en una sesión documentada; por eso no se afirma aún cuánto tiempo ahorra ni si resulta fácil de usar.
+  </div>
+
+  <h2>4. Qué falta para usarlo en la municipalidad</h2>
+  <ul>
+    <li>Realizar y firmar la sesión de validación con el Comité.</li>
+    <li>Corregir el pago por nómina, que hoy anota una fecha fija y no la fecha real de la transferencia.</li>
+    <li>Definir quién puede operar los aportes y confirmar el formato oficial de la planilla de Recursos Humanos.</li>
+    <li>Configurar el correo institucional e instalar el portal con conexión segura en un servidor municipal.</li>
+  </ul>
+  <p>
+    <strong>Conclusión:</strong> el portal demuestra que el ciclo completo, desde la solicitud hasta el registro del pago, puede llevarse
+    en un solo lugar. Es una versión de demostración, todavía no un sistema en uso. El paso siguiente es probarlo con el Comité.
+  </p>
+</body>
+</html>

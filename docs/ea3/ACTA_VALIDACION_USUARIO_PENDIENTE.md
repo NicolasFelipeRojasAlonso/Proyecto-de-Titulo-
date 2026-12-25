@@ -1,6 +1,6 @@
 # Acta de validación con usuario final — **PENDIENTE**
 
-> **Estado:** No se registró en el repositorio una sesión de validación firmada con funcionarios del Comité de Bienestar de Peralillo. La evidencia disponible corresponde a **pruebas técnicas** (PHPUnit, `verificar-entrega-municipal.sh`, QA piloto) y capturas **sintéticas** (`docs/ea3/capturas/`, `docs/evidencias-ea2/`).  
+> **Estado:** No se registró en el repositorio una sesión de validación firmada con funcionarios del Comité de Bienestar de Peralillo. La evidencia disponible corresponde a **pruebas técnicas** (PHPUnit, `verificar-entrega-municipal.sh`, QA piloto) y capturas **sintéticas** (`docs/ea3/manual-usuario/capturas/`, `docs/evidencias-ea2/`).  
 > Complete esta plantilla tras la sesión presencial o remota y guárdela como `ACTA_VALIDACION_USUARIO_COMPLETADA.md` + PDF opcional.
 
 ---
